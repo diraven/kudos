@@ -178,47 +178,87 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
   return canvas;
 }
 
-// ---- confetti ----
+// ---- celebration ----
+// The same burst as the Caw dashboard. Common and uncommon get only the pop-in. Rare: one shower of coins
+// and glints in its blue. Epic and up: a flash, a shockwave ring, and two waves of confetti and sparkles.
+const RARE_COLORS = ['#1c6fd6', '#a5d8ff', '#4dabf7', '#ffffff'];
+const BURST_COLORS = {
+  epic: ['#9b36e8', '#eebefa', '#cc5de8', '#ffffff', '#e599f7', '#ffd43b'],
+  legendary: ['#f07800', '#ffe066', '#ffa94d', '#ffffff', '#ffd43b', '#ff922b'],
+  unique: ['#d6283b', '#ffd75e', '#ff6b9a', '#8a5cff', '#ffffff', '#ffa8b8'],
+};
 
-export function confetti(colors) {
+function particle(layer, x0, y0, { color, shape, size, speed, lift, fall, duration, delay }) {
+  const bit = h('i', {}, shape === 'spark' ? '✦' : '');
+  Object.assign(bit.style, { left: `${x0}px`, top: `${y0}px` });
+  if (shape === 'spark') {
+    Object.assign(bit.style, { color, fontSize: `${size * 1.6}px`, lineHeight: '1', textShadow: `0 0 6px ${color}` });
+  } else {
+    Object.assign(bit.style, {
+      width: `${size}px`,
+      height: shape === 'coin' ? `${size}px` : `${size * (0.4 + Math.random() * 0.8)}px`,
+      borderRadius: shape === 'coin' ? '50%' : '2px',
+      background: color,
+    });
+    if (shape === 'coin') bit.style.boxShadow = `inset -2px -2px 0 rgba(0,0,0,.18), 0 0 6px ${color}`;
+  }
+  layer.append(bit);
+  const angle = Math.random() * Math.PI * 2;
+  const reach = speed * (0.5 + Math.random() * 0.5);
+  const dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach - lift;
+  bit.animate([
+    { transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)', opacity: 1 },
+    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${360 + Math.random() * 360}deg) scale(1)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + fall}px)) rotate(${720 + Math.random() * 540}deg) scale(.8)`, opacity: 0 },
+  ], { duration: duration + Math.random() * 600, delay, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'both' }).onfinish = () => bit.remove();
+}
+
+export function celebrate(tier, origin) {
+  if (!['rare', 'epic', 'legendary', 'unique'].includes(tier) || !origin) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const canvas = h('canvas', { id: 'confetti', 'aria-hidden': 'true' });
-  document.body.append(canvas);
-  const ctx = canvas.getContext('2d');
-  const dpr = devicePixelRatio || 1;
-  canvas.width = innerWidth * dpr;
-  canvas.height = innerHeight * dpr;
-  ctx.scale(dpr, dpr);
-  const palette = [...colors, '#ffffff', '#ffd43b'];
-  const bits = Array.from({ length: 140 }, () => ({
-    x: innerWidth / 2 + (Math.random() - 0.5) * 80,
-    y: innerHeight * 0.35,
-    vx: (Math.random() - 0.5) * 14,
-    vy: -Math.random() * 14 - 4,
-    size: Math.random() * 7 + 4,
-    rot: Math.random() * Math.PI,
-    vr: (Math.random() - 0.5) * 0.3,
-    color: palette[Math.floor(Math.random() * palette.length)],
-  }));
-  const start = performance.now();
-  (function frame(now) {
-    const t = now - start;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    for (const b of bits) {
-      b.vy += 0.35;
-      b.vx *= 0.99;
-      b.x += b.vx;
-      b.y += b.vy;
-      b.rot += b.vr;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - t / 2800);
-      ctx.translate(b.x, b.y);
-      ctx.rotate(b.rot);
-      ctx.fillStyle = b.color;
-      ctx.fillRect(-b.size / 2, -b.size / 4, b.size, b.size / 2);
-      ctx.restore();
+  const rect = origin.getBoundingClientRect();
+  const x0 = rect.left + rect.width / 2, y0 = rect.top + rect.height / 2;
+  const layer = h('div', { class: 'confetti', 'aria-hidden': 'true' });
+  document.body.append(layer);
+  if (tier === 'rare') {
+    for (let i = 0; i < 45; i++) {
+      particle(layer, x0, y0, { color: RARE_COLORS[i % RARE_COLORS.length], shape: i % 3 ? 'coin' : 'spark', size: 7 + Math.random() * 4, speed: 220, lift: 90, fall: 260, duration: 1300, delay: 0 });
     }
-    if (t < 2800) requestAnimationFrame(frame);
-    else canvas.remove();
-  })(start);
+    setTimeout(() => layer.remove(), 2200);
+    return;
+  }
+  const flash = h('div', { class: 'flash', 'aria-hidden': 'true' });
+  document.body.append(flash);
+  flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => flash.remove();
+  const ring = h('div', { class: 'ring' });
+  Object.assign(ring.style, { left: `${x0}px`, top: `${y0}px`, opacity: '0' });
+  layer.append(ring);
+  ring.animate([{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(9)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => ring.remove();
+  const colors = BURST_COLORS[tier];
+  [0, 280].forEach((delay, wave) => {
+    for (let i = 0; i < 90; i++) {
+      particle(layer, x0, y0, { color: colors[(i + wave) % colors.length], shape: i % 4 === 0 ? 'spark' : 'paper', size: 6 + Math.random() * 7, speed: wave ? 520 : 380, lift: 140, fall: 460, duration: 1700, delay });
+    }
+  });
+  setTimeout(() => layer.remove(), 3200);
+}
+
+// ---- star sky ----
+// A night sky behind unique badges for as long as the page is open: twinkling stars and the odd shooting star.
+export function starSky() {
+  const sky = h('div', { class: 'stars', 'aria-hidden': 'true' });
+  for (let i = 0; i < 140; i++) {
+    const star = h('i');
+    const size = Math.random() < 0.85 ? 1 + Math.random() * 1.5 : 2.5 + Math.random() * 1.5;
+    Object.assign(star.style, { left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, width: `${size}px`, height: `${size}px` });
+    star.style.setProperty('--d', `${1.5 + Math.random() * 3}s`);
+    star.style.setProperty('--delay', `${-Math.random() * 4}s`);
+    sky.append(star);
+  }
+  for (const [top, left, delay] of [[8, 85, 1.5], [22, 60, 6], [4, 40, 10.5]]) {
+    const meteor = h('b');
+    Object.assign(meteor.style, { top: `${top}%`, left: `${left}%`, animationDelay: `${delay}s` });
+    sky.append(meteor);
+  }
+  return sky;
 }

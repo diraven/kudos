@@ -1,6 +1,6 @@
 import config from './config.js';
 import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
-import { h, badgeView, drawCard, confetti, TIER_COLORS } from './render.js';
+import { h, badgeView, drawCard, celebrate, starSky } from './render.js';
 import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
 
 const app = document.getElementById('app');
@@ -75,7 +75,8 @@ async function viewer(fragment, { again = false } = {}) {
     const { badge, issuer } = await open(fragment, config.keys);
     document.title = t('docTitle', { title: badge.t });
     app.replaceChildren(
-      h('section', { class: 'viewer' },
+      h('section', { class: badge.r === 'unique' ? 'viewer sky' : 'viewer' },
+        badge.r === 'unique' && starSky(),
         h('div', { class: 'viewer-inner' },
           h('p', { class: 'kicker' }, t('kicker')),
           h('div', { class: again ? '' : 'reveal' }, badgeView(badge, { issuer, size: 'big' })),
@@ -85,7 +86,7 @@ async function viewer(fragment, { again = false } = {}) {
             h('a', { class: 'btn primary', href: home }, t('makeOne'))),
           h('div', { class: 'viewer-lang' }, corner()))),
     );
-    if (!again) confetti(TIER_COLORS[badge.r]);
+    if (!again) celebrate(badge.r ?? 'common', app.querySelector('.badge.big .hex'));
   } catch (e) {
     document.title = 'Kudos';
     app.replaceChildren(
