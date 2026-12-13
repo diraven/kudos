@@ -43,7 +43,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 ## Support
 
-If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/donate) (Повернись живим), a Ukrainian foundation that helps Ukraine's defenders.
+If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/donate-en/) (Повернись живим), a Ukrainian foundation that helps Ukraine's defenders.
 
 ## Development
 

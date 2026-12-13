@@ -45,6 +45,8 @@ function languagePicker() {
 }
 
 // "Why?" opens the story behind kudos in a dialog.
+const donateUrl = () => config.donate?.[getLang()] ?? config.donate?.en;
+
 function showWhy() {
   const paragraph = (text) => h('p', {}, text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? h('b', {}, part) : part)));
   const text = why();
@@ -57,8 +59,8 @@ function showWhy() {
         h('p', {}, t('whyThanks')),
         h('p', { class: 'why-links' },
           h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source')),
-          config.donateUrl && ' · ',
-          config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('donate'))))));
+          donateUrl() && ' · ',
+          donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate'))))));
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -190,8 +192,8 @@ function builder() {
   const footer = h('footer', {},
     h('p', {}, t('footer')),
     h('p', {},
-      config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('donate')),
-      config.donateUrl && ' · ',
+      donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate')),
+      donateUrl() && ' · ',
       h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source'))));
 
   app.replaceChildren(

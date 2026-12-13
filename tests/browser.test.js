@@ -94,7 +94,7 @@ try {
   await csBuilder.click('button.why-link');
   await csBuilder.waitForSelector('dialog.why[lang="en"] h2:text("Why")');
   assert.ok(await csBuilder.isVisible('dialog.why .why-foot[lang="cs"] a[href="https://github.com/diraven/kudos"]'));
-  assert.ok(await csBuilder.isVisible('dialog.why .why-foot a[href="https://savelife.in.ua/donate"]:text("Vrať se živý")'));
+  assert.ok(await csBuilder.isVisible('dialog.why .why-foot a[href="https://savelife.in.ua/en/donate-en/"]:text("Vrať se živý")'));
   await csBuilder.keyboard.press('Escape');
   await csBuilder.waitForSelector('dialog.why', { state: 'detached' });
 
