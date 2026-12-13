@@ -6,6 +6,6 @@ export default {
   donateUrl: '',
   // Public keys that may sign badges (Ed25519, raw 32 bytes, base64url).
   keys: [
-    // { id: 'diraven-1', owner: 'diraven', publicKey: '...' },
+    { id: 'diraven-1', owner: 'diraven', publicKey: 'HR5-jbiztVmOY2_0N7XbQha2Ffk_ikEPd6J-ZAFwwDs' },
   ],
 };
