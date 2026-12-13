@@ -46,6 +46,8 @@ export function metaLine(badge) {
 }
 
 const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
+const isPair = (icon) => !isLetters(icon) && [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(icon)].length > 1;
+const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? 'icon pair' : 'icon');
 
 export function badgeView(badge, { issuer = null, size = '', tag = 'article', href } = {}) {
   const icon = badge.i || DEFAULT_ICON;
@@ -54,7 +56,7 @@ export function badgeView(badge, { issuer = null, size = '', tag = 'article', hr
     tag,
     { class: `badge tier-${badge.r} ${size}`.trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
     h('div', { class: 'hex', 'aria-hidden': 'true' },
-      h('div', { class: 'hex-inner' }, h('span', { class: isLetters(icon) ? 'icon letters' : 'icon' }, icon))),
+      h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon))),
     h('div', { class: 'text' },
       h('p', { class: 'tier-label' }, capitalize(badge.r)),
       h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
@@ -136,7 +138,7 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${isLetters(icon) ? 96 : 120}px ${font}`;
+  ctx.font = `700 ${isLetters(icon) ? 96 : isPair(icon) ? 84 : 120}px ${font}`;
   ctx.fillText(icon, cx, cy + 6);
 
   // text

@@ -32,7 +32,7 @@ function downloadPng(badge, issuer) {
 }
 
 const embedCode = (fragment, title) =>
-  `<iframe src="${home}?embed#${fragment}" width="440" height="150" style="border:0;max-width:100%" title="Achievement: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
+  `<iframe src="${home}?embed#${fragment}" width="440" height="176" style="border:0;max-width:100%" title="Achievement: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
 
 // ---------- viewer ----------
 

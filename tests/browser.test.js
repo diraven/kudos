@@ -52,7 +52,7 @@ try {
   if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/viewer.png` }); }
 
   // embed
-  const e = await page(link.replace('#', '?embed#'), { viewport: { width: 440, height: 150 } });
+  const e = await page(link.replace('#', '?embed#'), { viewport: { width: 440, height: 176 } });
   await e.waitForSelector('a.badge[target="_blank"]');
   if (shots) await e.screenshot({ path: `${shots}/embed.png` });
 
