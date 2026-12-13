@@ -52,7 +52,13 @@ function showWhy() {
     h('div', { class: 'why-inner' },
       h('button', { class: 'why-close', type: 'button', 'aria-label': t('close'), onclick: () => dialog.close() }, '×'),
       h('h2', { id: 'why-title' }, strings(text.lang).whyTitle),
-      text.paragraphs.map(paragraph)));
+      text.paragraphs.map(paragraph),
+      h('div', { class: 'why-foot', lang: getLang() },
+        h('p', {}, t('whyThanks')),
+        h('p', { class: 'why-links' },
+          h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source')),
+          config.donateUrl && ' · ',
+          config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('donate'))))));
   document.body.append(dialog);
   dialog.showModal();
 }
@@ -184,7 +190,7 @@ function builder() {
   const footer = h('footer', {},
     h('p', {}, t('footer')),
     h('p', {},
-      config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('coffee')),
+      config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('donate')),
       config.donateUrl && ' · ',
       h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source'))));
 

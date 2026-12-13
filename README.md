@@ -41,6 +41,10 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 `tools/kudos.mjs` builds links from a JSON file and signs them: `node tools/kudos.mjs link badge.json --key private.pem`.
 
+## Support
+
+If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/donate) (Повернись живим), a Ukrainian foundation that helps Ukraine's defenders.
+
 ## Development
 
 No build step: serve the folder and open `index.html`. `npm test` runs the format tests and a browser check (needs Playwright).
