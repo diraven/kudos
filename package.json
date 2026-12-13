@@ -1,0 +1,9 @@
+{
+  "name": "kudos",
+  "private": true,
+  "type": "module",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "scripts": {
+    "test": "node --test tests/codec.test.js && node tests/browser.test.js"
+  }
+}

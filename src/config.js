@@ -1,0 +1,11 @@
+export default {
+  // Where the site lives; links and embed codes are built from it.
+  baseUrl: 'https://kudos.diraven.com/',
+  source: 'https://github.com/diraven/kudos',
+  // Optional donation link shown in the builder's footer; empty hides it.
+  donateUrl: '',
+  // Public keys that may sign badges (Ed25519, raw 32 bytes, base64url).
+  keys: [
+    // { id: 'diraven-1', owner: 'diraven', publicKey: '...' },
+  ],
+};

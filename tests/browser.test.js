@@ -1,0 +1,78 @@
+// Drives the real page in Chromium: builder, viewer, embed, and hostile links.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { encode } from '../src/codec.js';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const root = new URL('..', import.meta.url).pathname;
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const shots = process.env.SHOTS;
+
+const server = createServer(async (req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
+  try {
+    const body = await readFile(join(root, path.endsWith('/') ? `${path}index.html` : path));
+    res.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
+  } catch {
+    res.writeHead(404).end();
+  }
+}).listen(0);
+const home = `http://localhost:${server.address().port}/`;
+
+const browser = await chromium.launch();
+const errors = [];
+async function page(url, options = {}) {
+  const p = await browser.newPage({ deviceScaleFactor: 2, ...options });
+  p.on('pageerror', (e) => errors.push(`${url}: ${e.message}`));
+  p.on('console', (m) => m.type() === 'error' && errors.push(`${url}: ${m.text()}`));
+  await p.goto(url);
+  return p;
+}
+
+try {
+  // builder
+  const b = await page(home, { viewport: { width: 1100, height: 900 } });
+  await b.fill('input[maxlength="60"]', 'Úřad Survivor');
+  await b.getByLabel('Epic').check({ force: true });
+  await b.waitForFunction(() => document.querySelector('.preview .title')?.textContent === 'Úřad Survivor');
+  assert.equal(await b.isDisabled('input[value="unique"]'), true);
+  const link = await b.inputValue('.output input');
+  assert.match(link, /#1\.[A-Za-z0-9_-]+$/);
+  if (shots) await b.screenshot({ path: `${shots}/builder.png`, fullPage: true });
+  await b.fill('input[maxlength="60"]', '');
+  await b.waitForSelector('.problem:text("needs a title")');
+
+  // viewer
+  const v = await page(link, { viewport: { width: 420, height: 800 } });
+  await v.waitForSelector('.badge.big.tier-epic');
+  assert.equal(await v.textContent('.badge.big .title'), 'Úřad Survivor');
+  if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/viewer.png` }); }
+
+  // embed
+  const e = await page(link.replace('#', '?embed#'), { viewport: { width: 440, height: 150 } });
+  await e.waitForSelector('a.badge[target="_blank"]');
+  if (shots) await e.screenshot({ path: `${shots}/embed.png` });
+
+  // hostile content renders as text
+  const evil = '<img src=x onerror="window.pwned=1">';
+  const x = await page(`${home}#${await encode({ t: evil, d: evil, to: evil })}`);
+  await x.waitForSelector('.badge.big');
+  assert.equal(await x.textContent('.badge.big .title'), evil);
+  assert.equal(await x.evaluate(() => window.pwned), undefined);
+  assert.equal(await x.locator('.badge img').count(), 0);
+
+  // unsigned unique and garbage links get an error page
+  for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
+    const p = await page(`${home}#${bad}`);
+    await p.waitForSelector('.error');
+  }
+
+  assert.deepEqual(errors, []);
+  console.log('browser tests passed');
+} finally {
+  await browser.close();
+  server.close();
+}
