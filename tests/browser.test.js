@@ -84,6 +84,12 @@ try {
   await csBuilder.fill('input[maxlength="60"]', '');
   await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
 
+  const pl = await page(`${home}#${await encode({ t: 'Left 4 Bed', r: 'rare', to: 'kwx17', by: 'diraven', on: '2026-12-04' })}`, { locale: 'pl-PL' });
+  await pl.waitForSelector('.badge.big');
+  assert.equal(await pl.textContent('.kicker'), 'Osiągnięcie odblokowane!');
+  assert.equal(await pl.textContent('.badge.big .tier-label'), 'Rzadkie osiągnięcie');
+  assert.match(await pl.textContent('.badge.big .meta'), /^Odblokowano: kwx17 · przyznaje: diraven · 4 gru 2026$/);
+
   // "Why?" opens the story (English until translated) and closes with Escape
   await csBuilder.click('button.why-link');
   await csBuilder.waitForSelector('dialog.why[lang="en"] h2:text("Why")');

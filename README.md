@@ -18,7 +18,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 - **Make one** in the builder, then copy the link, copy an embed code, or download an image.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<badge>`. Clicking the card opens the full page.
-- **Languages:** English, Czech and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. Badge text stays as written.
+- **Languages:** English, Czech, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. Badge text stays as written.
 - **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique badges carry an Ed25519 signature and can only come from the site owner.
 
 ## Link format (v1)

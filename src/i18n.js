@@ -1,9 +1,9 @@
-// UI strings in English, Czech and Ukrainian. Badge text itself is never translated.
+// UI strings in English, Czech, Polish and Ukrainian. Badge text itself is never translated.
 // Names go after a colon or a fixed phrase, so they stay in the form people typed them
 // (no vocative, no gendered past tense).
 
-export const LANGS = { en: 'English', cs: 'Čeština', uk: 'Українська' };
-const LOCALES = { en: 'en-GB', cs: 'cs-CZ', uk: 'uk-UA' };
+export const LANGS = { en: 'English', cs: 'Čeština', pl: 'Polski', uk: 'Українська' };
+const LOCALES = { en: 'en-GB', cs: 'cs-CZ', pl: 'pl-PL', uk: 'uk-UA' };
 const STORE = 'kudos-lang';
 
 const STRINGS = {
@@ -58,6 +58,32 @@ const STRINGS = {
     'err.bad_key_id': 'Poškozené ID klíče.', 'err.link_too_long': 'Tenhle odkaz je moc dlouhý.', 'err.newer_version': 'Tenhle odznak vznikl v novější verzi kudos.',
     'err.unsigned': 'Tenhle odznak není podepsaný, takže není pravý.', 'err.unknown_key': 'Odznak je podepsaný klíčem, který kudos nezná.',
     'err.no_crypto': 'Tenhle prohlížeč zatím neumí ověřit podpisy. Zkus aktuální Chrome, Firefox nebo Safari.', 'err.bad_signature': 'Podpis odznaku nesedí. Někdo ho po podepsání změnil.',
+  },
+  pl: {
+    whyLink: 'Dlaczego?', whyTitle: 'Dlaczego', close: 'Zamknij',
+    kicker: 'Osiągnięcie odblokowane!',
+    unlocked: 'Osiągnięcie odblokowane',
+    'tier.common': 'Pospolite', 'tier.uncommon': 'Niepospolite', 'tier.rare': 'Rzadkie', 'tier.epic': 'Epickie', 'tier.legendary': 'Legendarne', 'tier.unique': 'Unikatowe',
+    'label.common': 'Pospolite osiągnięcie', 'label.uncommon': 'Niepospolite osiągnięcie', 'label.rare': 'Rzadkie osiągnięcie', 'label.epic': 'Epickie osiągnięcie', 'label.legendary': 'Legendarne osiągnięcie', 'label.unique': 'Unikatowe osiągnięcie',
+    unlockedBy: 'Odblokowano: {name}', from: 'przyznaje: {name}', fromStart: 'Przyznaje: {name}', signedBy: '✓ Podpisano: {name}',
+    docTitle: 'Osiągnięcie: {title} · Kudos', builderTitle: 'Kudos · Stwórz osiągnięcie',
+    tagline: 'Stwórz osiągnięcie jak z gry dla siebie albo dla kogoś, kto na nie zasłużył, i udostępnij je jako link.',
+    defaultTitle: 'Pierwsze kroki', defaultDesc: 'Otwórz kudos i stwórz swoje pierwsze osiągnięcie.',
+    'field.t': 'Tytuł', 'field.d': 'Opis', 'field.i': 'Ikona', 'field.r': 'Rzadkość', 'field.to': 'Komu', 'field.by': 'Od kogo', 'field.on': 'Kiedy', 'field.k': 'Klucz',
+    descHint: 'Co się udało, w jednym lub dwóch zdaniach.', pickIcon: 'Wybierz ikonę', iconHint: 'Jedno emoji albo maksymalnie dwie litery.',
+    locked: 'Takie może przyznawać tylko {owner}', uniqueNote: 'Unikatowe odznaki są podpisane i może je przyznawać tylko {owner}.', siteOwner: 'właściciel strony',
+    theirName: 'Imię', yourName: 'Twoje imię', dateHint: 'Opcjonalnie: 2026, 2026-12 lub 2026-12-13.',
+    preview: 'Podgląd', linkAria: 'Link do odznaki',
+    copyLink: 'Kopiuj link', copyEmbed: 'Kopiuj kod do osadzenia', download: 'Pobierz obrazek', open: 'Otwórz', makeOne: 'Stwórz własne',
+    linkCopied: 'Link skopiowany', embedCopied: 'Kod skopiowany', copyFailed: 'Nie udało się skopiować. Zaznacz tekst i skopiuj go ręcznie.',
+    footer: 'Odznaki żyją tylko w swoich linkach. Nic nie jest zapisywane ani śledzone.', coffee: '☕ Postaw mi kawę', source: 'Kod źródłowy', language: 'Język',
+    cantOpen: 'Nie da się otworzyć tej odznaki', readFailed: 'Coś poszło nie tak przy odczycie linku.', failed: 'Coś poszło nie tak.',
+    'err.broken_link': 'Uszkodzony link.', 'err.too_big': 'Ta odznaka jest za duża.', 'err.broken_badge': 'Uszkodzona odznaka.',
+    'err.not_text': 'Pole „{field}” musi być tekstem.', 'err.no_title': 'Odznaka potrzebuje tytułu.', 'err.too_long': 'Pole „{field}” jest dłuższe niż {max} znaków.',
+    'err.bad_icon': 'Ikona to jedno emoji albo maksymalnie dwie litery.', 'err.bad_tier': 'Nieznana rzadkość „{tier}”.', 'err.bad_date': 'Data musi wyglądać jak 2026, 2026-12 lub 2026-12-13.',
+    'err.bad_key_id': 'Uszkodzony identyfikator klucza.', 'err.link_too_long': 'Ten link jest za długi.', 'err.newer_version': 'Ta odznaka powstała w nowszej wersji kudos.',
+    'err.unsigned': 'Ta odznaka nie jest podpisana, więc nie jest prawdziwa.', 'err.unknown_key': 'Odznaka jest podpisana kluczem, którego kudos nie zna.',
+    'err.no_crypto': 'Ta przeglądarka nie umie jeszcze sprawdzać podpisów. Spróbuj aktualnego Chrome’a, Firefoksa lub Safari.', 'err.bad_signature': 'Podpis odznaki się nie zgadza. Ktoś ją zmienił po podpisaniu.',
   },
   uk: {
     whyLink: 'Чому?', whyTitle: 'Чому', close: 'Закрити',
