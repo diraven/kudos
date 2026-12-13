@@ -179,7 +179,7 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
 }
 
 // ---- celebration ----
-// The Caw dashboard's burst, played about 1.6× slower. Common and uncommon get only the pop-in. Rare: one shower of coins
+// The same burst as the Caw dashboard. Common and uncommon get only the pop-in. Rare: one shower of coins
 // and glints in its blue. Epic and up: a flash, a shockwave ring, and two waves of confetti and sparkles.
 const RARE_COLORS = ['#1c6fd6', '#a5d8ff', '#4dabf7', '#ffffff'];
 const BURST_COLORS = {
@@ -210,7 +210,7 @@ function particle(layer, x0, y0, { color, shape, size, speed, lift, fall, durati
     { transform: 'translate(-50%, -50%) rotate(0deg) scale(.6)', opacity: 1 },
     { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) rotate(${360 + Math.random() * 360}deg) scale(1)`, opacity: 1, offset: 0.5 },
     { transform: `translate(calc(-50% + ${dx * 1.15}px), calc(-50% + ${dy + fall}px)) rotate(${720 + Math.random() * 540}deg) scale(.8)`, opacity: 0 },
-  ], { duration: duration + Math.random() * 900, delay, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'both' }).onfinish = () => bit.remove();
+  ], { duration: duration + Math.random() * 600, delay, easing: 'cubic-bezier(.15,.7,.4,1)', fill: 'both' }).onfinish = () => bit.remove();
 }
 
 export function celebrate(tier, origin) {
@@ -222,25 +222,25 @@ export function celebrate(tier, origin) {
   document.body.append(layer);
   if (tier === 'rare') {
     for (let i = 0; i < 45; i++) {
-      particle(layer, x0, y0, { color: RARE_COLORS[i % RARE_COLORS.length], shape: i % 3 ? 'coin' : 'spark', size: 7 + Math.random() * 4, speed: 220, lift: 90, fall: 260, duration: 2100, delay: 0 });
+      particle(layer, x0, y0, { color: RARE_COLORS[i % RARE_COLORS.length], shape: i % 3 ? 'coin' : 'spark', size: 7 + Math.random() * 4, speed: 220, lift: 90, fall: 260, duration: 1300, delay: 0 });
     }
-    setTimeout(() => layer.remove(), 3300);
+    setTimeout(() => layer.remove(), 2200);
     return;
   }
   const flash = h('div', { class: 'flash', 'aria-hidden': 'true' });
   document.body.append(flash);
-  flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 1400, easing: 'ease-out' }).onfinish = () => flash.remove();
+  flash.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => flash.remove();
   const ring = h('div', { class: 'ring' });
   Object.assign(ring.style, { left: `${x0}px`, top: `${y0}px`, opacity: '0' });
   layer.append(ring);
-  ring.animate([{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(9)', opacity: 0 }], { duration: 1400, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => ring.remove();
+  ring.animate([{ transform: 'translate(-50%, -50%) scale(.2)', opacity: 1 }, { transform: 'translate(-50%, -50%) scale(9)', opacity: 0 }], { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => ring.remove();
   const colors = BURST_COLORS[tier];
-  [0, 450].forEach((delay, wave) => {
+  [0, 280].forEach((delay, wave) => {
     for (let i = 0; i < 90; i++) {
-      particle(layer, x0, y0, { color: colors[(i + wave) % colors.length], shape: i % 4 === 0 ? 'spark' : 'paper', size: 6 + Math.random() * 7, speed: wave ? 520 : 380, lift: 140, fall: 460, duration: 2700, delay });
+      particle(layer, x0, y0, { color: colors[(i + wave) % colors.length], shape: i % 4 === 0 ? 'spark' : 'paper', size: 6 + Math.random() * 7, speed: wave ? 520 : 380, lift: 140, fall: 460, duration: 1700, delay });
     }
   });
-  setTimeout(() => layer.remove(), 4400);
+  setTimeout(() => layer.remove(), 3200);
 }
 
 // ---- star sky ----
