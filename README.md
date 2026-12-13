@@ -4,6 +4,16 @@ Game-style achievements you make for yourself or someone who earned one, shared 
 
 Each badge lives entirely in its link. The site is a static page that reads the badge from the URL fragment, which browsers never send to the server, so nothing is stored or tracked.
 
+## Why
+
+Kudos is for anyone having a hard time: low days, burnout, depression, or a plain "I did nothing this year" mood.
+
+Your brain has a habit of filing everything you've done under "meh, not a big deal". A daily reminder of what you actually did helps push back: the big wins, the small ones, the ones you'd never call achievements. Printed certificates never worked for me; my inner critic-accountant threw them out as "not real". A goofy game badge with a pun for a name and a shiny hexagon? Got right past him.
+
+So make some for yourself, keep them, and scroll through them on a grey day. Something like **Touch Grass** 🌿 (go for a walk while the couch was winning), **Inbox Hero** 📬 (answer the email you'd been dodging for two weeks) or **Real Dinner** 🍳 (cook something instead of eating cereal over the sink).
+
+Or send one to somebody. Your friend, your significant other, your boss or a coworker. The one who finally fixed the office printer, answered the phone call they'd been dreading all week, or kept the houseplant alive for a whole year. Let's spread a bit of happiness.
+
 ## Using it
 
 - **Make one** in the builder, then copy the link, copy an embed code, or download an image.

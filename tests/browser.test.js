@@ -84,6 +84,12 @@ try {
   await csBuilder.fill('input[maxlength="60"]', '');
   await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
 
+  // "Why?" opens the story (English until translated) and closes with Escape
+  await csBuilder.click('button.why-link');
+  await csBuilder.waitForSelector('dialog.why[lang="en"] h2:text("Why")');
+  await csBuilder.keyboard.press('Escape');
+  await csBuilder.waitForSelector('dialog.why', { state: 'detached' });
+
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
     const p = await page(`${home}#${bad}`);

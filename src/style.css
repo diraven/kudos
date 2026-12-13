@@ -400,3 +400,50 @@ body.embed { background: transparent; }
 }
 
 .viewer-lang { display: flex; justify-content: center; margin-top: 1.25rem; }
+
+/* ---------- why ---------- */
+
+.corner { display: flex; align-items: center; gap: 0.6rem; }
+
+.why-link {
+  background: none;
+  border: 0;
+  padding: 0.3rem 0.2rem;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+dialog.why {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
+
+.why-inner { position: relative; padding: 1.5rem 1.5rem 1.25rem; }
+.why-inner h2 { margin: 0 0 0.75rem; font-size: 1.4rem; }
+.why-inner p { margin: 0 0 0.9rem; line-height: 1.6; }
+.why-inner p:last-child { margin-bottom: 0; }
+
+.why-close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.7rem;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+}

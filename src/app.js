@@ -1,7 +1,7 @@
 import config from './config.js';
 import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
 import { h, badgeView, drawCard, confetti, TIER_COLORS } from './render.js';
-import { t, errorText, getLang, setLang, LANGS } from './i18n.js';
+import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
 
 const app = document.getElementById('app');
 const home = location.origin + location.pathname;
@@ -44,6 +44,21 @@ function languagePicker() {
   }, Object.entries(LANGS).map(([code, name]) => h('option', { value: code, selected: code === getLang() }, name)));
 }
 
+// "Why?" opens the story behind kudos in a dialog.
+function showWhy() {
+  const paragraph = (text) => h('p', {}, text.split(/\*\*(.+?)\*\*/).map((part, i) => (i % 2 ? h('b', {}, part) : part)));
+  const text = why();
+  const dialog = h('dialog', { class: 'why', lang: text.lang, 'aria-labelledby': 'why-title', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+    h('div', { class: 'why-inner' },
+      h('button', { class: 'why-close', type: 'button', 'aria-label': t('close'), onclick: () => dialog.close() }, '×'),
+      h('h2', { id: 'why-title' }, strings(text.lang).whyTitle),
+      text.paragraphs.map(paragraph)));
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+const corner = () => h('div', { class: 'corner' }, h('button', { class: 'why-link', type: 'button', onclick: showWhy }, t('whyLink')), languagePicker());
+
 // ---------- viewer ----------
 
 async function viewer(fragment, { again = false } = {}) {
@@ -60,7 +75,7 @@ async function viewer(fragment, { again = false } = {}) {
             h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, t('download')),
             h('button', { class: 'btn', type: 'button', onclick: () => copy(location.href, t('linkCopied')) }, t('copyLink')),
             h('a', { class: 'btn primary', href: home }, t('makeOne'))),
-          h('div', { class: 'viewer-lang' }, languagePicker()))),
+          h('div', { class: 'viewer-lang' }, corner()))),
     );
     if (!again) confetti(TIER_COLORS[badge.r]);
   } catch (e) {
@@ -72,7 +87,7 @@ async function viewer(fragment, { again = false } = {}) {
             h('h1', {}, t('cantOpen')),
             h('p', {}, e?.code ? errorText(e) : t('readFailed'))),
           h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, t('makeOne'))),
-          h('div', { class: 'viewer-lang' }, languagePicker()))),
+          h('div', { class: 'viewer-lang' }, corner()))),
     );
   }
 }
@@ -176,7 +191,7 @@ function builder() {
   app.replaceChildren(
     h('div', { class: 'builder' },
       h('header', {},
-        h('div', { class: 'header-row' }, h('h1', {}, 'Kudos'), languagePicker()),
+        h('div', { class: 'header-row' }, h('h1', {}, 'Kudos'), corner()),
         h('p', {}, t('tagline'))),
       h('div', { class: 'layout' },
         h('form', { class: 'form', onsubmit: (e) => e.preventDefault() },

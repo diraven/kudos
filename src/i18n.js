@@ -8,6 +8,7 @@ const STORE = 'kudos-lang';
 
 const STRINGS = {
   en: {
+    whyLink: 'Why?', whyTitle: 'Why', close: 'Close',
     kicker: 'Achievement unlocked!',
     unlocked: 'Achievement unlocked',
     'tier.common': 'Common', 'tier.uncommon': 'Uncommon', 'tier.rare': 'Rare', 'tier.epic': 'Epic', 'tier.legendary': 'Legendary', 'tier.unique': 'Unique',
@@ -33,6 +34,7 @@ const STRINGS = {
     'err.no_crypto': "This browser can't check signatures yet. Try an up-to-date Chrome, Firefox or Safari.", 'err.bad_signature': "This badge's signature doesn't match. It was changed after signing.",
   },
   cs: {
+    whyLink: 'Proč?', whyTitle: 'Proč', close: 'Zavřít',
     kicker: 'Úspěch odemčen!',
     unlocked: 'Úspěch odemčen',
     'tier.common': 'Běžný', 'tier.uncommon': 'Neobvyklý', 'tier.rare': 'Vzácný', 'tier.epic': 'Epický', 'tier.legendary': 'Legendární', 'tier.unique': 'Unikátní',
@@ -58,6 +60,7 @@ const STRINGS = {
     'err.no_crypto': 'Tenhle prohlížeč zatím neumí ověřit podpisy. Zkus aktuální Chrome, Firefox nebo Safari.', 'err.bad_signature': 'Podpis odznaku nesedí. Někdo ho po podepsání změnil.',
   },
   uk: {
+    whyLink: 'Чому?', whyTitle: 'Чому', close: 'Закрити',
     kicker: 'Досягнення відкрито!',
     unlocked: 'Досягнення відкрито',
     'tier.common': 'Звичайне', 'tier.uncommon': 'Незвичайне', 'tier.rare': 'Рідкісне', 'tier.epic': 'Епічне', 'tier.legendary': 'Легендарне', 'tier.unique': 'Унікальне',
@@ -125,3 +128,17 @@ export function errorText(error) {
 export function strings(code) {
   return STRINGS[code];
 }
+
+// The "Why?" text, paragraph by paragraph; **…** marks bold. English only for now: other languages fall back to it.
+const WHY = {
+  en: [
+    'Kudos is for anyone having a hard time: low days, burnout, depression, or a plain "I did nothing this year" mood.',
+    'Your brain has a habit of filing everything you\'ve done under "meh, not a big deal". A daily reminder of what you actually did helps push back: the big wins, the small ones, the ones you\'d never call achievements. Printed certificates never worked for me; my inner critic-accountant threw them out as "not real". A goofy game badge with a pun for a name and a shiny hexagon? Got right past him.',
+    'So make some for yourself, keep them, and scroll through them on a grey day. Something like **Touch Grass** 🌿 (go for a walk while the couch was winning), **Inbox Hero** 📬 (answer the email you\'d been dodging for two weeks) or **Real Dinner** 🍳 (cook something instead of eating cereal over the sink).',
+    'Or send one to somebody. Your friend, your significant other, your boss or a coworker. The one who finally fixed the office printer, answered the phone call they\'d been dreading all week, or kept the houseplant alive for a whole year. Let\'s spread a bit of happiness.',
+  ],
+};
+
+// { lang, paragraphs }: the text in `code` if translated, else English.
+export const why = (code = lang) => (WHY[code] ? { lang: code, paragraphs: WHY[code] } : { lang: 'en', paragraphs: WHY.en });
+export const whyLangs = () => Object.keys(WHY);
