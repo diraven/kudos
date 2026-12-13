@@ -39,7 +39,7 @@ export function formatDate(on) {
 }
 
 export function metaLine(badge) {
-  return [badge.to && `For ${badge.to}`, badge.by && `from ${badge.by}`, formatDate(badge.on)]
+  return [badge.to && `Unlocked by ${badge.to}`, badge.by && `from ${badge.by}`, formatDate(badge.on)]
     .filter(Boolean)
     .join(' · ')
     .replace(/^from/, 'From');

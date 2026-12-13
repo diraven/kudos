@@ -64,6 +64,12 @@ try {
   assert.equal(await x.evaluate(() => window.pwned), undefined);
   assert.equal(await x.locator('.badge img').count(), 0);
 
+  // the recipient is named, never addressed: no vocative to get wrong
+  const named = await page(`${home}#${await encode({ t: 'Present Perfect', to: 'Iva', by: 'diraven', on: '2026-12-08' })}`);
+  await named.waitForSelector('.badge.big');
+  assert.equal(await named.textContent('.kicker'), 'Achievement unlocked!');
+  assert.equal(await named.textContent('.badge.big .meta'), 'Unlocked by Iva · from diraven · 8 Dec 2026');
+
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
     const p = await page(`${home}#${bad}`);

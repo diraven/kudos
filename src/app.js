@@ -44,7 +44,7 @@ async function viewer(fragment) {
     app.replaceChildren(
       h('section', { class: 'viewer' },
         h('div', { class: 'viewer-inner' },
-          h('p', { class: 'kicker' }, badge.to ? `Achievement unlocked, ${badge.to}!` : 'Achievement unlocked!'),
+          h('p', { class: 'kicker' }, 'Achievement unlocked!'),
           h('div', { class: 'reveal' }, badgeView(badge, { issuer, size: 'big' })),
           h('div', { class: 'actions' },
             h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, 'Download image'),
@@ -167,7 +167,7 @@ function builder() {
           iconField,
           tierField,
           h('div', { class: 'field-row' },
-            text('to', 'For', null, { maxlength: 40, placeholder: 'Their name' }),
+            text('to', 'Unlocked by', null, { maxlength: 40, placeholder: 'Their name' }),
             text('by', 'From', null, { maxlength: 40, placeholder: 'Your name' })),
           h('label', { class: 'field' }, h('span', {}, 'When'), dateInput, h('small', {}, 'Optional: 2026, 2026-12 or 2026-12-13.'))),
         h('section', { class: 'preview', 'aria-label': 'Preview' },

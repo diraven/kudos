@@ -23,7 +23,7 @@ Each badge lives entirely in its link. The site is a static page that reads the 
 | `d` | description | up to 200 characters |
 | `i` | icon | one emoji or up to two letters |
 | `r` | rarity | `common` (default), `uncommon`, `rare`, `epic`, `legendary`, `unique` |
-| `to` | recipient | up to 40 characters |
+| `to` | who unlocked it, shown as "Unlocked by …" | up to 40 characters |
 | `by` | giver | up to 40 characters |
 | `on` | date | `YYYY`, `YYYY-MM` or `YYYY-MM-DD` |
 | `k` | signing key id | required for signed badges |
