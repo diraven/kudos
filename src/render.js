@@ -58,7 +58,7 @@ export function badgeView(badge, { issuer = null, size = '', tag = 'article', hr
     h('div', { class: 'hex', 'aria-hidden': 'true' },
       h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon))),
     h('div', { class: 'text' },
-      h('p', { class: 'tier-label' }, capitalize(badge.r)),
+      h('p', { class: 'tier-label' }, `${capitalize(badge.r)} achievement`),
       h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
       badge.d && h('p', { class: 'desc' }, badge.d),
       meta && h('p', { class: 'meta' }, meta),
