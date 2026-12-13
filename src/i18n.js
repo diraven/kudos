@@ -1,9 +1,9 @@
-// UI strings in English, Czech, Polish and Ukrainian. Badge text itself is never translated.
+// UI strings in English, Czech, German, Polish and Ukrainian. Badge text itself is never translated.
 // Names go after a colon or a fixed phrase, so they stay in the form people typed them
 // (no vocative, no gendered past tense).
 
-export const LANGS = { en: 'English', cs: 'Čeština', pl: 'Polski', uk: 'Українська' };
-const LOCALES = { en: 'en-GB', cs: 'cs-CZ', pl: 'pl-PL', uk: 'uk-UA' };
+export const LANGS = { en: 'English', cs: 'Čeština', de: 'Deutsch', pl: 'Polski', uk: 'Українська' };
+const LOCALES = { en: 'en-GB', cs: 'cs-CZ', de: 'de-DE', pl: 'pl-PL', uk: 'uk-UA' };
 const STORE = 'kudos-lang';
 
 const STRINGS = {
@@ -58,6 +58,32 @@ const STRINGS = {
     'err.bad_key_id': 'Poškozené ID klíče.', 'err.link_too_long': 'Tenhle odkaz je moc dlouhý.', 'err.newer_version': 'Tenhle odznak vznikl v novější verzi kudos.',
     'err.unsigned': 'Tenhle odznak není podepsaný, takže není pravý.', 'err.unknown_key': 'Odznak je podepsaný klíčem, který kudos nezná.',
     'err.no_crypto': 'Tenhle prohlížeč zatím neumí ověřit podpisy. Zkus aktuální Chrome, Firefox nebo Safari.', 'err.bad_signature': 'Podpis odznaku nesedí. Někdo ho po podepsání změnil.',
+  },
+  de: {
+    whyLink: 'Warum?', whyTitle: 'Warum', close: 'Schließen',
+    kicker: 'Erfolg freigeschaltet!',
+    unlocked: 'Erfolg freigeschaltet',
+    'tier.common': 'Gewöhnlich', 'tier.uncommon': 'Ungewöhnlich', 'tier.rare': 'Selten', 'tier.epic': 'Episch', 'tier.legendary': 'Legendär', 'tier.unique': 'Einzigartig',
+    'label.common': 'Gewöhnlicher Erfolg', 'label.uncommon': 'Ungewöhnlicher Erfolg', 'label.rare': 'Seltener Erfolg', 'label.epic': 'Epischer Erfolg', 'label.legendary': 'Legendärer Erfolg', 'label.unique': 'Einzigartiger Erfolg',
+    unlockedBy: 'Freigeschaltet von {name}', from: 'von {name}', fromStart: 'Von {name}', signedBy: '✓ Signiert von {name}',
+    docTitle: 'Erfolg: {title} · Kudos', builderTitle: 'Kudos · Erfolg erstellen',
+    tagline: 'Erstelle einen Erfolg wie im Spiel für dich oder für jemanden, der ihn verdient hat, und teile ihn als Link.',
+    defaultTitle: 'Erste Schritte', defaultDesc: 'Öffne kudos und erstelle deinen ersten Erfolg.',
+    'field.t': 'Titel', 'field.d': 'Beschreibung', 'field.i': 'Symbol', 'field.r': 'Seltenheit', 'field.to': 'Für wen', 'field.by': 'Von wem', 'field.on': 'Wann', 'field.k': 'Schlüssel',
+    descHint: 'Was geschafft wurde, in ein, zwei Sätzen.', pickIcon: 'Symbol wählen', iconHint: 'Ein Emoji oder bis zu zwei Buchstaben.',
+    locked: 'Nur {owner} kann diese vergeben', uniqueNote: 'Einzigartige Abzeichen sind signiert, und nur {owner} kann sie vergeben.', siteOwner: 'der Seitenbetreiber',
+    theirName: 'Name', yourName: 'Dein Name', dateHint: 'Optional: 2026, 2026-12 oder 2026-12-13.',
+    preview: 'Vorschau', linkAria: 'Link zum Abzeichen',
+    copyLink: 'Link kopieren', copyEmbed: 'Einbettungscode kopieren', download: 'Bild herunterladen', open: 'Öffnen', makeOne: 'Eigenen erstellen',
+    linkCopied: 'Link kopiert', embedCopied: 'Einbettungscode kopiert', copyFailed: 'Kopieren hat nicht geklappt. Markiere den Text und kopiere ihn von Hand.',
+    footer: 'Abzeichen leben nur in ihren Links. Nichts wird gespeichert oder verfolgt.', donate: '💙💛 Für Come Back Alive spenden', whyThanks: 'Kudos ist kostenlos und der Quellcode offen. Wenn es dir den Tag versüßt hat, spende an Come Back Alive (Повернись живим), eine ukrainische Stiftung, die die Verteidiger der Ukraine unterstützt.', source: 'Quellcode', language: 'Sprache',
+    cantOpen: 'Dieses Abzeichen lässt sich nicht öffnen', readFailed: 'Beim Lesen des Links ist etwas schiefgelaufen.', failed: 'Etwas ist schiefgelaufen.',
+    'err.broken_link': 'Kaputter Link.', 'err.too_big': 'Dieses Abzeichen ist zu groß.', 'err.broken_badge': 'Kaputtes Abzeichen.',
+    'err.not_text': 'Das Feld „{field}“ muss Text sein.', 'err.no_title': 'Das Abzeichen braucht einen Titel.', 'err.too_long': 'Das Feld „{field}“ ist länger als {max} Zeichen.',
+    'err.bad_icon': 'Das Symbol ist ein Emoji oder bis zu zwei Buchstaben.', 'err.bad_tier': 'Unbekannte Seltenheit „{tier}“.', 'err.bad_date': 'Das Datum muss wie 2026, 2026-12 oder 2026-12-13 aussehen.',
+    'err.bad_key_id': 'Kaputte Schlüssel-ID.', 'err.link_too_long': 'Dieser Link ist zu lang.', 'err.newer_version': 'Dieses Abzeichen stammt aus einer neueren Version von kudos.',
+    'err.unsigned': 'Dieses Abzeichen ist nicht signiert, also ist es nicht echt.', 'err.unknown_key': 'Dieses Abzeichen ist mit einem Schlüssel signiert, den kudos nicht kennt.',
+    'err.no_crypto': 'Dieser Browser kann noch keine Signaturen prüfen. Versuch ein aktuelles Chrome, Firefox oder Safari.', 'err.bad_signature': 'Die Signatur passt nicht. Das Abzeichen wurde nach dem Signieren verändert.',
   },
   pl: {
     whyLink: 'Dlaczego?', whyTitle: 'Dlaczego', close: 'Zamknij',

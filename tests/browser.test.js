@@ -84,6 +84,12 @@ try {
   await csBuilder.fill('input[maxlength="60"]', '');
   await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
 
+  const de = await page(`${home}#${await encode({ t: 'Freie Fahrt', r: 'epic', to: 'Lola', by: 'diraven', on: '2026-12-11' })}`, { locale: 'de-DE' });
+  await de.waitForSelector('.badge.big');
+  assert.equal(await de.textContent('.kicker'), 'Erfolg freigeschaltet!');
+  assert.equal(await de.textContent('.badge.big .tier-label'), 'Epischer Erfolg');
+  assert.match(await de.textContent('.badge.big .meta'), /^Freigeschaltet von Lola · von diraven · 11\. /);
+
   const pl = await page(`${home}#${await encode({ t: 'Left 4 Bed', r: 'rare', to: 'kwx17', by: 'diraven', on: '2026-12-04' })}`, { locale: 'pl-PL' });
   await pl.waitForSelector('.badge.big');
   assert.equal(await pl.textContent('.kicker'), 'Osiągnięcie odblokowane!');
