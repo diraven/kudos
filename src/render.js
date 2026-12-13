@@ -1,5 +1,7 @@
 // Shared rendering helpers. Every value from a link goes in as text, never HTML.
 
+import { t, locale } from './i18n.js';
+
 export const TIER_COLORS = {
   common: ['#8e8a99', '#c9c6d1'],
   uncommon: ['#2f9e44', '#8ce99a'],
@@ -35,14 +37,12 @@ export function formatDate(on) {
   if (!m) return String(y);
   const date = new Date(Date.UTC(y, m - 1, d || 1));
   const options = d ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: 'numeric' };
-  return new Intl.DateTimeFormat('en-GB', { ...options, timeZone: 'UTC' }).format(date);
+  return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
 }
 
 export function metaLine(badge) {
-  return [badge.to && `Unlocked by ${badge.to}`, badge.by && `from ${badge.by}`, formatDate(badge.on)]
-    .filter(Boolean)
-    .join(' · ')
-    .replace(/^from/, 'From');
+  const giver = badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
+  return [badge.to && t('unlockedBy', { name: badge.to }), giver, formatDate(badge.on)].filter(Boolean).join(' · ');
 }
 
 const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
@@ -58,11 +58,11 @@ export function badgeView(badge, { issuer = null, size = '', tag = 'article', hr
     h('div', { class: 'hex', 'aria-hidden': 'true' },
       h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon))),
     h('div', { class: 'text' },
-      h('p', { class: 'tier-label' }, `${capitalize(badge.r)} achievement`),
+      h('p', { class: 'tier-label' }, t(`label.${badge.r}`)),
       h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
       badge.d && h('p', { class: 'desc' }, badge.d),
       meta && h('p', { class: 'meta' }, meta),
-      issuer && h('p', { class: 'issuer' }, `✓ Signed by ${issuer}`)),
+      issuer && h('p', { class: 'issuer' }, t('signedBy', { name: issuer }))),
   );
 }
 
@@ -148,11 +148,11 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#a59fb6';
   ctx.font = `700 26px ${font}`;
-  ctx.fillText('ACHIEVEMENT UNLOCKED', x, y);
+  ctx.fillText(t('unlocked').toLocaleUpperCase(locale()), x, y);
   y += 48;
   ctx.fillStyle = badge.r === 'common' ? '#c9c6d1' : tier2;
   ctx.font = `700 26px ${font}`;
-  ctx.fillText(badge.r.toUpperCase(), x, y);
+  ctx.fillText(t(`tier.${badge.r}`).toLocaleUpperCase(locale()), x, y);
   y += 62;
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 54px ${font}`;
@@ -163,7 +163,7 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
     ctx.font = `400 30px ${font}`;
     for (const line of wrap(ctx, badge.d, maxW, 4)) { ctx.fillText(line, x, y); y += 40; }
   }
-  const meta = [metaLine(badge), issuer && `✓ Signed by ${issuer}`].filter(Boolean).join('   ');
+  const meta = [metaLine(badge), issuer && t('signedBy', { name: issuer })].filter(Boolean).join('   ');
   if (meta) {
     ctx.fillStyle = '#a59fb6';
     ctx.font = `500 24px ${font}`;

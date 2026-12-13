@@ -70,6 +70,20 @@ try {
   assert.equal(await named.textContent('.kicker'), 'Achievement unlocked!');
   assert.equal(await named.textContent('.badge.big .meta'), 'Unlocked by Iva · from diraven · 8 Dec 2026');
 
+  // Czech browsers get Czech, with names left as typed; the picker switches and remembers
+  const cs = await page(`${home}#${await encode({ t: 'Present Perfect', r: 'epic', to: 'Iva', by: 'diraven', on: '2026-12-08' })}`, { locale: 'cs-CZ' });
+  await cs.waitForSelector('.badge.big');
+  assert.equal(await cs.textContent('.kicker'), 'Úspěch odemčen!');
+  assert.equal(await cs.textContent('.badge.big .tier-label'), 'Epický úspěch');
+  assert.match(await cs.textContent('.badge.big .meta'), /^Odemčeno: Iva · uděluje: diraven · 8\. /);
+  await cs.selectOption('select.lang', 'uk');
+  await cs.waitForSelector('.kicker:text("Досягнення відкрито!")');
+  await cs.reload();
+  await cs.waitForSelector('.kicker:text("Досягнення відкрито!")');
+  const csBuilder = await page(home, { locale: 'cs-CZ' });
+  await csBuilder.fill('input[maxlength="60"]', '');
+  await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
+
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
     const p = await page(`${home}#${bad}`);

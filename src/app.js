@@ -1,6 +1,7 @@
 import config from './config.js';
-import { encode, open, TIERS, SIGNED_ONLY, BadgeError } from './codec.js';
-import { h, badgeView, drawCard, confetti, TIER_COLORS, capitalize } from './render.js';
+import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
+import { h, badgeView, drawCard, confetti, TIER_COLORS } from './render.js';
+import { t, errorText, getLang, setLang, LANGS } from './i18n.js';
 
 const app = document.getElementById('app');
 const home = location.origin + location.pathname;
@@ -18,7 +19,7 @@ async function copy(text, done) {
     await navigator.clipboard.writeText(text);
     toast(done);
   } catch {
-    toast("Couldn't copy. Select the text and copy it by hand.");
+    toast(t('copyFailed'));
   }
 }
 
@@ -34,33 +35,44 @@ function downloadPng(badge, issuer) {
 const embedCode = (fragment, title) =>
   `<iframe src="${home}?embed#${fragment}" width="440" height="176" style="border:0;max-width:100%" title="Achievement: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
 
+// A small language picker; switching re-renders the current view in place.
+function languagePicker() {
+  return h('select', {
+    class: 'lang',
+    'aria-label': t('language'),
+    onchange: (e) => { setLang(e.target.value); route({ again: true }); },
+  }, Object.entries(LANGS).map(([code, name]) => h('option', { value: code, selected: code === getLang() }, name)));
+}
+
 // ---------- viewer ----------
 
-async function viewer(fragment) {
+async function viewer(fragment, { again = false } = {}) {
   document.body.className = '';
   try {
     const { badge, issuer } = await open(fragment, config.keys);
-    document.title = `Achievement: ${badge.t} · Kudos`;
+    document.title = t('docTitle', { title: badge.t });
     app.replaceChildren(
       h('section', { class: 'viewer' },
         h('div', { class: 'viewer-inner' },
-          h('p', { class: 'kicker' }, 'Achievement unlocked!'),
-          h('div', { class: 'reveal' }, badgeView(badge, { issuer, size: 'big' })),
+          h('p', { class: 'kicker' }, t('kicker')),
+          h('div', { class: again ? '' : 'reveal' }, badgeView(badge, { issuer, size: 'big' })),
           h('div', { class: 'actions' },
-            h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, 'Download image'),
-            h('button', { class: 'btn', type: 'button', onclick: () => copy(location.href, 'Link copied') }, 'Copy link'),
-            h('a', { class: 'btn primary', href: home }, 'Make one')))),
+            h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, t('download')),
+            h('button', { class: 'btn', type: 'button', onclick: () => copy(location.href, t('linkCopied')) }, t('copyLink')),
+            h('a', { class: 'btn primary', href: home }, t('makeOne'))),
+          h('div', { class: 'viewer-lang' }, languagePicker()))),
     );
-    confetti(TIER_COLORS[badge.r]);
+    if (!again) confetti(TIER_COLORS[badge.r]);
   } catch (e) {
     document.title = 'Kudos';
     app.replaceChildren(
       h('section', { class: 'viewer' },
         h('div', { class: 'viewer-inner' },
           h('div', { class: 'error' },
-            h('h1', {}, 'This badge won’t open'),
-            h('p', {}, e instanceof BadgeError ? e.message : 'Something went wrong reading this link.')),
-          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, 'Make one')))),
+            h('h1', {}, t('cantOpen')),
+            h('p', {}, e?.code ? errorText(e) : t('readFailed'))),
+          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, t('makeOne'))),
+          h('div', { class: 'viewer-lang' }, languagePicker()))),
     );
   }
 }
@@ -73,7 +85,7 @@ async function embed(fragment) {
     const { badge, issuer } = await open(fragment, config.keys);
     app.replaceChildren(h('div', { class: 'embed-wrap' }, badgeView(badge, { issuer, tag: 'a', href: `${home}#${fragment}` })));
   } catch (e) {
-    app.replaceChildren(h('p', { class: 'problem' }, e instanceof BadgeError ? e.message : 'Broken badge.'));
+    app.replaceChildren(h('p', { class: 'problem' }, errorText(e)));
   }
 }
 
@@ -81,20 +93,27 @@ async function embed(fragment) {
 
 const ICONS = ['🏆', '⭐', '🎉', '💪', '🧠', '❤️', '🔥', '🚀', '🎯', '🌱', '☕', '🍪', '🎓', '🛡️', '🗝️', '🌈'];
 
+// The form survives a language switch; the example title and description follow the language until edited.
+const state = { t: t('defaultTitle'), d: t('defaultDesc'), i: '🏆', r: 'uncommon', to: '', by: '', on: '' };
+let defaults = { t: state.t, d: state.d };
+
 function builder() {
+  for (const key of ['t', 'd']) {
+    if (state[key] === defaults[key]) state[key] = t(key === 't' ? 'defaultTitle' : 'defaultDesc');
+  }
+  defaults = { t: t('defaultTitle'), d: t('defaultDesc') };
   document.body.className = '';
-  document.title = 'Kudos · Make an achievement';
-  const state = { t: 'First Steps', d: 'Open kudos and make your first achievement.', i: '🏆', r: 'uncommon', to: '', by: '', on: '' };
+  document.title = t('builderTitle');
   let current = { fragment: '', badge: null };
 
   const preview = h('div', { class: 'preview-badge' });
-  const linkInput = h('input', { type: 'text', readOnly: true, 'aria-label': 'Link to the badge', onfocus: (e) => e.target.select() });
+  const linkInput = h('input', { type: 'text', readOnly: true, 'aria-label': t('linkAria'), onfocus: (e) => e.target.select() });
   const problem = h('p', { class: 'problem', role: 'alert' });
   const buttons = [
-    h('button', { class: 'btn primary', type: 'button', onclick: () => copy(linkInput.value, 'Link copied') }, 'Copy link'),
-    h('button', { class: 'btn', type: 'button', onclick: () => copy(embedCode(current.fragment, current.badge.t), 'Embed code copied') }, 'Copy embed code'),
-    h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(current.badge, null) }, 'Download image'),
-    h('a', { class: 'btn', target: '_blank', rel: 'noopener', onclick: (e) => { if (!current.fragment) e.preventDefault(); } }, 'Open'),
+    h('button', { class: 'btn primary', type: 'button', onclick: () => copy(linkInput.value, t('linkCopied')) }, t('copyLink')),
+    h('button', { class: 'btn', type: 'button', onclick: () => copy(embedCode(current.fragment, current.badge.t), t('embedCopied')) }, t('copyEmbed')),
+    h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(current.badge, null) }, t('download')),
+    h('a', { class: 'btn', target: '_blank', rel: 'noopener', onclick: (e) => { if (!current.fragment) e.preventDefault(); } }, t('open')),
   ];
 
   let pending = 0;
@@ -112,66 +131,65 @@ function builder() {
       buttons.forEach((b) => (b.disabled = false));
     } catch (e) {
       if (ticket !== pending) return;
-      problem.textContent = e instanceof BadgeError ? e.message : 'Something went wrong.';
+      problem.textContent = errorText(e);
       buttons.forEach((b) => (b.disabled = true));
     }
   }
 
   const bind = (key) => (e) => { state[key] = e.target.value; update(); };
 
-  const text = (key, label, hint, attrs = {}) =>
+  const text = (key, hint, attrs = {}) =>
     h('label', { class: 'field' },
-      h('span', {}, label),
+      h('span', {}, t(`field.${key}`)),
       attrs.multiline
         ? h('textarea', { maxlength: attrs.maxlength, oninput: bind(key), rows: 3 }, state[key])
-        : h('input', { type: 'text', value: state[key], maxlength: attrs.maxlength, placeholder: attrs.placeholder, oninput: bind(key) }),
+        : h('input', { type: 'text', value: state[key], maxlength: attrs.maxlength, placeholder: attrs.placeholder, oninput: bind(key), inputmode: attrs.inputmode }),
       hint && h('small', {}, hint));
 
-  const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, oninput: bind('i'), 'aria-label': 'Icon' });
+  const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, oninput: bind('i'), 'aria-label': t('field.i') });
   const iconField = h('div', { class: 'field' },
-    h('span', {}, 'Icon'),
+    h('span', {}, t('field.i')),
     iconInput,
-    h('div', { class: 'icons', role: 'group', 'aria-label': 'Pick an icon' },
+    h('div', { class: 'icons', role: 'group', 'aria-label': t('pickIcon') },
       ICONS.map((icon) => h('button', { type: 'button', 'aria-label': icon, onclick: () => { iconInput.value = icon; state.i = icon; update(); } }, icon))),
-    h('small', {}, 'One emoji, or up to two letters.'));
+    h('small', {}, t('iconHint')));
 
+  const who = owner || t('siteOwner');
   const tierField = h('fieldset', { class: 'field' },
-    h('legend', {}, 'Rarity'),
+    h('legend', {}, t('field.r')),
     h('div', { class: 'tiers' },
       TIERS.map((tier) => {
         const locked = SIGNED_ONLY.has(tier);
-        return h('label', { class: `tier-${tier}`, title: locked ? `Only ${owner || 'the site owner'} can grant ${tier} badges` : undefined },
+        return h('label', { class: `tier-${tier}`, title: locked ? t('locked', { owner: who }) : undefined },
           h('input', { type: 'radio', name: 'tier', value: tier, checked: state.r === tier, disabled: locked, onchange: bind('r') }),
-          capitalize(tier));
+          t(`tier.${tier}`));
       })),
-    h('small', {}, `Unique badges are signed and can only come from ${owner || 'the site owner'}.`));
-
-  const dateInput = h('input', { type: 'text', value: state.on, placeholder: 'YYYY-MM-DD', maxlength: 10, oninput: bind('on'), inputmode: 'numeric' });
+    h('small', {}, t('uniqueNote', { owner: who })));
 
   const footer = h('footer', {},
-    h('p', {}, 'Badges live only in their links. Nothing is stored or tracked.'),
+    h('p', {}, t('footer')),
     h('p', {},
-      config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, '☕ Buy me a coffee'),
+      config.donateUrl && h('a', { href: config.donateUrl, target: '_blank', rel: 'noopener' }, t('coffee')),
       config.donateUrl && ' · ',
-      h('a', { href: config.source, target: '_blank', rel: 'noopener' }, 'Source')));
+      h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source'))));
 
   app.replaceChildren(
     h('div', { class: 'builder' },
       h('header', {},
-        h('h1', {}, 'Kudos'),
-        h('p', {}, 'Make a game-style achievement for yourself or someone who earned it, and share it as a link.')),
+        h('div', { class: 'header-row' }, h('h1', {}, 'Kudos'), languagePicker()),
+        h('p', {}, t('tagline'))),
       h('div', { class: 'layout' },
         h('form', { class: 'form', onsubmit: (e) => e.preventDefault() },
-          text('t', 'Title', null, { maxlength: 60 }),
-          text('d', 'Description', 'What they did, in a line or two.', { maxlength: 200, multiline: true }),
+          text('t', null, { maxlength: 60 }),
+          text('d', t('descHint'), { maxlength: 200, multiline: true }),
           iconField,
           tierField,
           h('div', { class: 'field-row' },
-            text('to', 'Unlocked by', null, { maxlength: 40, placeholder: 'Their name' }),
-            text('by', 'From', null, { maxlength: 40, placeholder: 'Your name' })),
-          h('label', { class: 'field' }, h('span', {}, 'When'), dateInput, h('small', {}, 'Optional: 2026, 2026-12 or 2026-12-13.'))),
-        h('section', { class: 'preview', 'aria-label': 'Preview' },
-          h('h2', {}, 'Preview'),
+            text('to', null, { maxlength: 40, placeholder: t('theirName') }),
+            text('by', null, { maxlength: 40, placeholder: t('yourName') })),
+          text('on', t('dateHint'), { maxlength: 10, placeholder: 'YYYY-MM-DD', inputmode: 'numeric' })),
+        h('section', { class: 'preview', 'aria-label': t('preview') },
+          h('h2', {}, t('preview')),
           preview,
           problem,
           h('div', { class: 'output' }, linkInput, h('div', { class: 'actions' }, buttons)))),
@@ -182,12 +200,13 @@ function builder() {
 
 // ---------- routing ----------
 
-function route() {
+function route({ again = false } = {}) {
+  document.documentElement.lang = getLang();
   const fragment = location.hash.slice(1);
   const isEmbed = new URLSearchParams(location.search).has('embed');
   if (!fragment) return builder();
-  return isEmbed ? embed(fragment) : viewer(fragment);
+  return isEmbed ? embed(fragment) : viewer(fragment, { again });
 }
 
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => route());
 route();

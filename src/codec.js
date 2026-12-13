@@ -13,7 +13,14 @@ const LIMITS = { t: 60, d: 200, to: 40, by: 40 };
 const DATE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 const KEY_ID = /^[a-z0-9-]{1,16}$/;
 
-export class BadgeError extends Error {}
+// code names the problem for translation (see i18n.js); the message stays English for logs and tools.
+export class BadgeError extends Error {
+  constructor(code, message, params = {}) {
+    super(message);
+    this.code = code;
+    this.params = params;
+  }
+}
 
 // ---- base64url ----
 
@@ -24,7 +31,7 @@ export function toB64url(bytes) {
 }
 
 export function fromB64url(str) {
-  if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new BadgeError('Broken link.');
+  if (!/^[A-Za-z0-9_-]*$/.test(str)) throw new BadgeError('broken_link', 'Broken link.');
   const s = atob(str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4));
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
 }
@@ -41,7 +48,7 @@ async function pipe(bytes, stream, cap = Infinity) {
     size += value.length;
     if (size > cap) {
       reader.cancel();
-      throw new BadgeError('This badge is too big.');
+      throw new BadgeError('too_big', 'This badge is too big.');
     }
     chunks.push(value);
   }
@@ -62,24 +69,24 @@ function graphemes(str) {
 
 // Returns a clean badge with only known fields, or throws BadgeError.
 export function validate(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadgeError('Broken badge.');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BadgeError('broken_badge', 'Broken badge.');
   const badge = {};
   for (const key of ['t', 'd', 'i', 'r', 'to', 'by', 'on', 'k']) {
     const value = input[key];
     if (value === undefined || value === '') continue;
-    if (typeof value !== 'string') throw new BadgeError(`Field "${key}" must be text.`);
+    if (typeof value !== 'string') throw new BadgeError('not_text', `Field "${key}" must be text.`, { field: key });
     badge[key] = value.trim();
     if (badge[key] === '') delete badge[key];
   }
-  if (!badge.t) throw new BadgeError('The badge needs a title.');
+  if (!badge.t) throw new BadgeError('no_title', 'The badge needs a title.');
   for (const [key, max] of Object.entries(LIMITS)) {
-    if (badge[key] && graphemes(badge[key]) > max) throw new BadgeError(`Field "${key}" is longer than ${max} characters.`);
+    if (badge[key] && graphemes(badge[key]) > max) throw new BadgeError('too_long', `Field "${key}" is longer than ${max} characters.`, { field: key, max });
   }
-  if (badge.i && (graphemes(badge.i) > 2 || badge.i.length > 24)) throw new BadgeError('The icon is one emoji or up to two letters.');
+  if (badge.i && (graphemes(badge.i) > 2 || badge.i.length > 24)) throw new BadgeError('bad_icon', 'The icon is one emoji or up to two letters.');
   badge.r ??= 'common';
-  if (!TIERS.includes(badge.r)) throw new BadgeError(`Unknown tier "${badge.r}".`);
-  if (badge.on && !DATE.test(badge.on)) throw new BadgeError('The date must look like 2026, 2026-12 or 2026-12-13.');
-  if (badge.k && !KEY_ID.test(badge.k)) throw new BadgeError('Broken key id.');
+  if (!TIERS.includes(badge.r)) throw new BadgeError('bad_tier', `Unknown tier "${badge.r}".`, { tier: badge.r });
+  if (badge.on && !DATE.test(badge.on)) throw new BadgeError('bad_date', 'The date must look like 2026, 2026-12 or 2026-12-13.');
+  if (badge.k && !KEY_ID.test(badge.k)) throw new BadgeError('bad_key_id', 'Broken key id.');
   return badge;
 }
 
@@ -95,17 +102,17 @@ export async function encode(input) {
 // Parses a fragment (with or without "#"). Returns { badge, payload, signature }.
 export async function decode(fragment) {
   const link = fragment.replace(/^#/, '');
-  if (link.length > MAX_LINK) throw new BadgeError('This link is too long.');
+  if (link.length > MAX_LINK) throw new BadgeError('link_too_long', 'This link is too long.');
   const parts = link.split('.');
-  if (parts.length < 2 || parts.length > 3) throw new BadgeError('Broken link.');
+  if (parts.length < 2 || parts.length > 3) throw new BadgeError('broken_link', 'Broken link.');
   const [version, data, sig] = parts;
-  if (version !== VERSION) throw new BadgeError('This badge was made by a newer version of kudos.');
+  if (version !== VERSION) throw new BadgeError('newer_version', 'This badge was made by a newer version of kudos.');
   let parsed;
   try {
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await inflate(fromB64url(data))));
   } catch (e) {
     if (e instanceof BadgeError) throw e;
-    throw new BadgeError('Broken link.');
+    throw new BadgeError('broken_link', 'Broken link.');
   }
   return { badge: validate(parsed), payload: `${version}.${data}`, signature: sig ? fromB64url(sig) : null };
 }
@@ -126,17 +133,17 @@ export async function sign(payload, privateKey) {
 export async function open(fragment, keys) {
   const { badge, payload, signature } = await decode(fragment);
   if (!signature) {
-    if (SIGNED_ONLY.has(badge.r)) throw new BadgeError(`This ${badge.r} badge isn't signed, so it isn't real.`);
+    if (SIGNED_ONLY.has(badge.r)) throw new BadgeError('unsigned', `This ${badge.r} badge isn't signed, so it isn't real.`, { tier: badge.r });
     return { badge, issuer: null };
   }
   const key = keys.find((k) => k.id === badge.k);
-  if (!key) throw new BadgeError("This badge is signed with a key kudos doesn't know.");
+  if (!key) throw new BadgeError('unknown_key', "This badge is signed with a key kudos doesn't know.");
   let ok = false;
   try {
     ok = await crypto.subtle.verify({ name: 'Ed25519' }, await importPublicKey(key.publicKey), signature, new TextEncoder().encode(payload));
   } catch (e) {
-    if (e?.name === 'NotSupportedError') throw new BadgeError("This browser can't check signatures yet. Try an up-to-date Chrome, Firefox or Safari.");
+    if (e?.name === 'NotSupportedError') throw new BadgeError('no_crypto', "This browser can't check signatures yet. Try an up-to-date Chrome, Firefox or Safari.");
   }
-  if (!ok) throw new BadgeError("This badge's signature doesn't match. It was changed after signing.");
+  if (!ok) throw new BadgeError('bad_signature', "This badge's signature doesn't match. It was changed after signing.");
   return { badge, issuer: key.owner };
 }

@@ -383,3 +383,20 @@ body.embed { background: transparent; }
   .tier-label, .issuer { color: var(--tier-2); }
   .tier-common .tier-label { color: var(--muted); }
 }
+
+/* ---------- language picker ---------- */
+
+.header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+
+.lang {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.viewer-lang { display: flex; justify-content: center; margin-top: 1.25rem; }
