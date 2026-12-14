@@ -208,10 +208,11 @@ a { color: var(--accent); }
   --glow-low: rgb(240 120 0 / 0.34);
   --glow-high: rgb(255 212 59 / 0.2);
   --horizon: #2a1606;
-  --star-kicker: #ffd43b;
-  --accent: #ffc266;
-  --focus: #ffc266;
+  --star-kicker: #f07800;
+  --accent: #f07800;
+  --focus: #f07800;
 }
+.viewer.sky-legendary .btn.primary { color: #1f1100; }
 body:has(.viewer.sky) { background: #060512; }
 .viewer.sky .kicker { color: var(--star-kicker); }
 .stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
@@ -525,6 +526,8 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 .badge.big .mark { top: 1rem; right: 1rem; width: 2.6rem; height: 2.6rem; }
 .embed-wrap .mark { top: 0.6rem; right: 0.6rem; width: 1.7rem; height: 1.7rem; }
 @media (prefers-color-scheme: dark) { .mark { color: var(--tier-2); } }
+/* legendary keeps its orange, the colour of its top line, for the label and the logo in every mode */
+.tier-legendary .tier-label, .tier-legendary .mark { color: var(--tier); }
 
 .mark::after {
   content: attr(data-tip);
