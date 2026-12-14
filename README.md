@@ -18,9 +18,19 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 - **Make one** in the builder, then copy the link, copy an embed code, or download an image.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<badge>`. Clicking the card opens the full page.
-- **Draw cards in your own page** with `src/sdk.js`: serve `src/` next to the page (app.js, picker.js and emoji/ aren't needed), then `(await import('./kudos/sdk.js')).shelf(element, links, { lang })` draws the embed cards in the element's shadow root; `card(link)` gives one.
+- **Draw cards in your own page** with the SDK (below).
 - **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. Badge text stays as written.
 - **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique badges carry an Ed25519 signature and can only come from the site owner.
+
+## SDK
+
+`src/sdk.js` draws badge cards in another page, the same cards the embed shows (the embed view uses it too).
+
+- **Install:** serve `sdk.js` and every file it reaches, followed through its relative imports and `new URL('./…', import.meta.url)` references, side by side in one folder. Today that's `codec.js`, `config.js`, `i18n.js`, `logo.js`, `render.js` and `style.css`.
+- **`card(link, { lang, home })`** resolves with one card for a badge link or its fragment, checked against the keys in `config.js` and linking to its page under `home` (default `config.baseUrl`). It rejects with a `BadgeError` for a broken or forged link.
+- **`shelf(element, links, { lang })`** fills the element's shadow root with a grid of cards in the order given, leaving out links that don't open, and resolves with the number drawn.
+- **Host page:** needs only same-origin module scripts and stylesheets, so it works under a strict CSP. Cards follow the viewer's light or dark scheme.
+- **Stability:** those two functions, their options, and the reachable-files rule are the public interface. The look lives in `style.css`, which works both in the site and in a shadow root (`:root, :host`), so a style change reaches every host on its next install.
 
 ## Link format (v1)
 
