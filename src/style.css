@@ -403,24 +403,10 @@ body:has(.viewer.sky) { background: #060512; }
 .builder header h1 { margin: 0; font-size: 2rem; }
 .builder header p { margin: 0.25rem 0 0; color: var(--muted); }
 
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2rem;
-  margin-top: 1.75rem;
-  align-items: start;
-}
+.editor { display: grid; gap: 1rem; max-width: 34rem; margin: 1.75rem auto 0; }
+.edit-hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
 
-@media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-
-.form { display: grid; gap: 1rem; }
-
-.field { display: grid; gap: 0.3rem; }
-.field > span, .field legend { font-weight: 600; font-size: 0.92rem; }
-.field small { color: var(--muted); font-size: 0.8rem; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-
-input[type="text"], input[type="date"], input[type="search"], textarea {
+input[type="text"], input[type="search"] {
   width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
@@ -429,54 +415,6 @@ input[type="text"], input[type="date"], input[type="search"], textarea {
   color: var(--text);
   font: inherit;
 }
-
-textarea { resize: vertical; min-height: 4.5rem; }
-
-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-
-.icons { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
-
-.icons button {
-  width: 2.3rem;
-  height: 2.3rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: 1.2rem;
-  cursor: pointer;
-}
-
-.icons button:hover { border-color: var(--accent); }
-
-.tiers { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
-
-.tiers label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  background: var(--surface);
-}
-
-.tiers label::before {
-  content: "";
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  background: var(--tier);
-}
-
-.tiers input { position: absolute; opacity: 0; pointer-events: none; }
-.tiers label:has(input:checked) { border-color: var(--tier); background: color-mix(in srgb, var(--tier) 14%, var(--surface)); font-weight: 600; }
-.tiers label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.tiers label:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
-
-.preview { position: sticky; top: 1rem; display: grid; gap: 1rem; }
-.preview > h2 { margin: 0; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 
 .output { display: grid; gap: 0.6rem; }
 .output input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; }
@@ -641,8 +579,6 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 
 /* ---------- emoji picker ---------- */
 
-.icons .emoji-more { width: auto; padding: 0 0.7rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
-
 .emoji-picker {
   margin-top: 0.4rem;
   border: 1px solid var(--line);
@@ -720,3 +656,46 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 .badge.tier-unique > .tier-label.band { background: linear-gradient(90deg, #d6283b, #8a5cff); }
 .badge.signed .mark { top: 0.15rem; right: 0.6rem; width: 1.25rem; height: 1.25rem; color: #fff; }
 .badge.signed.tier-legendary .mark { color: #2a1606; }
+
+/* ---------- the builder's card: every part a field, outlined faintly until touched ---------- */
+
+.badge.editing :is(input, textarea, select) {
+  width: auto;
+  min-width: 0;
+  margin: -1px 0;
+  padding: 0 0.25rem;
+  border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  field-sizing: content;
+}
+.badge.editing :is(input, textarea, select):hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
+.badge.editing :is(input, textarea, select):focus { outline: none; border-style: solid; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
+.badge.editing ::placeholder { color: inherit; opacity: 0.5; }
+.badge.editing :is(input, textarea)[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
+/* the band is already coloured, so its tint is stronger to show at all */
+.badge.editing > .band input[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
+.badge.editing .emblem[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
+.own-icon input[aria-invalid="true"] { border-color: #e03131; }
+.badge.editing textarea { display: block; width: calc(100% + 0.5rem); margin-inline: -0.25rem; resize: none; overflow: hidden; min-height: 0; }
+.badge.editing textarea.title { font-weight: 700; line-height: 1.25; margin-block: 0.1rem 0.15rem; }
+.badge.editing textarea.desc { margin-top: 0.7rem; }
+.badge.editing > .tier-label.band .to { margin-left: auto; text-align: right; max-width: 55%; }
+.badge.editing .foot input { font-style: italic; }
+.badge.editing .foot .by { color: var(--text); }
+
+.tier-pick select { appearance: none; cursor: pointer; }
+.tier-pick select + span { margin-left: 0.25rem; pointer-events: none; }
+.tier-pick option { color: var(--text); background: var(--surface); text-transform: none; }
+
+/* the emblem opens the emoji picker */
+.badge.editing .emblem { padding: 0.25rem; margin: -0.25rem; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; color: inherit; cursor: pointer; font: inherit; }
+.badge.editing .emblem:hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
+.badge.editing .emblem:hover .hex { filter: brightness(1.15); }
+.badge.editing .emblem:focus-visible, .badge.editing .emblem[aria-expanded="true"] { outline: none; border-style: solid; border-color: currentColor; }
+.own-icon { display: grid; gap: 0.3rem; font-size: 0.8rem; color: var(--muted); }

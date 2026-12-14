@@ -1,6 +1,6 @@
 import config from './config.js';
 import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
-import { h, badgeView, drawCard, celebrate, starSky, SKY_TIERS } from './render.js';
+import { h, badgeView, drawCard, celebrate, starSky, formatDate, SKY_TIERS, DEFAULT_ICON, iconClass } from './render.js';
 import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
 import { emojiPicker } from './picker.js';
 import { card } from './sdk.js';
@@ -122,95 +122,153 @@ async function embed(fragment) {
 
 // ---------- builder ----------
 
-// A translated sentence with one name in it, the name as a link when there is one.
-function withLink(sentence, name, url) {
-  const [before, after = ''] = sentence.split('\u0000');
-  return [before, url ? h('a', { href: url, target: '_blank', rel: 'noopener' }, name) : name, after];
-}
-
-const ICONS = ['🏆', '⭐', '🎉', '💪', '🧠', '❤️', '🔥', '🚀', '🎯', '🌱', '☕', '🍪', '🎓', '🛡️', '🗝️', '🌈'];
-
 // The form survives a language switch; the example title and description follow the language until edited.
 // The date starts as today, in the viewer's own time zone.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const state = { t: t('defaultTitle'), d: t('defaultDesc'), i: '🏆', r: 'uncommon', to: '', by: '', on: today() };
-let defaults = { t: state.t, d: state.d };
+const state = { t: '', d: '', i: '🏆', r: 'uncommon', to: '', by: '', on: today() };
 
-function builder() {
-  for (const key of ['t', 'd']) {
-    if (state[key] === defaults[key]) state[key] = t(key === 't' ? 'defaultTitle' : 'defaultDesc');
+// Edit a field's own width or height to fit what's in it, like the card's text it stands in for.
+function fit(field) {
+  if (field.tagName === 'TEXTAREA') {
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  } else {
+    field.size = Math.max(field.value.length, field.placeholder.length, 1) + 1;
   }
-  defaults = { t: t('defaultTitle'), d: t('defaultDesc') };
+}
+
+// The builder is the card itself: every part of it is a field, edited where it shows.
+function builder() {
   document.body.className = '';
   document.title = t('builderTitle');
   let current = { fragment: '', badge: null };
 
-  const preview = h('div', { class: 'preview-badge' });
+  // Nothing to read about what's wrong: a wrong field turns red, but only once it has been left, or once a
+  // button has been tried; until then the card stays a calm example. Fixing a field clears its red at once.
+  const FIELD_OF = { no_title: 't', bad_icon: 'i' };
+  const ORDER = ['t', 'to', 'i', 'd', 'by'];
+  let wrong = new Set();
+  const touched = new Set();
+  let tried = false;
+  const paint = () => {
+    for (const [key, nodes] of Object.entries(fields)) {
+      nodes.forEach((n) => n.setAttribute('aria-invalid', String(wrong.has(key) && (tried || touched.has(key)))));
+    }
+  };
+
+  // A button does its job on a finished badge; on an unfinished one it shows what's left and goes to the first of it.
+  const act = (run) => (e) => {
+    if (current.fragment) return run(e);
+    e.preventDefault();
+    tried = true;
+    paint();
+    const first = ORDER.find((key) => wrong.has(key));
+    if (first) {
+      const node = first === 'i' ? fields.i[1] : fields[first][0];
+      node.focus();
+      node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
   const linkInput = h('input', { type: 'text', readOnly: true, 'aria-label': t('linkAria'), onfocus: (e) => e.target.select() });
-  const problem = h('p', { class: 'problem', role: 'alert' });
   const buttons = [
-    h('button', { class: 'btn primary', type: 'button', onclick: () => copy(linkInput.value, t('linkCopied')) }, t('copyLink')),
-    h('button', { class: 'btn', type: 'button', onclick: () => copy(embedCode(current.fragment, current.badge.t), t('embedCopied')) }, t('copyEmbed')),
-    h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(current.badge, null) }, t('download')),
-    h('a', { class: 'btn', target: '_blank', rel: 'noopener', onclick: (e) => { if (!current.fragment) e.preventDefault(); } }, t('open')),
+    h('button', { class: 'btn primary', type: 'button', onclick: act(() => copy(linkInput.value, t('linkCopied'))) }, t('copyLink')),
+    h('button', { class: 'btn', type: 'button', onclick: act(() => copy(embedCode(current.fragment, current.badge.t), t('embedCopied'))) }, t('copyEmbed')),
+    h('button', { class: 'btn', type: 'button', onclick: act(() => downloadPng(current.badge, null)) }, t('download')),
+    h('a', { class: 'btn', href: '#', target: '_blank', rel: 'noopener', onclick: act(() => {}) }, t('open')),
   ];
 
   let pending = 0;
   async function update() {
     const ticket = ++pending;
+    // a badge names what and for whom; it is dated the day it's made, never by hand
+    state.on = today();
+    when.textContent = formatDate(state.on);
+    const now = new Set(['t', 'to'].filter((key) => !state[key].trim()));
+    let ready = null;
     try {
-      const fragment = await encode(state);
-      if (ticket !== pending) return;
-      const { badge } = await open(fragment, []);
-      preview.replaceChildren(badgeView(badge));
-      // every badge names who it's for and when, so the link waits for both
-      const missing = !state.to.trim() ? 'needTo' : !state.on.trim() ? 'needOn' : '';
-      const ready = !missing;
-      current = ready ? { fragment, badge } : { fragment: '', badge: null };
-      linkInput.value = ready ? `${home}#${fragment}` : '';
-      buttons[3].href = ready ? linkInput.value : '';
-      problem.textContent = missing && t(missing);
-      buttons.forEach((b) => (b.disabled = !ready));
+      // checked as if titled, so a bad icon shows while the title is still empty
+      const fragment = await encode({ ...state, t: state.t.trim() || '-' });
+      if (!now.size) ready = { fragment, badge: (await open(fragment, [])).badge };
     } catch (e) {
-      if (ticket !== pending) return;
-      problem.textContent = errorText(e);
-      buttons.forEach((b) => (b.disabled = true));
+      now.add(FIELD_OF[e.code] ?? e.params?.field ?? 't');
     }
+    if (ticket !== pending) return;
+    wrong = now;
+    paint();
+    current = ready ?? { fragment: '', badge: null };
+    linkInput.value = ready ? `${home}#${ready.fragment}` : '';
+    buttons[3].href = ready ? linkInput.value : '#';
   }
 
-  const bind = (key) => (e) => { state[key] = e.target.value; update(); };
+  // One field of the card: its value is the state's, and typing updates both.
+  const field = (key, tag, attrs) => {
+    const node = h(tag, {
+      ...attrs,
+      'aria-label': t(`field.${key}`),
+      title: attrs.title ?? t(`field.${key}`),
+      oninput: (e) => {
+        // a title is one paragraph, however it wraps
+        if (key === 't' && node.value.includes('\n')) node.value = node.value.replace(/\n+/g, ' ');
+        state[key] = node.value;
+        fit(node);
+        update();
+      },
+      onkeydown: key === 't' ? (e) => { if (e.key === 'Enter') e.preventDefault(); } : undefined,
+      onblur: () => { touched.add(key); paint(); },
+    });
+    node.value = state[key];
+    return node;
+  };
 
-  const text = (key, hint, attrs = {}) =>
-    h('label', { class: 'field' },
-      h('span', {}, t(`field.${key}`)),
-      attrs.multiline
-        ? h('textarea', { maxlength: attrs.maxlength, oninput: bind(key), rows: 3 }, state[key])
-        : h('input', { type: 'text', value: state[key], maxlength: attrs.maxlength, placeholder: attrs.placeholder, required: attrs.required, oninput: bind(key), inputmode: attrs.inputmode }),
-      hint && h('small', {}, hint));
+  // the example badge shows faded until replaced; a required field left empty is outlined in red
+  const titleField = field('t', 'textarea', { class: 'title', rows: 1, maxlength: 60, required: true, placeholder: t('defaultTitle') });
+  const descField = field('d', 'textarea', { class: 'desc', rows: 1, maxlength: 200, placeholder: t('defaultDesc'), title: t('descHint') });
+  const toField = field('to', 'input', { type: 'text', class: 'to', maxlength: 40, required: true, placeholder: t('field.to') });
+  const byField = field('by', 'input', { type: 'text', class: 'by', maxlength: 40, placeholder: t('field.by') });
+  const when = h('span', { class: 'when' });
 
-  const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, oninput: bind('i'), 'aria-label': t('field.i') });
-  const pickIcon = (icon) => { iconInput.value = icon; state.i = icon; update(); };
-  const picker = emojiPicker(pickIcon);
-  const iconField = h('div', { class: 'field' },
-    h('span', {}, t('field.i')),
-    iconInput,
-    h('div', { class: 'icons', role: 'group', 'aria-label': t('pickIcon') },
-      ICONS.map((icon) => h('button', { type: 'button', 'aria-label': icon, onclick: () => pickIcon(icon) }, icon)),
-      picker.toggle),
-    picker.panel,
-    h('small', {}, t('iconHint')));
+  // the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here
+  const tierSelect = h('select', {
+    'aria-label': t('field.r'),
+    onchange: () => { state.r = tierSelect.value; retier(); update(); },
+  }, TIERS.filter((tier) => !SIGNED_ONLY.has(tier)).map((tier) => h('option', { value: tier, selected: state.r === tier }, t(`label.${tier}`))));
 
-  const who = owner || t('siteOwner');
-  const tierField = h('fieldset', { class: 'field' },
-    h('legend', {}, t('field.r')),
-    h('div', { class: 'tiers' },
-      TIERS.map((tier) => {
-        const locked = SIGNED_ONLY.has(tier);
-        return h('label', { class: `tier-${tier}`, title: locked ? t('locked', { owner: who }) : undefined },
-          h('input', { type: 'radio', name: 'tier', value: tier, checked: state.r === tier, disabled: locked, onchange: bind('r') }),
-          t(`tier.${tier}`));
-      })),
-    h('small', {}, ...withLink(t('uniqueNote', { owner: '\u0000' }), who, ownerUrl(owner))));
+  const card = badgeView({ ...state }, {
+    size: 'big',
+    edit: {
+      tier: h('span', { class: 'tier-pick' }, tierSelect, h('span', { 'aria-hidden': 'true' }, '▾')),
+      to: toField,
+      emblem: { type: 'button', 'aria-label': t('field.i'), title: t('pickIcon') },
+      title: titleField,
+      desc: descField,
+      foot: h('p', { class: 'meta foot' }, '— ', byField, ', ', when),
+    },
+  });
+  card.classList.add('editing');
+  const iconSpan = card.querySelector('.icon');
+
+  // the icon: any emoji from the picker, or up to two letters typed in above it
+  const setIcon = (icon) => {
+    state.i = icon;
+    iconSpan.textContent = icon || DEFAULT_ICON;
+    iconSpan.className = iconClass(icon || DEFAULT_ICON);
+    update();
+  };
+  const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, 'aria-label': t('iconHint'), oninput: (e) => setIcon(e.target.value), onblur: () => { touched.add('i'); paint(); } });
+  const fields = { t: [titleField], d: [descField], to: [toField], by: [byField], i: [iconInput, card.querySelector('.emblem')] };
+  const picker = emojiPicker((emoji) => { iconInput.value = emoji; setIcon(emoji); }, {
+    toggle: card.querySelector('.emblem'),
+    top: h('label', { class: 'own-icon' }, h('span', {}, t('iconHint')), iconInput),
+  });
+
+  // Legendary and unique cards carry a small sky of their own.
+  function retier() {
+    const sky = SKY_TIERS.includes(state.r);
+    card.className = card.className.replace(/\btier-\w+/, `tier-${state.r}`);
+    card.classList.toggle('sky', sky);
+    card.querySelector(':scope > .stars')?.remove();
+    if (sky) card.prepend(starSky({ stars: 60, meteors: [[12, 95, 2]] }));
+  }
 
   const footer = h('footer', {},
     h('p', {}, t('footer')),
@@ -224,23 +282,14 @@ function builder() {
       h('header', {},
         h('div', { class: 'header-row' }, h('h1', {}, 'Kudos'), corner()),
         h('p', {}, t('tagline'))),
-      h('div', { class: 'layout' },
-        h('form', { class: 'form', onsubmit: (e) => e.preventDefault() },
-          text('t', null, { maxlength: 60 }),
-          text('d', t('descHint'), { maxlength: 200, multiline: true }),
-          iconField,
-          tierField,
-          h('div', { class: 'field-row' },
-            text('to', null, { maxlength: 40, placeholder: t('theirName'), required: true }),
-            text('by', null, { maxlength: 40, placeholder: t('yourName') })),
-          text('on', t('dateHint'), { maxlength: 10, placeholder: 'YYYY-MM-DD', inputmode: 'numeric', required: true })),
-        h('section', { class: 'preview', 'aria-label': t('preview') },
-          h('h2', {}, t('preview')),
-          preview,
-          problem,
-          h('div', { class: 'output' }, linkInput, h('div', { class: 'actions' }, buttons)))),
+      h('form', { class: 'editor', onsubmit: (e) => e.preventDefault() },
+        h('p', { class: 'edit-hint' }, t('editHint')),
+        card,
+        picker.panel,
+        h('div', { class: 'output' }, linkInput, h('div', { class: 'actions' }, buttons))),
       footer),
   );
+  for (const node of [titleField, descField, toField, byField]) fit(node);
   update();
 }
 

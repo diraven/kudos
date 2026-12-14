@@ -16,7 +16,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 ## Using it
 
-- **Make one** in the builder, then copy the link, copy an embed code, or download an image.
+- **Make one** by editing the card itself: tap any part of it, then copy the link, copy an embed code, or download an image. The date is the day you make it.
 - **Copy an emoji** from <https://kudos.diraven.com/emoji/>, the builder's picker on a page of its own, for places with no emoji picker, like a Discord form on a computer. `?lang=` works there too.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<badge>`. Clicking the card opens the full page.
 - **Draw cards in your own page** with the SDK (below).

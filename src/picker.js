@@ -16,7 +16,8 @@ const load = (lang) => {
 };
 
 // inline: shown from the start and left open after a pick, with no button to toggle it.
-export function emojiPicker(onPick, { inline = false } = {}) {
+// toggle: a button of the page's own to open and close it with; top: a node above the search box.
+export function emojiPicker(onPick, { inline = false, toggle: own, top } = {}) {
   let rows = [];
   let group = 0;
   let typing;
@@ -27,10 +28,13 @@ export function emojiPicker(onPick, { inline = false } = {}) {
     h('button', { type: 'button', role: 'tab', title: t(`emoji.g${id}`), 'aria-label': t(`emoji.g${id}`), onclick: () => { group = id; search.value = ''; draw(); } }, icon));
   const grid = h('div', { class: 'emoji-grid', role: 'listbox', 'aria-label': t('moreEmoji') });
   const panel = h('div', { class: inline ? 'emoji-picker inline' : 'emoji-picker', hidden: !inline, onkeydown: (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } } },
+    top,
     search,
     h('div', { class: 'emoji-tabs', role: 'tablist' }, tabs),
     grid);
-  const toggle = h('button', { type: 'button', class: 'emoji-more', 'aria-expanded': 'false', onclick: () => (panel.hidden ? openPanel() : close()) }, t('moreEmoji'));
+  const toggle = own ?? h('button', { type: 'button', class: 'emoji-more' }, t('moreEmoji'));
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.addEventListener('click', () => (panel.hidden ? openPanel() : close()));
 
   // A sentinel after the last emoji; once it scrolls into view, the next page goes in before it.
   const more = h('div', { class: 'emoji-more-rows', 'aria-hidden': 'true' });

@@ -35,37 +35,58 @@ async function page(url, options = {}) {
 try {
   // builder
   const b = await page(home, { viewport: { width: 1100, height: 900 } });
-  // the link waits for who it's for
-  await b.waitForSelector('.problem:text("Add who it\'s for")');
-  assert.equal(await b.isDisabled('.actions button.primary'), true);
+  // the card starts as a calm, faded example: nothing is red before anyone has tried
+  const red = (sel) => b.waitForSelector(`${sel}[aria-invalid="true"]`);
+  const fine = (sel) => b.waitForSelector(`${sel}[aria-invalid="false"]`);
+  await fine('.badge textarea.title');
+  assert.equal(await b.inputValue('.badge textarea.title'), '');
   assert.equal(await b.inputValue('.output input'), '');
-  // the date starts as today and is required too
-  assert.match(await b.inputValue('input[maxlength="10"]'), /^\d{4}-\d{2}-\d{2}$/);
-  await b.fill('input[maxlength="40"][required]', 'DiRaven');
-  await b.waitForFunction(() => !document.querySelector('.problem').textContent);
-  await b.fill('input[maxlength="10"]', '');
-  await b.waitForSelector('.problem:text("Add when it happened")');
-  assert.equal(await b.isDisabled('.actions button.primary'), true);
-  await b.fill('input[maxlength="10"]', '2026-12-13');
-  await b.waitForFunction(() => !document.querySelector('.problem').textContent);
-  await b.fill('input[maxlength="60"]', 'Úřad Survivor');
-  await b.getByLabel('Epic').check({ force: true });
-  await b.waitForFunction(() => document.querySelector('.preview .title')?.textContent === 'Úřad Survivor');
+  assert.equal(await b.locator('.problem').count(), 0);
+  // a button on an unfinished badge shows what's missing in red and goes to the first of it
+  await b.click('.actions button.primary');
+  await red('.badge textarea.title');
+  await red('.badge input.to');
+  assert.equal(await b.$eval('.badge textarea.title', (n) => getComputedStyle(n).borderTopColor), 'rgb(224, 49, 49)');
+  assert.equal(await b.evaluate(() => document.activeElement.classList.contains('title')), true);
+  // the date is today's, shown as the badge will show it, and not a field
+  assert.equal(await b.locator('.badge input.when').count(), 0);
+  assert.equal(await b.textContent('.badge .foot .when'), new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
+  // fixing a field clears its red at once
+  await b.fill('.badge textarea.title', 'First steps');
+  await fine('.badge textarea.title');
+  await b.fill('.badge input.to', 'DiRaven');
+  await fine('.badge input.to');
+  await b.waitForFunction(() => document.querySelector('.output input').value.includes('#1.'));
+  // an icon longer than one emoji or two letters is wrong, even while the title is empty
+  await b.fill('.badge textarea.title', '');
+  await b.click('.badge .emblem');
+  await b.fill('.own-icon input', 'abc');
+  await red('.badge .emblem');
+  await red('.badge textarea.title');
+  assert.equal(await b.inputValue('.output input'), '');
+  await b.fill('.own-icon input', 'DR');
+  await fine('.badge .emblem');
+  await b.click('.badge .emblem');
+  await b.fill('.badge textarea.title', 'Úřad Survivor');
+  await b.selectOption('.tier-pick select', 'epic');
+  await b.waitForFunction(() => document.querySelector('.badge.editing.tier-epic'));
+  // the card is the editor: no second copy of it
+  assert.equal(await b.locator('.badge').count(), 1);
 
-  // the emoji picker opens on its button, searches in the page's language and in English, and fills the icon
-  await b.click('button.emoji-more');
+  // the emoji picker opens on the card's emblem, searches in the page's language and in English, and fills the icon
+  await b.click('.badge .emblem');
   await b.fill('.emoji-picker input[type="search"]', 'butterfly');
   await b.click('.emoji-grid button[aria-label="butterfly"]');
-  await b.waitForFunction(() => document.querySelector('.preview .icon')?.textContent === '🦋');
+  await b.waitForFunction(() => document.querySelector('.badge .icon')?.textContent === '🦋');
   assert.ok(await b.isHidden('.emoji-picker'));
-  // the owner's name in the rarity note links to their page
-  assert.equal(await b.getAttribute('.field small a[href="https://github.com/diraven"]', 'target'), '_blank');
-  assert.equal(await b.isDisabled('input[value="unique"]'), true);
+  // unique badges only come signed, so the menu doesn't offer them
+  assert.equal(await b.locator('option[value="unique"]').count(), 0);
   const link = await b.inputValue('.output input');
   assert.match(link, /#1\.[A-Za-z0-9_-]+$/);
   if (shots) await b.screenshot({ path: `${shots}/builder.png`, fullPage: true });
-  await b.fill('input[maxlength="60"]', '');
-  await b.waitForSelector('.problem:text("needs a title")');
+  await b.fill('.badge textarea.title', '');
+  await red('.badge textarea.title');
+  assert.equal(await b.inputValue('.output input'), '');
 
   // viewer
   const v = await page(link, { viewport: { width: 420, height: 800 } });
@@ -116,9 +137,15 @@ try {
   await cs.reload();
   await cs.waitForSelector('.kicker:text("Досягнення відкрито!")');
   const csBuilder = await page(home, { locale: 'cs-CZ' });
-  await csBuilder.fill('input[maxlength="60"]', '');
-  await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
-  await csBuilder.click('button.emoji-more');
+  await csBuilder.fill('.badge textarea.title', '');
+  // a field left empty turns red without any button
+  await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="false"][placeholder="První krůčky"]');
+  await csBuilder.focus('.badge input.to');
+  await csBuilder.click('.badge textarea.title');
+  await csBuilder.click('.edit-hint');
+  await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="true"]');
+  await csBuilder.waitForSelector('.badge input.to[aria-invalid="true"]');
+  await csBuilder.click('.badge .emblem');
   await csBuilder.fill('.emoji-picker input[type="search"]', 'motýl');
   await csBuilder.waitForSelector('.emoji-grid button[aria-label="motýl"]');
   await csBuilder.fill('.emoji-picker input[type="search"]', 'cat');
