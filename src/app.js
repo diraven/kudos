@@ -1,6 +1,6 @@
 import config from './config.js';
 import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
-import { h, badgeView, drawCard, celebrate, starSky } from './render.js';
+import { h, badgeView, drawCard, celebrate, starSky, SKY_TIERS } from './render.js';
 import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
 import { emojiPicker } from './picker.js';
 import { card } from './sdk.js';
@@ -73,7 +73,6 @@ const corner = () => h('div', { class: 'corner' }, h('button', { class: 'why-lin
 // ---------- viewer ----------
 
 // Legendary and unique badges open under a night sky, each tinted in its own colours.
-const SKY_TIERS = ['legendary', 'unique'];
 
 async function viewer(fragment, { again = false } = {}) {
   document.body.className = '';

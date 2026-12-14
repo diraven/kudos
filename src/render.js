@@ -14,6 +14,9 @@ export const TIER_COLORS = {
 
 export const DEFAULT_ICON = '🏆';
 
+// Tiers shown under a night sky: the badge page's background, and a small sky inside their cards.
+export const SKY_TIERS = ['legendary', 'unique'];
+
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -54,9 +57,11 @@ const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? '
 export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href } = {}) {
   const icon = badge.i || DEFAULT_ICON;
   const meta = metaLine(badge, issuer);
+  const sky = size !== 'big' && SKY_TIERS.includes(badge.r);
   return h(
     tag,
-    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
+    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
+    sky && starSky({ stars: 30, meteors: [[12, 95, 2]] }),
     h('div', { class: 'emblem', 'aria-hidden': 'true' },
       h('div', { class: 'hex' },
         h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
@@ -263,9 +268,11 @@ export function celebrate(tier, origin) {
 
 // ---- star sky ----
 // A night sky behind unique badges for as long as the page is open: twinkling stars and the odd shooting star.
-export function starSky() {
+const METEORS = [[8, 85, 1.5], [22, 60, 6], [4, 40, 10.5]]; // top %, left %, delay s
+
+export function starSky({ stars = 140, meteors = METEORS } = {}) {
   const sky = h('div', { class: 'stars', 'aria-hidden': 'true' });
-  for (let i = 0; i < 140; i++) {
+  for (let i = 0; i < stars; i++) {
     const star = h('i');
     const size = Math.random() < 0.85 ? 1 + Math.random() * 1.5 : 2.5 + Math.random() * 1.5;
     Object.assign(star.style, { left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, width: `${size}px`, height: `${size}px` });
@@ -273,7 +280,7 @@ export function starSky() {
     star.style.setProperty('--delay', `${-Math.random() * 4}s`);
     sky.append(star);
   }
-  for (const [top, left, delay] of [[8, 85, 1.5], [22, 60, 6], [4, 40, 10.5]]) {
+  for (const [top, left, delay] of meteors) {
     const meteor = h('b');
     Object.assign(meteor.style, { top: `${top}%`, left: `${left}%`, animationDelay: `${delay}s` });
     sky.append(meteor);

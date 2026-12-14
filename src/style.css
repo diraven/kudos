@@ -69,8 +69,8 @@ a { color: var(--accent); }
   gap: 1rem;
   padding: 1rem 1.25rem;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--tier);
+  border: 1px solid var(--tier);
+  border-left-width: 4px;
   border-radius: 14px;
   box-shadow: var(--shadow);
   color: var(--text);
@@ -78,15 +78,40 @@ a { color: var(--accent); }
   min-width: 0;
 }
 
-/* rare and up: a wash of the tier's colours behind the text, a border in the tier's colour, and a slow glow */
+/* rare and up: a wash of the tier's colours behind the text */
 .badge:is(.tier-rare, .tier-epic, .tier-legendary, .tier-unique) {
-  border-color: var(--tier);
-  animation: card-glow 3s ease-in-out infinite;
   background: linear-gradient(135deg, color-mix(in srgb, var(--tier-2) 22%, var(--surface)), color-mix(in srgb, var(--tier) 8%, var(--surface)) 55%, color-mix(in srgb, var(--tier-2) 18%, var(--surface)));
 }
 
-/* a card that links somewhere: a grey outline on hover, keeping the tier's stripe */
-.badge[href]:hover { border-top-color: var(--muted); border-right-color: var(--muted); border-bottom-color: var(--muted); }
+/* legendary and unique cards: a small night sky of their own, in light and dark mode alike */
+.badge.sky {
+  --glow-low: rgb(214 40 59 / 0.32);
+  --glow-high: rgb(138 92 255 / 0.3);
+  --horizon: #1b0f2e;
+  --surface: #1b1830;
+  --text: #f3f0ff;
+  --muted: #b9b0d8;
+  --line: #3a3358;
+  position: relative;
+  isolation: isolate;
+  color: var(--text);
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 50% 140%, var(--glow-low), transparent 65%),
+    radial-gradient(ellipse at 90% -30%, var(--glow-high), transparent 60%),
+    linear-gradient(#060512, #110c28 60%, var(--horizon));
+}
+.badge.sky.tier-legendary { --glow-low: rgb(240 120 0 / 0.34); --glow-high: rgb(255 212 59 / 0.2); --horizon: #2a1606; }
+.badge.sky .stars { position: absolute; z-index: -1; border-radius: inherit; }
+.badge.sky .tier-label, .badge.sky .mark { color: var(--tier-2); }
+.badge.sky.tier-legendary .tier-label, .badge.sky.tier-legendary .mark { color: var(--tier); }
+
+/* epic and up glow slowly */
+.badge:is(.tier-epic, .tier-legendary, .tier-unique) { animation: card-glow 3s ease-in-out infinite; }
+
+/* a card that links somewhere lifts on hover: a deeper shadow, or a stronger glow on epic and up */
+.badge[href] { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.badge[href]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.22); --card-glow: 24px; }
 
 .hex {
   --size: 72px;
@@ -186,7 +211,7 @@ a { color: var(--accent); }
   flex-direction: column;
   text-align: center;
   padding: 2rem 1.5rem 1.75rem;
-  border-left: 1px solid var(--line);
+  border-left-width: 1px;
   border-top: 5px solid var(--tier);
 }
 
@@ -450,6 +475,8 @@ footer p { margin: 0; }
 body.embed { background: transparent; }
 .embed-wrap { padding: 4px; --card-glow: 5px; }
 .shelf .embed-wrap { --card-glow: 14px; }
+.embed-wrap .badge[href]:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); --card-glow: 7px; }
+.shelf .embed-wrap .badge[href]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.22); --card-glow: 24px; }
 .embed-wrap .badge { box-shadow: none; }
 .embed-wrap .hex { --size: 60px; }
 .embed-wrap .title { font-size: 1.05rem; }
