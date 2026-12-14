@@ -6,7 +6,9 @@ import { emojiPicker } from './picker.js';
 import { card } from './sdk.js';
 
 const app = document.getElementById('app');
-const home = location.origin + location.pathname;
+// The emoji page lives at /emoji/, a folder below the site's home.
+const onEmojiPage = /\/emoji\/(index\.html)?$/.test(location.pathname);
+const home = onEmojiPage ? new URL('../', location.href).href : location.origin + location.pathname;
 const owner = config.keys[0]?.owner;
 const ownerUrl = (name) => config.keys.find((key) => key.owner === name)?.url;
 
@@ -242,10 +244,31 @@ function builder() {
   update();
 }
 
+// ---------- emoji page ----------
+
+// Every emoji, searchable in the page's language; a click copies one. For places with no emoji
+// picker of their own, like a Discord form on a computer.
+function emojiPage() {
+  document.body.className = '';
+  document.title = t('emojiTitle');
+  const picker = emojiPicker((emoji) => copy(emoji, t('emojiCopied', { emoji })), { inline: true });
+  app.replaceChildren(
+    h('div', { class: 'builder emoji-page' },
+      h('header', {},
+        h('div', { class: 'header-row' }, h('h1', {}, t('emojiHeading')), corner()),
+        h('p', {}, t('emojiIntro'))),
+      picker.panel,
+      h('footer', {}, h('p', {}, h('a', { href: home }, t('makeOne'))))),
+  );
+  // a phone would pop its keyboard over the grid
+  if (matchMedia('(pointer: fine)').matches) picker.search.focus();
+}
+
 // ---------- routing ----------
 
 function route({ again = false } = {}) {
   document.documentElement.lang = getLang();
+  if (onEmojiPage) return emojiPage();
   const fragment = location.hash.slice(1);
   const isEmbed = new URLSearchParams(location.search).has('embed');
   if (!fragment) return builder();

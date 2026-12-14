@@ -17,6 +17,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 ## Using it
 
 - **Make one** in the builder, then copy the link, copy an embed code, or download an image.
+- **Copy an emoji** from <https://kudos.diraven.com/emoji/>, the builder's picker on a page of its own, for places with no emoji picker, like a Discord form on a computer. `?lang=` works there too.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<badge>`. Clicking the card opens the full page.
 - **Draw cards in your own page** with the SDK (below).
 - **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. Badge text stays as written.

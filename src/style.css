@@ -685,6 +685,11 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
   cursor: pointer;
 }
 .emoji-grid button:hover, .emoji-grid button:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.emoji-page .emoji-picker { margin-top: 1.5rem; }
+.emoji-picker.inline .emoji-grid { max-height: min(32rem, calc(100dvh - 18rem)); min-height: 12rem; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); }
+.emoji-picker.inline .emoji-grid button { font-size: 1.7rem; }
+.emoji-more-rows { grid-column: 1 / -1; height: 1px; }
+.emoji-more-rows[hidden] { display: none; }
 .emoji-none { grid-column: 1 / -1; margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
 
 /* a card's tier band, after every other tier-label and mark rule so its colours win */

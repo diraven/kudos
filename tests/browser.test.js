@@ -148,6 +148,26 @@ try {
   await csBuilder.keyboard.press('Escape');
   await csBuilder.waitForSelector('dialog.why', { state: 'detached' });
 
+  // the emoji page: the picker shown open, in the asked language; a click copies the emoji and keeps it open
+  const em = await page(`${home}emoji/?lang=uk`, { viewport: { width: 1100, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  await em.waitForSelector('h1:text("Емодзі")');
+  await em.waitForSelector('.emoji-grid button[role="option"]');
+  await em.fill('.emoji-picker input[type="search"]', 'метелик');
+  await em.click('.emoji-grid button[aria-label="метелик"]');
+  await em.waitForSelector('.toast:text("🦋 скопійовано")');
+  assert.equal(await em.evaluate(() => navigator.clipboard.readText()), '🦋');
+  assert.ok(await em.isVisible('.emoji-picker'));
+  assert.equal(await em.getAttribute('footer a', 'href'), home);
+  if (shots) await em.screenshot({ path: `${shots}/emoji.png` });
+  // a one-letter search matches thousands: the grid draws a page and adds more as it scrolls
+  await em.fill('.emoji-picker input[type="search"]', 's');
+  await em.waitForFunction(() => document.querySelectorAll('.emoji-grid button').length >= 120);
+  const count = () => em.evaluate(() => document.querySelectorAll('.emoji-grid button').length);
+  const first = await count();
+  assert.ok(first < 1000, `drew ${first} at once`);
+  await em.evaluate(() => { const grid = document.querySelector('.emoji-grid'); grid.scrollTop = grid.scrollHeight; });
+  await em.waitForFunction((n) => document.querySelectorAll('.emoji-grid button').length > n, first);
+
   // sdk: another page draws embed cards from links, in a shadow root, skipping broken ones
   const sdk = await page(`${home}?lang=en`, { viewport: { width: 700, height: 400 } });
   const drawn = await sdk.evaluate(async ([good]) => {
