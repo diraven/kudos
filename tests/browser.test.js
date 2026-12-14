@@ -45,6 +45,8 @@ try {
   await b.click('.emoji-grid button[aria-label="butterfly"]');
   await b.waitForFunction(() => document.querySelector('.preview .icon')?.textContent === '🦋');
   assert.ok(await b.isHidden('.emoji-picker'));
+  // the owner's name in the rarity note links to their page
+  assert.equal(await b.getAttribute('.field small a[href="https://github.com/diraven"]', 'target'), '_blank');
   assert.equal(await b.isDisabled('input[value="unique"]'), true);
   const link = await b.inputValue('.output input');
   assert.match(link, /#1\.[A-Za-z0-9_-]+$/);

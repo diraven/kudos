@@ -7,6 +7,7 @@ import { emojiPicker } from './picker.js';
 const app = document.getElementById('app');
 const home = location.origin + location.pathname;
 const owner = config.keys[0]?.owner;
+const ownerUrl = (name) => config.keys.find((key) => key.owner === name)?.url;
 
 function toast(text) {
   document.querySelector('.toast')?.remove();
@@ -83,7 +84,7 @@ async function viewer(fragment, { again = false } = {}) {
         SKY_TIERS.includes(badge.r) && starSky(),
         h('div', { class: 'viewer-inner' },
           h('p', { class: 'kicker' }, t('kicker')),
-          h('div', { class: again ? '' : 'reveal' }, badgeView(badge, { issuer, size: 'big' })),
+          h('div', { class: again ? '' : 'reveal' }, badgeView(badge, { issuer, issuerUrl: ownerUrl(issuer), size: 'big' })),
           h('div', { class: 'actions' },
             h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, t('download')),
             h('button', { class: 'btn', type: 'button', onclick: () => copy(location.href, t('linkCopied')) }, t('copyLink')),
@@ -118,6 +119,12 @@ async function embed(fragment) {
 }
 
 // ---------- builder ----------
+
+// A translated sentence with one name in it, the name as a link when there is one.
+function withLink(sentence, name, url) {
+  const [before, after = ''] = sentence.split('\u0000');
+  return [before, url ? h('a', { href: url, target: '_blank', rel: 'noopener' }, name) : name, after];
+}
 
 const ICONS = ['🏆', '⭐', '🎉', '💪', '🧠', '❤️', '🔥', '🚀', '🎯', '🌱', '☕', '🍪', '🎓', '🛡️', '🗝️', '🌈'];
 
@@ -196,7 +203,7 @@ function builder() {
           h('input', { type: 'radio', name: 'tier', value: tier, checked: state.r === tier, disabled: locked, onchange: bind('r') }),
           t(`tier.${tier}`));
       })),
-    h('small', {}, t('uniqueNote', { owner: who })));
+    h('small', {}, ...withLink(t('uniqueNote', { owner: '\u0000' }), who, ownerUrl(owner))));
 
   const footer = h('footer', {},
     h('p', {}, t('footer')),

@@ -51,7 +51,7 @@ const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
 const isPair = (icon) => !isLetters(icon) && [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(icon)].length > 1;
 const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? 'icon pair' : 'icon');
 
-export function badgeView(badge, { issuer = null, size = '', tag = 'article', href } = {}) {
+export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href } = {}) {
   const icon = badge.i || DEFAULT_ICON;
   const meta = metaLine(badge, issuer);
   return h(
@@ -65,8 +65,11 @@ export function badgeView(badge, { issuer = null, size = '', tag = 'article', hr
       h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
       badge.d && h('p', { class: 'desc' }, badge.d),
       meta && h('p', { class: 'meta' }, meta)),
-    // signed by the site owner: the logo in the corner, explained on hover, focus or tap
-    issuer && h('span', { class: 'mark', role: 'img', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }), tabindex: tag === 'a' ? undefined : '0' }, logoSvg()),
+    // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
+    // unless the whole card is already a link (the embed)
+    issuer && (issuerUrl && tag !== 'a'
+      ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }) }, logoSvg())
+      : h('span', { class: 'mark', role: 'img', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }), tabindex: tag === 'a' ? undefined : '0' }, logoSvg())),
   );
 }
 
