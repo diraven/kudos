@@ -76,6 +76,11 @@ a { color: var(--accent); }
   min-width: 0;
 }
 
+/* rare and up: a wash of the tier's colours behind the text */
+.badge:is(.tier-rare, .tier-epic, .tier-legendary, .tier-unique) {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tier-2) 22%, var(--surface)), color-mix(in srgb, var(--tier) 8%, var(--surface)) 55%, color-mix(in srgb, var(--tier-2) 18%, var(--surface)));
+}
+
 .hex {
   --size: 72px;
   position: relative;
