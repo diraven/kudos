@@ -69,14 +69,17 @@ const corner = () => h('div', { class: 'corner' }, h('button', { class: 'why-lin
 
 // ---------- viewer ----------
 
+// Legendary and unique badges open under a night sky, each tinted in its own colours.
+const SKY_TIERS = ['legendary', 'unique'];
+
 async function viewer(fragment, { again = false } = {}) {
   document.body.className = '';
   try {
     const { badge, issuer } = await open(fragment, config.keys);
     document.title = t('docTitle', { title: badge.t });
     app.replaceChildren(
-      h('section', { class: badge.r === 'unique' ? 'viewer sky' : 'viewer' },
-        badge.r === 'unique' && starSky(),
+      h('section', { class: SKY_TIERS.includes(badge.r) ? `viewer sky sky-${badge.r}` : 'viewer' },
+        SKY_TIERS.includes(badge.r) && starSky(),
         h('div', { class: 'viewer-inner' },
           h('p', { class: 'kicker' }, t('kicker')),
           h('div', { class: again ? '' : 'reveal' }, badgeView(badge, { issuer, size: 'big' })),

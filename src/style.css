@@ -182,8 +182,12 @@ a { color: var(--accent); }
 
 .viewer-inner { width: 100%; max-width: 460px; }
 
-/* unique: a night sky, in light and dark mode alike */
+/* legendary and unique: a night sky, in light and dark mode alike, glowing in the tier's colours */
 .viewer.sky {
+  --glow-low: rgb(214 40 59 / 0.32);
+  --glow-high: rgb(138 92 255 / 0.3);
+  --horizon: #1b0f2e;
+  --star-kicker: #ffd75e;
   position: relative;
   isolation: isolate;
   --bg: #0b0a1a;
@@ -196,12 +200,20 @@ a { color: var(--accent); }
   color: var(--text);
   color-scheme: dark;
   background:
-    radial-gradient(ellipse at 50% 115%, rgb(214 40 59 / 0.32), transparent 60%),
-    radial-gradient(ellipse at 85% -10%, rgb(138 92 255 / 0.3), transparent 55%),
-    linear-gradient(#060512, #110c28 60%, #1b0f2e);
+    radial-gradient(ellipse at 50% 115%, var(--glow-low), transparent 60%),
+    radial-gradient(ellipse at 85% -10%, var(--glow-high), transparent 55%),
+    linear-gradient(#060512, #110c28 60%, var(--horizon));
+}
+.viewer.sky-legendary {
+  --glow-low: rgb(240 120 0 / 0.34);
+  --glow-high: rgb(255 212 59 / 0.2);
+  --horizon: #2a1606;
+  --star-kicker: #ffd43b;
+  --accent: #ffc266;
+  --focus: #ffc266;
 }
 body:has(.viewer.sky) { background: #060512; }
-.viewer.sky .kicker { color: #ffd75e; }
+.viewer.sky .kicker { color: var(--star-kicker); }
 .stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .stars i {
   position: absolute;
