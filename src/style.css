@@ -156,17 +156,6 @@ a { color: var(--accent); }
 
 .meta { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
 
-.issuer {
-  display: inline-block;
-  margin: 0.45rem 0 0;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  background: color-mix(in srgb, var(--tier) 15%, transparent);
-  color: var(--tier);
-}
-
 /* big badge on the viewer page */
 .badge.big {
   flex-direction: column;
@@ -433,7 +422,7 @@ body.embed { background: transparent; }
 }
 
 @media (prefers-color-scheme: dark) {
-  .tier-label, .issuer { color: var(--tier-2); }
+  .tier-label { color: var(--tier-2); }
   .tier-common .tier-label { color: var(--muted); }
 }
 
@@ -503,3 +492,45 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
   padding: 0.25rem 0.5rem;
   cursor: pointer;
 }
+
+/* ---------- signed by the site owner: the logo in the corner, explained on hover ---------- */
+
+.emblem { position: relative; flex: none; display: grid; place-items: center; }
+.badge.signed { position: relative; }
+.badge.signed:not(.big) .text { padding-right: 1.6rem; }
+
+.mark {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 2rem;
+  height: 2rem;
+  color: var(--tier);
+  opacity: 0.9;
+  outline: none;
+}
+.mark svg { display: block; width: 100%; height: 100%; }
+.badge.big .mark { top: 1rem; right: 1rem; width: 2.6rem; height: 2.6rem; }
+.embed-wrap .mark { top: 0.6rem; right: 0.6rem; width: 1.7rem; height: 1.7rem; }
+@media (prefers-color-scheme: dark) { .mark { color: var(--tier-2); } }
+
+.mark::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 0.15s, transform 0.15s;
+  pointer-events: none;
+  z-index: 2;
+}
+.mark:hover::after, .mark:focus-visible::after, .mark:focus::after { opacity: 1; transform: none; }
+.mark:focus-visible { border-radius: 4px; box-shadow: 0 0 0 2px var(--tier); }

@@ -138,12 +138,13 @@ export async function open(fragment, keys) {
   }
   const key = keys.find((k) => k.id === badge.k);
   if (!key) throw new BadgeError('unknown_key', "This badge is signed with a key kudos doesn't know.");
+  if (!globalThis.crypto?.subtle) throw new BadgeError('no_crypto', "This browser can't check signatures yet. Try an up-to-date Chrome, Firefox or Safari.");
   let ok = false;
   try {
     ok = await crypto.subtle.verify({ name: 'Ed25519' }, await importPublicKey(key.publicKey), signature, new TextEncoder().encode(payload));
   } catch (e) {
     if (e?.name === 'NotSupportedError') throw new BadgeError('no_crypto', "This browser can't check signatures yet. Try an up-to-date Chrome, Firefox or Safari.");
   }
-  if (!ok) throw new BadgeError('bad_signature', "This badge's signature doesn't match. It was changed after signing.");
+  if (!ok) throw new BadgeError('bad_signature', 'Achievement signature is not verified.');
   return { badge, issuer: key.owner };
 }

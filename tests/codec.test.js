@@ -63,9 +63,9 @@ test('rejects tampered, unknown-key and wrong-key signatures', async () => {
   const sig = signed.split('.')[2];
 
   const other = await encode({ t: 'Fake', r: 'unique', k: 'test' });
-  await assert.rejects(open(`${other}.${sig}`, [mine.entry]), /doesn't match/);
+  await assert.rejects(open(`${other}.${sig}`, [mine.entry]), /not verified/);
   await assert.rejects(open(signed, []), /doesn't know/);
-  await assert.rejects(open(signed, [theirs.entry]), /doesn't match/);
+  await assert.rejects(open(signed, [theirs.entry]), /not verified/);
 });
 
 test('a signature on an ordinary tier names the issuer', async () => {

@@ -1,6 +1,7 @@
 // Shared rendering helpers. Every value from a link goes in as text, never HTML.
 
 import { t, locale } from './i18n.js';
+import { LOGO_PATHS, logoSvg } from './logo.js';
 
 export const TIER_COLORS = {
   common: ['#8e8a99', '#c9c6d1'],
@@ -40,8 +41,8 @@ export function formatDate(on) {
   return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
 }
 
-export function metaLine(badge) {
-  const giver = badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
+export function metaLine(badge, issuer = null) {
+  const giver = badge.by && badge.by.toLowerCase() !== issuer?.toLowerCase() && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
   return [badge.to && t('unlockedBy', { name: badge.to }), giver, formatDate(badge.on)].filter(Boolean).join(' · ');
 }
 
@@ -51,18 +52,20 @@ const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? '
 
 export function badgeView(badge, { issuer = null, size = '', tag = 'article', href } = {}) {
   const icon = badge.i || DEFAULT_ICON;
-  const meta = metaLine(badge);
+  const meta = metaLine(badge, issuer);
   return h(
     tag,
-    { class: `badge tier-${badge.r} ${size}`.trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
-    h('div', { class: 'hex', 'aria-hidden': 'true' },
-      h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon))),
+    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
+    h('div', { class: 'emblem', 'aria-hidden': 'true' },
+      h('div', { class: 'hex' },
+        h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
     h('div', { class: 'text' },
       h('p', { class: 'tier-label' }, t(`label.${badge.r}`)),
       h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
       badge.d && h('p', { class: 'desc' }, badge.d),
-      meta && h('p', { class: 'meta' }, meta),
-      issuer && h('p', { class: 'issuer' }, t('signedBy', { name: issuer }))),
+      meta && h('p', { class: 'meta' }, meta)),
+    // signed by the site owner: the logo in the corner, explained on hover, focus or tap
+    issuer && h('span', { class: 'mark', role: 'img', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }), tabindex: tag === 'a' ? undefined : '0' }, logoSvg()),
   );
 }
 
@@ -141,6 +144,17 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
   ctx.font = `700 ${isLetters(icon) ? 96 : isPair(icon) ? 84 : 120}px ${font}`;
   ctx.fillText(icon, cx, cy + 6);
 
+  if (issuer) {
+    // the signer's logo in the top-right corner, in the badge's colour
+    ctx.save();
+    ctx.translate(W - 116, 36);
+    ctx.scale(80 / 48, 80 / 48);
+    ctx.fillStyle = tier2;
+    ctx.globalAlpha = 0.9;
+    for (const d of LOGO_PATHS) ctx.fill(new Path2D(d), 'evenodd');
+    ctx.restore();
+  }
+
   // text
   const x = 540, maxW = W - x - 70;
   let y = 150;
@@ -163,7 +177,7 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
     ctx.font = `400 30px ${font}`;
     for (const line of wrap(ctx, badge.d, maxW, 4)) { ctx.fillText(line, x, y); y += 40; }
   }
-  const meta = [metaLine(badge), issuer && t('signedBy', { name: issuer })].filter(Boolean).join('   ');
+  const meta = metaLine(badge, issuer);
   if (meta) {
     ctx.fillStyle = '#a59fb6';
     ctx.font = `500 24px ${font}`;
