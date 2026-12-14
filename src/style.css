@@ -329,7 +329,7 @@ body:has(.viewer.sky) { background: #060512; }
 .field small { color: var(--muted); font-size: 0.8rem; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 
-input[type="text"], input[type="date"], textarea {
+input[type="text"], input[type="date"], input[type="search"], textarea {
   width: 100%;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--line);
@@ -549,3 +549,51 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 }
 .mark:hover::after, .mark:focus-visible::after, .mark:focus::after { opacity: 1; transform: none; }
 .mark:focus-visible { border-radius: 4px; box-shadow: 0 0 0 2px var(--tier); }
+
+/* ---------- emoji picker ---------- */
+
+.icons .emoji-more { width: auto; padding: 0 0.7rem; font-size: 0.85rem; font-weight: 600; color: var(--accent); }
+
+.emoji-picker {
+  margin-top: 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.emoji-picker[hidden] { display: none; }
+.emoji-picker input[type="search"] { width: 100%; }
+.emoji-tabs { display: flex; gap: 0.2rem; overflow-x: auto; }
+.emoji-tabs button {
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.15rem;
+  cursor: pointer;
+  opacity: 0.55;
+}
+.emoji-tabs button[aria-selected="true"] { opacity: 1; background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.emoji-tabs button:hover { opacity: 1; }
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr));
+  max-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.emoji-grid button {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.emoji-grid button:hover, .emoji-grid button:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.emoji-none { grid-column: 1 / -1; margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }

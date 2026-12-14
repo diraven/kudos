@@ -2,6 +2,7 @@ import config from './config.js';
 import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
 import { h, badgeView, drawCard, celebrate, starSky } from './render.js';
 import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
+import { emojiPicker } from './picker.js';
 
 const app = document.getElementById('app');
 const home = location.origin + location.pathname;
@@ -174,11 +175,15 @@ function builder() {
       hint && h('small', {}, hint));
 
   const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, oninput: bind('i'), 'aria-label': t('field.i') });
+  const pickIcon = (icon) => { iconInput.value = icon; state.i = icon; update(); };
+  const picker = emojiPicker(pickIcon);
   const iconField = h('div', { class: 'field' },
     h('span', {}, t('field.i')),
     iconInput,
     h('div', { class: 'icons', role: 'group', 'aria-label': t('pickIcon') },
-      ICONS.map((icon) => h('button', { type: 'button', 'aria-label': icon, onclick: () => { iconInput.value = icon; state.i = icon; update(); } }, icon))),
+      ICONS.map((icon) => h('button', { type: 'button', 'aria-label': icon, onclick: () => pickIcon(icon) }, icon)),
+      picker.toggle),
+    picker.panel,
     h('small', {}, t('iconHint')));
 
   const who = owner || t('siteOwner');

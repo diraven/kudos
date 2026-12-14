@@ -38,6 +38,13 @@ try {
   await b.fill('input[maxlength="60"]', 'Úřad Survivor');
   await b.getByLabel('Epic').check({ force: true });
   await b.waitForFunction(() => document.querySelector('.preview .title')?.textContent === 'Úřad Survivor');
+
+  // the emoji picker opens on its button, searches in the page's language and in English, and fills the icon
+  await b.click('button.emoji-more');
+  await b.fill('.emoji-picker input[type="search"]', 'butterfly');
+  await b.click('.emoji-grid button[aria-label="butterfly"]');
+  await b.waitForFunction(() => document.querySelector('.preview .icon')?.textContent === '🦋');
+  assert.ok(await b.isHidden('.emoji-picker'));
   assert.equal(await b.isDisabled('input[value="unique"]'), true);
   const link = await b.inputValue('.output input');
   assert.match(link, /#1\.[A-Za-z0-9_-]+$/);
@@ -83,6 +90,13 @@ try {
   const csBuilder = await page(home, { locale: 'cs-CZ' });
   await csBuilder.fill('input[maxlength="60"]', '');
   await csBuilder.waitForSelector('.problem:text("Odznak potřebuje název.")');
+  await csBuilder.click('button.emoji-more');
+  await csBuilder.fill('.emoji-picker input[type="search"]', 'motýl');
+  await csBuilder.waitForSelector('.emoji-grid button[aria-label="motýl"]');
+  await csBuilder.fill('.emoji-picker input[type="search"]', 'cat');
+  await csBuilder.waitForSelector('.emoji-grid button[aria-label="kočka"]');
+  await csBuilder.keyboard.press('Escape');
+  assert.ok(await csBuilder.isHidden('.emoji-picker'));
 
   const de = await page(`${home}#${await encode({ t: 'Freie Fahrt', r: 'epic', to: 'Lola', by: 'diraven', on: '2026-12-11' })}`, { locale: 'de-DE' });
   await de.waitForSelector('.badge.big');
