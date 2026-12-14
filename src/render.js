@@ -197,7 +197,7 @@ export function drawCard(badge, { issuer = null, host = '' } = {}) {
 }
 
 // ---- celebration ----
-// The same burst as the Caw dashboard. Common and uncommon get only the pop-in. Rare: one shower of coins
+// A celebration burst. Common and uncommon get only the pop-in. Rare: one shower of coins
 // and glints in its blue. Epic and up: a flash, a shockwave ring, and two waves of confetti and sparkles.
 const RARE_COLORS = ['#1c6fd6', '#a5d8ff', '#4dabf7', '#ffffff'];
 const BURST_COLORS = {
