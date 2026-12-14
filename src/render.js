@@ -1,16 +1,7 @@
 // Shared rendering helpers. Every value from a link goes in as text, never HTML.
 
 import { t, locale } from './i18n.js';
-import { LOGO_PATHS, logoSvg } from './logo.js';
-
-export const TIER_COLORS = {
-  common: ['#8e8a99', '#c9c6d1'],
-  uncommon: ['#2f9e44', '#8ce99a'],
-  rare: ['#1c6fd6', '#74c0fc'],
-  epic: ['#9b36e8', '#e599f7'],
-  legendary: ['#f07800', '#ffd43b'],
-  unique: ['#d6283b', '#ffd75e'],
-};
+import { logoSvg } from './logo.js';
 
 export const DEFAULT_ICON = '🏆';
 
@@ -69,27 +60,24 @@ const isPair = (icon) => !isLetters(icon) && [...new Intl.Segmenter(undefined, {
 const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? 'icon pair' : 'icon');
 
 export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href } = {}) {
+  // One layout at every size: `big` (the viewer page) only scales it up.
   const icon = badge.i || DEFAULT_ICON;
-  const meta = metaLine(badge, issuer);
-  const sky = size !== 'big' && SKY_TIERS.includes(badge.r);
+  const sky = SKY_TIERS.includes(badge.r);
   return h(
     tag,
     { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
-    sky && starSky({ stars: 30, meteors: [[12, 95, 2]] }),
-    // on a card, the tier is a band of its colour across the top, with the achiever beside it
-    size !== 'big' && h('p', { class: 'tier-label band' }, t(`label.${badge.r}`),
+    sky && starSky({ stars: size === 'big' ? 60 : 30, meteors: [[12, 95, 2]] }),
+    // the tier is a band of its colour across the top, with the achiever beside it
+    h('p', { class: 'tier-label band' }, t(`label.${badge.r}`),
       badge.to && h('span', { class: 'to', title: t('unlockedBy', { name: badge.to }) }, badge.to)),
     h('div', { class: 'emblem', 'aria-hidden': 'true' },
       h('div', { class: 'hex' },
         h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
     h('div', { class: 'text' },
-      h('div', { class: 'head' },
-        size === 'big' && h('p', { class: 'tier-label' }, t(`label.${badge.r}`)),
-        h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
-      badge.d && h('p', { class: 'desc' }, badge.d),
-      size === 'big' && meta && h('p', { class: 'meta' }, meta)),
-    // on a card, who and when run along the bottom as a full-width footer
-    size !== 'big' && footer(badge, issuer),
+      h('div', { class: 'head' }, h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
+      badge.d && h('p', { class: 'desc' }, badge.d)),
+    // who gave it and when run along the bottom like a signature
+    footer(badge, issuer),
     // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
     // unless the whole card is already a link (the embed)
     issuer && (issuerUrl && tag !== 'a'
@@ -98,126 +86,68 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', t
   );
 }
 
-// ---- PNG card (1200×630, the usual share-image size) ----
+// ---- share image: the very same card, drawn into a 1200×630 PNG (the usual share-image size) ----
 
-function hexPath(ctx, cx, cy, w) {
-  const hh = w * 1.1547;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - hh / 2);
-  ctx.lineTo(cx + w / 2, cy - hh / 4);
-  ctx.lineTo(cx + w / 2, cy + hh / 4);
-  ctx.lineTo(cx, cy + hh / 2);
-  ctx.lineTo(cx - w / 2, cy + hh / 4);
-  ctx.lineTo(cx - w / 2, cy - hh / 4);
-  ctx.closePath();
+const SHARE_W = 1200, SHARE_H = 630;
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+// The image is still and always dark: no animations, the glow at its brightest, twinkling stars held lit.
+const SHARE_CSS = `
+:root { font-size: 26px; }
+.share { width: ${SHARE_W}px; height: ${SHARE_H}px; min-height: 0; padding: 0; position: relative; overflow: hidden;
+  background: var(--bg); color: var(--text); font: 22px/1.5 ${FONT}; -webkit-font-smoothing: antialiased; }
+.share .viewer-inner { max-width: none; width: 1000px; }
+.share *, .share *::before, .share *::after { animation: none !important; transition: none !important; }
+.share .stars { position: absolute; }
+.share .stars i { opacity: 0.8; }
+.share .stars b { display: none; }
+.share .badge:is(.tier-epic, .tier-legendary, .tier-unique) { box-shadow: 0 0 28px color-mix(in srgb, var(--glow, var(--tier)) 55%, transparent); }
+.share .badge.big .hex { --size: 130px; }
+.share .hex::after { display: none; }
+.share .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.share .host { position: absolute; right: 32px; bottom: 18px; margin: 0; color: var(--muted); font-size: 18px; font-weight: 600; }
+`;
+
+const STYLE_URL = new URL('./style.css', import.meta.url).href;
+
+// The site's stylesheet as the image needs it: the dark-mode rules applied, other media queries (screen size, motion) left out.
+// It comes from the page's own copy, already loaded; a page without one fetches it.
+async function shareStyles() {
+  let list = [...document.styleSheets].find((sheet) => sheet.href === STYLE_URL)?.cssRules;
+  if (!list) {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(await fetch(STYLE_URL).then((response) => response.text()));
+    list = sheet.cssRules;
+  }
+  const rules = [];
+  const keep = (from) => {
+    for (const rule of from) {
+      if (!(rule instanceof CSSMediaRule)) rules.push(rule.cssText);
+      else if (rule.conditionText.includes('prefers-color-scheme: dark')) keep(rule.cssRules);
+    }
+  };
+  keep(list);
+  return rules.join('\n') + SHARE_CSS;
 }
 
-function wrap(ctx, text, maxWidth, maxLines) {
-  const words = text.split(/\s+/);
-  const lines = [];
-  let line = '';
-  for (const word of words) {
-    const next = line ? `${line} ${word}` : word;
-    if (ctx.measureText(next).width <= maxWidth || !line) line = next;
-    else { lines.push(line); line = word; }
-  }
-  if (line) lines.push(line);
-  if (lines.length > maxLines) {
-    lines.length = maxLines;
-    let last = lines[maxLines - 1];
-    while (last && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
-    lines[maxLines - 1] = `${last.trimEnd()}…`;
-  }
-  return lines;
-}
-
-export function drawCard(badge, { issuer = null, host = '' } = {}) {
-  const W = 1200, H = 630;
+// Resolves to a canvas holding the card as the viewer page shows it, on its page background, with the site's address.
+export async function drawCard(badge, { issuer = null, host = '' } = {}) {
+  const sky = SKY_TIERS.includes(badge.r);
+  const page = h('div', { class: `viewer share ${sky ? `sky sky-${badge.r}` : ''}` },
+    sky && starSky({ stars: 160, meteors: [] }),
+    h('div', { class: 'viewer-inner' },
+      h('p', { class: 'kicker' }, t('kicker')),
+      badgeView(badge, { issuer, size: 'big' })),
+    host && h('p', { class: 'host' }, host));
+  const style = h('style', {}, await shareStyles());
+  const html = new XMLSerializer().serializeToString(h('div', {}, style, page));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_W}" height="${SHARE_H}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+  const image = new Image();
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  await image.decode();
   const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-  const [tier, tier2] = TIER_COLORS[badge.r];
-  const font = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-
-  // background
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#1b1826');
-  bg.addColorStop(1, '#100e17');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-  const halo = ctx.createRadialGradient(300, 315, 20, 300, 315, 420);
-  halo.addColorStop(0, `${tier}55`);
-  halo.addColorStop(1, `${tier}00`);
-  ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, W, H);
-
-  // hexagon
-  const cx = 300, cy = 315, hw = 300;
-  const rim = ctx.createLinearGradient(cx - hw / 2, cy - hw / 2, cx + hw / 2, cy + hw / 2);
-  rim.addColorStop(0, tier2);
-  rim.addColorStop(0.6, tier);
-  hexPath(ctx, cx, cy, hw);
-  ctx.fillStyle = rim;
-  ctx.fill();
-  hexPath(ctx, cx, cy, hw * 0.84);
-  const inner = ctx.createRadialGradient(cx, cy - 40, 10, cx, cy, hw * 0.6);
-  inner.addColorStop(0, `${tier}99`);
-  inner.addColorStop(1, '#15121d');
-  ctx.fillStyle = inner;
-  ctx.fill();
-  const icon = badge.i || DEFAULT_ICON;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `700 ${isLetters(icon) ? 96 : isPair(icon) ? 84 : 120}px ${font}`;
-  ctx.fillText(icon, cx, cy + 6);
-
-  if (issuer) {
-    // the signer's logo in the top-right corner, in the badge's colour
-    ctx.save();
-    ctx.translate(W - 116, 36);
-    ctx.scale(80 / 48, 80 / 48);
-    ctx.fillStyle = tier2;
-    ctx.globalAlpha = 0.9;
-    for (const d of LOGO_PATHS) ctx.fill(new Path2D(d), 'evenodd');
-    ctx.restore();
-  }
-
-  // text
-  const x = 540, maxW = W - x - 70;
-  let y = 150;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#a59fb6';
-  ctx.font = `700 26px ${font}`;
-  ctx.fillText(t('unlocked').toLocaleUpperCase(locale()), x, y);
-  y += 48;
-  ctx.fillStyle = badge.r === 'common' ? '#c9c6d1' : tier2;
-  ctx.font = `700 26px ${font}`;
-  ctx.fillText(t(`tier.${badge.r}`).toLocaleUpperCase(locale()), x, y);
-  y += 62;
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `800 54px ${font}`;
-  for (const line of wrap(ctx, badge.t, maxW, 2)) { ctx.fillText(line, x, y); y += 62; }
-  if (badge.d) {
-    y += 6;
-    ctx.fillStyle = '#d4cfe0';
-    ctx.font = `400 30px ${font}`;
-    for (const line of wrap(ctx, badge.d, maxW, 4)) { ctx.fillText(line, x, y); y += 40; }
-  }
-  const meta = metaLine(badge, issuer);
-  if (meta) {
-    ctx.fillStyle = '#a59fb6';
-    ctx.font = `500 24px ${font}`;
-    ctx.fillText(wrap(ctx, meta, maxW, 1)[0], x, Math.max(y + 16, 520));
-  }
-  if (host) {
-    ctx.fillStyle = '#6b6578';
-    ctx.font = `600 22px ${font}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(host, W - 40, H - 32);
-  }
+  canvas.width = SHARE_W;
+  canvas.height = SHARE_H;
+  canvas.getContext('2d').drawImage(image, 0, 0);
   return canvas;
 }
 

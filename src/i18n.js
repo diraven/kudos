@@ -10,7 +10,6 @@ const STRINGS = {
   en: {
     whyLink: 'Why?', whyTitle: 'Why', close: 'Close',
     kicker: 'Achievement unlocked!',
-    unlocked: 'Achievement unlocked',
     'tier.common': 'Common', 'tier.uncommon': 'Uncommon', 'tier.rare': 'Rare', 'tier.epic': 'Epic', 'tier.legendary': 'Legendary', 'tier.unique': 'Unique',
     'label.common': 'Common achievement', 'label.uncommon': 'Uncommon achievement', 'label.rare': 'Rare achievement', 'label.epic': 'Epic achievement', 'label.legendary': 'Legendary achievement', 'label.unique': 'Unique achievement',
     unlockedBy: 'Unlocked by {name}', from: 'from {name}', fromStart: 'From {name}', signedBy: 'Signed by {name}',
@@ -38,7 +37,6 @@ const STRINGS = {
   cs: {
     whyLink: 'Proč?', whyTitle: 'Proč', close: 'Zavřít',
     kicker: 'Úspěch odemčen!',
-    unlocked: 'Úspěch odemčen',
     'tier.common': 'Běžný', 'tier.uncommon': 'Neobvyklý', 'tier.rare': 'Vzácný', 'tier.epic': 'Epický', 'tier.legendary': 'Legendární', 'tier.unique': 'Unikátní',
     'label.common': 'Běžný úspěch', 'label.uncommon': 'Neobvyklý úspěch', 'label.rare': 'Vzácný úspěch', 'label.epic': 'Epický úspěch', 'label.legendary': 'Legendární úspěch', 'label.unique': 'Unikátní úspěch',
     unlockedBy: 'Odemčeno: {name}', from: 'uděluje: {name}', fromStart: 'Uděluje: {name}', signedBy: 'Podepsáno: {name}',
@@ -66,7 +64,6 @@ const STRINGS = {
   de: {
     whyLink: 'Warum?', whyTitle: 'Warum', close: 'Schließen',
     kicker: 'Erfolg freigeschaltet!',
-    unlocked: 'Erfolg freigeschaltet',
     'tier.common': 'Gewöhnlich', 'tier.uncommon': 'Ungewöhnlich', 'tier.rare': 'Selten', 'tier.epic': 'Episch', 'tier.legendary': 'Legendär', 'tier.unique': 'Einzigartig',
     'label.common': 'Gewöhnlicher Erfolg', 'label.uncommon': 'Ungewöhnlicher Erfolg', 'label.rare': 'Seltener Erfolg', 'label.epic': 'Epischer Erfolg', 'label.legendary': 'Legendärer Erfolg', 'label.unique': 'Einzigartiger Erfolg',
     unlockedBy: 'Freigeschaltet von {name}', from: 'von {name}', fromStart: 'Von {name}', signedBy: 'Signiert von {name}',
@@ -94,7 +91,6 @@ const STRINGS = {
   pl: {
     whyLink: 'Dlaczego?', whyTitle: 'Dlaczego', close: 'Zamknij',
     kicker: 'Osiągnięcie odblokowane!',
-    unlocked: 'Osiągnięcie odblokowane',
     'tier.common': 'Pospolite', 'tier.uncommon': 'Niepospolite', 'tier.rare': 'Rzadkie', 'tier.epic': 'Epickie', 'tier.legendary': 'Legendarne', 'tier.unique': 'Unikatowe',
     'label.common': 'Pospolite osiągnięcie', 'label.uncommon': 'Niepospolite osiągnięcie', 'label.rare': 'Rzadkie osiągnięcie', 'label.epic': 'Epickie osiągnięcie', 'label.legendary': 'Legendarne osiągnięcie', 'label.unique': 'Unikatowe osiągnięcie',
     unlockedBy: 'Odblokowano: {name}', from: 'przyznaje: {name}', fromStart: 'Przyznaje: {name}', signedBy: 'Podpisano: {name}',
@@ -122,7 +118,6 @@ const STRINGS = {
   uk: {
     whyLink: 'Чому?', whyTitle: 'Чому', close: 'Закрити',
     kicker: 'Досягнення відкрито!',
-    unlocked: 'Досягнення відкрито',
     'tier.common': 'Звичайне', 'tier.uncommon': 'Незвичайне', 'tier.rare': 'Рідкісне', 'tier.epic': 'Епічне', 'tier.legendary': 'Легендарне', 'tier.unique': 'Унікальне',
     'label.common': 'Звичайне досягнення', 'label.uncommon': 'Незвичайне досягнення', 'label.rare': 'Рідкісне досягнення', 'label.epic': 'Епічне досягнення', 'label.legendary': 'Легендарне досягнення', 'label.unique': 'Унікальне досягнення',
     unlockedBy: 'Відкрито: {name}', from: 'вручає: {name}', fromStart: 'Вручає: {name}', signedBy: 'Підписано: {name}',

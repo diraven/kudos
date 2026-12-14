@@ -26,8 +26,9 @@ async function copy(text, done) {
   }
 }
 
-function downloadPng(badge, issuer) {
-  drawCard(badge, { issuer, host: location.host }).toBlob((blob) => {
+async function downloadPng(badge, issuer) {
+  const canvas = await drawCard(badge, { issuer, host: location.host });
+  canvas.toBlob((blob) => {
     const url = URL.createObjectURL(blob);
     const slug = badge.t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'badge';
     h('a', { href: url, download: `kudos-${slug}.png` }).click();

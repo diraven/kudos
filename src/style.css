@@ -69,8 +69,9 @@ a { color: var(--accent); }
   gap: 1rem;
   padding: 1rem 1.25rem;
   background: var(--surface);
-  border: 1px solid var(--tier);
-  border-left-width: 4px;
+  border-style: solid;
+  border-color: var(--tier);
+  border-width: 1px 1px 1px 4px;
   border-radius: 14px;
   box-shadow: var(--shadow);
   color: var(--text);
@@ -176,8 +177,6 @@ a { color: var(--accent); }
   animation: spin 6s linear infinite, glow 2.4s ease-in-out infinite;
 }
 
-.badge.big.tier-unique { border-image: linear-gradient(180deg, #d6283b, #ffd75e) 1; border-radius: 0; border-left-width: 4px; }
-
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
 @keyframes shine { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
@@ -219,18 +218,20 @@ a { color: var(--accent); }
 
 /* a card: a small emblem in the top left beside the tier and title, then the description and a footer
    signed off by the giver and the date across the full width */
-.badge:not(.big) {
+.badge {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto 1fr auto;
   gap: 0 0.7rem;
-  padding: 0.7rem 0.9rem;
+  --pad-y: 0.7rem;
+  --pad-x: 0.9rem;
+  padding: var(--pad-y) var(--pad-x);
   align-items: start;
 }
-.badge:not(.big) .text { display: contents; }
-.badge:not(.big) .head { align-self: center; }
-.badge:not(.big) .desc { grid-column: 1 / -1; grid-row: 3; margin-top: 0.4rem; }
-.badge:not(.big) .foot {
+.badge .text { display: contents; }
+.badge .head { align-self: center; }
+.badge .desc { grid-column: 1 / -1; grid-row: 3; margin-top: 0.4rem; }
+.badge .foot {
   grid-column: 1 / -1;
   grid-row: 4;
   margin: 0.5rem 0 0;
@@ -239,22 +240,18 @@ a { color: var(--accent); }
   font-size: 0.8rem;
   text-align: right;
 }
-.badge:not(.big) .foot .by { font-style: italic; color: var(--text); }
-.badge:not(.big) .foot .when { white-space: nowrap; }
+.badge .foot .by { font-style: italic; color: var(--text); }
+.badge .foot .when { white-space: nowrap; }
 
-/* big badge on the viewer page */
-.badge.big {
-  flex-direction: column;
-  text-align: center;
-  padding: 2rem 1.5rem 1.75rem;
-  border-left-width: 1px;
-  border-top: 5px solid var(--tier);
-}
-
-.badge.big.tier-unique { border-image: linear-gradient(90deg, #d6283b, #ffd75e, #8a5cff) 1; }
-.badge.big .hex { --size: 128px; }
+/* the viewer page shows the same card, larger */
+.badge.big { --pad-y: 1rem; --pad-x: 1.3rem; column-gap: 1rem; }
+.badge.big .hex { --size: 84px; }
 .badge.big .title { font-size: 1.6rem; }
-.badge.big .desc { font-size: 1.05rem; }
+.badge.big .desc { font-size: 1.05rem; margin-top: 0.7rem; }
+.badge.big .foot { font-size: 0.9rem; margin-top: 0.9rem; }
+.badge.big > .tier-label.band { font-size: 0.8rem; padding-block: 0.4rem; margin-bottom: 0.9rem; }
+.badge.big > .tier-label.band .to { font-size: 0.9rem; }
+.badge.signed.big .mark { top: 0.25rem; width: 1.6rem; height: 1.6rem; }
 
 /* ---------- viewer ---------- */
 
@@ -266,7 +263,7 @@ a { color: var(--accent); }
   padding: 2rem 1rem;
 }
 
-.viewer-inner { width: 100%; max-width: 460px; }
+.viewer-inner { width: 100%; max-width: 540px; }
 
 /* legendary and unique: a night sky, in light and dark mode alike, glowing in the tier's colours */
 .viewer.sky {
@@ -300,6 +297,9 @@ a { color: var(--accent); }
 }
 .viewer.sky-legendary .btn.primary { color: #1f1100; }
 body:has(.viewer.sky) { background: #060512; }
+/* the card carries its own sky, so the page's is dimmed behind it: fainter, softer stars under a dark veil */
+.viewer.sky { box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.5); }
+.viewer.sky > .stars { opacity: 0.3; filter: blur(0.6px); }
 .viewer.sky .kicker { color: var(--star-kicker); }
 .stars { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .stars i {
@@ -613,7 +613,6 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
   outline: none;
 }
 .mark svg { display: block; width: 100%; height: 100%; }
-.badge.big .mark { top: 1rem; right: 1rem; width: 2.6rem; height: 2.6rem; }
 .embed-wrap .mark { top: 0.6rem; right: 0.6rem; width: 1.7rem; height: 1.7rem; }
 @media (prefers-color-scheme: dark) { .mark { color: var(--tier-2); } }
 /* legendary keeps its orange, the colour of its top line, for the label and the logo in every mode */
@@ -689,10 +688,10 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 .emoji-none { grid-column: 1 / -1; margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
 
 /* a card's tier band, after every other tier-label and mark rule so its colours win */
-.badge:not(.big) > .tier-label.band {
+.badge > .tier-label.band {
   grid-column: 1 / -1;
-  margin: -0.7rem -0.9rem 0.6rem;
-  padding: 0.25rem 0.9rem;
+  margin: calc(-1 * var(--pad-y)) calc(-1 * var(--pad-x)) 0.6rem;
+  padding: 0.25rem var(--pad-x);
   border-radius: 10px 10px 0 0;
   background: var(--tier);
   color: #fff;
@@ -701,8 +700,8 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
   gap: 0.5rem;
   align-items: baseline;
 }
-.badge.signed:not(.big) > .tier-label.band { padding-right: 2.4rem; }
-.badge:not(.big) > .tier-label.band .to {
+.badge.signed > .tier-label.band { padding-right: 2.4rem; }
+.badge > .tier-label.band .to {
   margin-left: auto;
   min-width: 0;
   overflow: hidden;
@@ -712,7 +711,7 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
   letter-spacing: 0.02em;
   font-size: 0.75rem;
 }
-.badge.tier-legendary:not(.big) > .tier-label.band { background: linear-gradient(90deg, var(--tier), var(--tier-2)); color: #2a1606; }
-.badge.tier-unique:not(.big) > .tier-label.band { background: linear-gradient(90deg, #d6283b, #8a5cff); }
-.badge.signed:not(.big) .mark { top: 0.15rem; right: 0.6rem; width: 1.25rem; height: 1.25rem; color: #fff; }
-.badge.signed.tier-legendary:not(.big) .mark { color: #2a1606; }
+.badge.tier-legendary > .tier-label.band { background: linear-gradient(90deg, var(--tier), var(--tier-2)); color: #2a1606; }
+.badge.tier-unique > .tier-label.band { background: linear-gradient(90deg, #d6283b, #8a5cff); }
+.badge.signed .mark { top: 0.15rem; right: 0.6rem; width: 1.25rem; height: 1.25rem; color: #fff; }
+.badge.signed.tier-legendary .mark { color: #2a1606; }
