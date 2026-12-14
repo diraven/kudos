@@ -35,6 +35,12 @@ async function page(url, options = {}) {
 try {
   // builder
   const b = await page(home, { viewport: { width: 1100, height: 900 } });
+  // the link waits for who it's for
+  await b.waitForSelector('.problem:text("Add who it\'s for")');
+  assert.equal(await b.isDisabled('.actions button.primary'), true);
+  assert.equal(await b.inputValue('.output input'), '');
+  await b.fill('input[maxlength="40"][required]', 'DiRaven');
+  await b.waitForFunction(() => !document.querySelector('.problem').textContent);
   await b.fill('input[maxlength="60"]', 'Úřad Survivor');
   await b.getByLabel('Epic').check({ force: true });
   await b.waitForFunction(() => document.querySelector('.preview .title')?.textContent === 'Úřad Survivor');

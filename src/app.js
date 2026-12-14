@@ -158,12 +158,14 @@ function builder() {
       const fragment = await encode(state);
       if (ticket !== pending) return;
       const { badge } = await open(fragment, []);
-      current = { fragment, badge };
       preview.replaceChildren(badgeView(badge));
-      linkInput.value = `${home}#${fragment}`;
-      buttons[3].href = linkInput.value;
-      problem.textContent = '';
-      buttons.forEach((b) => (b.disabled = false));
+      // every badge names who it's for, so the link waits for a name
+      const ready = Boolean(state.to.trim());
+      current = ready ? { fragment, badge } : { fragment: '', badge: null };
+      linkInput.value = ready ? `${home}#${fragment}` : '';
+      buttons[3].href = ready ? linkInput.value : '';
+      problem.textContent = ready ? '' : t('needTo');
+      buttons.forEach((b) => (b.disabled = !ready));
     } catch (e) {
       if (ticket !== pending) return;
       problem.textContent = errorText(e);
@@ -178,7 +180,7 @@ function builder() {
       h('span', {}, t(`field.${key}`)),
       attrs.multiline
         ? h('textarea', { maxlength: attrs.maxlength, oninput: bind(key), rows: 3 }, state[key])
-        : h('input', { type: 'text', value: state[key], maxlength: attrs.maxlength, placeholder: attrs.placeholder, oninput: bind(key), inputmode: attrs.inputmode }),
+        : h('input', { type: 'text', value: state[key], maxlength: attrs.maxlength, placeholder: attrs.placeholder, required: attrs.required, oninput: bind(key), inputmode: attrs.inputmode }),
       hint && h('small', {}, hint));
 
   const iconInput = h('input', { type: 'text', value: state.i, maxlength: 16, oninput: bind('i'), 'aria-label': t('field.i') });
@@ -224,7 +226,7 @@ function builder() {
           iconField,
           tierField,
           h('div', { class: 'field-row' },
-            text('to', null, { maxlength: 40, placeholder: t('theirName') }),
+            text('to', null, { maxlength: 40, placeholder: t('theirName'), required: true }),
             text('by', null, { maxlength: 40, placeholder: t('yourName') })),
           text('on', t('dateHint'), { maxlength: 10, placeholder: 'YYYY-MM-DD', inputmode: 'numeric' })),
         h('section', { class: 'preview', 'aria-label': t('preview') },
