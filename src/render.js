@@ -42,7 +42,8 @@ export function formatDate(on) {
 }
 
 export function metaLine(badge, issuer = null) {
-  const giver = badge.by && badge.by.toLowerCase() !== issuer?.toLowerCase() && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
+  // A signed badge comes from its signer, whose logo is on it, so its `by` stays unshown.
+  const giver = !issuer && badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
   return [badge.to && t('unlockedBy', { name: badge.to }), giver, formatDate(badge.on)].filter(Boolean).join(' · ');
 }
 
