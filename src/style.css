@@ -101,6 +101,15 @@ a { color: var(--accent); }
     radial-gradient(ellipse at 90% -30%, var(--glow-high), transparent 60%),
     linear-gradient(#060512, #110c28 60%, var(--horizon));
 }
+.badge.sky.tier-unique {
+  /* a rounded gradient border: the sky fills the padding box, the gradient shows through the transparent border */
+  border-color: transparent;
+  background:
+    radial-gradient(ellipse at 50% 140%, var(--glow-low), transparent 65%) padding-box,
+    radial-gradient(ellipse at 90% -30%, var(--glow-high), transparent 60%) padding-box,
+    linear-gradient(#060512, #110c28 60%, var(--horizon)) padding-box,
+    linear-gradient(90deg, #d6283b, #8a5cff) border-box;
+}
 .badge.sky.tier-legendary { --glow-low: rgb(240 120 0 / 0.34); --glow-high: rgb(255 212 59 / 0.2); --horizon: #2a1606; }
 .badge.sky .stars { position: absolute; z-index: -1; border-radius: inherit; }
 .badge.sky .tier-label, .badge.sky .mark { color: var(--tier-2); }
@@ -110,8 +119,8 @@ a { color: var(--accent); }
 .badge:is(.tier-epic, .tier-legendary, .tier-unique) { animation: card-glow 3s ease-in-out infinite; }
 
 /* a card that links somewhere lifts on hover: a deeper shadow, or a stronger glow on epic and up */
-.badge[href] { transition: transform 0.15s ease, box-shadow 0.15s ease; }
-.badge[href]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.22); --card-glow: 24px; }
+.badge[href] { transition: filter 0.15s ease; }
+.badge[href]:hover { filter: brightness(1.12); }
 
 .hex {
   --size: 72px;
@@ -167,7 +176,7 @@ a { color: var(--accent); }
   animation: spin 6s linear infinite, glow 2.4s ease-in-out infinite;
 }
 
-.tier-unique { border-image: linear-gradient(180deg, #d6283b, #ffd75e) 1; border-radius: 0; border-left-width: 4px; }
+.badge.big.tier-unique { border-image: linear-gradient(180deg, #d6283b, #ffd75e) 1; border-radius: 0; border-left-width: 4px; }
 
 @property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 
@@ -205,6 +214,31 @@ a { color: var(--accent); }
 .desc { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 
 .meta { margin: 0.35rem 0 0; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* a card: a small emblem in the top left beside the tier and title, then the description and a footer
+   signed off by the giver and the date across the full width */
+.badge:not(.big) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0 0.7rem;
+  padding: 0.7rem 0.9rem;
+  align-items: start;
+}
+.badge:not(.big) .text { display: contents; }
+.badge:not(.big) .head { align-self: center; }
+.badge:not(.big) .desc { grid-column: 1 / -1; grid-row: 3; margin-top: 0.4rem; }
+.badge:not(.big) .foot {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  margin: 0.5rem 0 0;
+  padding-top: 0.4rem;
+  border-top: 1px solid color-mix(in srgb, var(--tier) 22%, transparent);
+  font-size: 0.8rem;
+  text-align: right;
+}
+.badge:not(.big) .foot .by { font-style: italic; color: var(--text); }
+.badge:not(.big) .foot .when { white-space: nowrap; }
 
 /* big badge on the viewer page */
 .badge.big {
@@ -283,6 +317,11 @@ body:has(.viewer.sky) { background: #060512; }
   transform-origin: right center;
   animation: shoot 13s linear infinite;
 }
+/* unique skies twinkle in the tier's colours: red, gold and violet stars, a gold meteor */
+:is(.badge.sky.tier-unique, .viewer.sky:not(.sky-legendary)) .stars i:nth-child(3n+1) { background: #ff8a98; box-shadow: 0 0 5px rgb(214 40 59 / 0.9); }
+:is(.badge.sky.tier-unique, .viewer.sky:not(.sky-legendary)) .stars i:nth-child(3n+2) { background: #ffe08a; box-shadow: 0 0 5px rgb(255 215 94 / 0.9); }
+:is(.badge.sky.tier-unique, .viewer.sky:not(.sky-legendary)) .stars i:nth-child(3n) { background: #c9b4ff; box-shadow: 0 0 5px rgb(138 92 255 / 0.9); }
+:is(.badge.sky.tier-unique, .viewer.sky:not(.sky-legendary)) .stars b { background: linear-gradient(90deg, transparent, #ffd75e); }
 @keyframes twinkle { from { opacity: 0.15; } to { opacity: 1; } }
 @keyframes shoot {
   0% { transform: translate(0, 0) rotate(155deg); opacity: 0; }
@@ -475,12 +514,10 @@ footer p { margin: 0; }
 body.embed { background: transparent; }
 .embed-wrap { padding: 4px; --card-glow: 5px; }
 .shelf .embed-wrap { --card-glow: 14px; }
-.embed-wrap .badge[href]:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); --card-glow: 7px; }
-.shelf .embed-wrap .badge[href]:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgb(0 0 0 / 0.22); --card-glow: 24px; }
 .embed-wrap .badge { box-shadow: none; }
-.embed-wrap .hex { --size: 60px; }
+.embed-wrap .hex { --size: 48px; }
 .embed-wrap .title { font-size: 1.05rem; }
-.embed-wrap .desc { font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.embed-wrap .desc { font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -562,7 +599,6 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 
 .emblem { position: relative; flex: none; display: grid; place-items: center; }
 .badge.signed { position: relative; }
-.badge.signed:not(.big) .text { padding-right: 1.6rem; }
 
 .mark {
   position: absolute;
@@ -649,3 +685,32 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 }
 .emoji-grid button:hover, .emoji-grid button:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .emoji-none { grid-column: 1 / -1; margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+
+/* a card's tier band, after every other tier-label and mark rule so its colours win */
+.badge:not(.big) > .tier-label.band {
+  grid-column: 1 / -1;
+  margin: -0.7rem -0.9rem 0.6rem;
+  padding: 0.25rem 0.9rem;
+  border-radius: 10px 10px 0 0;
+  background: var(--tier);
+  color: #fff;
+  font-size: 0.7rem;
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.badge.signed:not(.big) > .tier-label.band { padding-right: 2.4rem; }
+.badge:not(.big) > .tier-label.band .to {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: 0.75rem;
+}
+.badge.tier-legendary:not(.big) > .tier-label.band { background: linear-gradient(90deg, var(--tier), var(--tier-2)); color: #2a1606; }
+.badge.tier-unique:not(.big) > .tier-label.band { background: linear-gradient(90deg, #d6283b, #8a5cff); }
+.badge.signed:not(.big) .mark { top: 0.15rem; right: 0.6rem; width: 1.25rem; height: 1.25rem; color: #fff; }
+.badge.signed.tier-legendary:not(.big) .mark { color: #2a1606; }

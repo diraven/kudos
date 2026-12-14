@@ -44,10 +44,24 @@ export function formatDate(on) {
   return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
 }
 
-export function metaLine(badge, issuer = null) {
-  // A signed badge comes from its signer, whose logo is on it, so its `by` stays unshown.
+// Who the badge is for and from. A signed badge comes from its signer, whose logo is on it, so its `by` stays unshown.
+function people(badge, issuer) {
   const giver = !issuer && badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
-  return [badge.to && t('unlockedBy', { name: badge.to }), giver, formatDate(badge.on)].filter(Boolean).join(' · ');
+  return [badge.to && t('unlockedBy', { name: badge.to }), giver].filter(Boolean).join(' · ');
+}
+
+export function metaLine(badge, issuer = null) {
+  return [people(badge, issuer), formatDate(badge.on)].filter(Boolean).join(' · ');
+}
+
+// A card's footer reads like a signature: the giver beside the date, on the right.
+// A signed badge's signer is its logo, so its `by` stays unshown.
+function footer(badge, issuer) {
+  const giver = !issuer && badge.by, when = formatDate(badge.on);
+  return (giver || when) && h('p', { class: 'meta foot' },
+    giver && h('span', { class: 'by', title: t('fromStart', { name: badge.by }) }, `— ${badge.by}`),
+    giver && when && ', ',
+    when && h('span', { class: 'when' }, when));
 }
 
 const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
@@ -62,14 +76,20 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', t
     tag,
     { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
     sky && starSky({ stars: 30, meteors: [[12, 95, 2]] }),
+    // on a card, the tier is a band of its colour across the top, with the achiever beside it
+    size !== 'big' && h('p', { class: 'tier-label band' }, t(`label.${badge.r}`),
+      badge.to && h('span', { class: 'to', title: t('unlockedBy', { name: badge.to }) }, badge.to)),
     h('div', { class: 'emblem', 'aria-hidden': 'true' },
       h('div', { class: 'hex' },
         h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
     h('div', { class: 'text' },
-      h('p', { class: 'tier-label' }, t(`label.${badge.r}`)),
-      h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t),
+      h('div', { class: 'head' },
+        size === 'big' && h('p', { class: 'tier-label' }, t(`label.${badge.r}`)),
+        h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
       badge.d && h('p', { class: 'desc' }, badge.d),
-      meta && h('p', { class: 'meta' }, meta)),
+      size === 'big' && meta && h('p', { class: 'meta' }, meta)),
+    // on a card, who and when run along the bottom as a full-width footer
+    size !== 'big' && footer(badge, issuer),
     // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
     // unless the whole card is already a link (the embed)
     issuer && (issuerUrl && tag !== 'a'
