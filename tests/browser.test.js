@@ -39,7 +39,14 @@ try {
   await b.waitForSelector('.problem:text("Add who it\'s for")');
   assert.equal(await b.isDisabled('.actions button.primary'), true);
   assert.equal(await b.inputValue('.output input'), '');
+  // the date starts as today and is required too
+  assert.match(await b.inputValue('input[maxlength="10"]'), /^\d{4}-\d{2}-\d{2}$/);
   await b.fill('input[maxlength="40"][required]', 'DiRaven');
+  await b.waitForFunction(() => !document.querySelector('.problem').textContent);
+  await b.fill('input[maxlength="10"]', '');
+  await b.waitForSelector('.problem:text("Add when it happened")');
+  assert.equal(await b.isDisabled('.actions button.primary'), true);
+  await b.fill('input[maxlength="10"]', '2026-12-13');
   await b.waitForFunction(() => !document.querySelector('.problem').textContent);
   await b.fill('input[maxlength="60"]', 'Úřad Survivor');
   await b.getByLabel('Epic').check({ force: true });

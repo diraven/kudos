@@ -129,7 +129,9 @@ function withLink(sentence, name, url) {
 const ICONS = ['🏆', '⭐', '🎉', '💪', '🧠', '❤️', '🔥', '🚀', '🎯', '🌱', '☕', '🍪', '🎓', '🛡️', '🗝️', '🌈'];
 
 // The form survives a language switch; the example title and description follow the language until edited.
-const state = { t: t('defaultTitle'), d: t('defaultDesc'), i: '🏆', r: 'uncommon', to: '', by: '', on: '' };
+// The date starts as today, in the viewer's own time zone.
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const state = { t: t('defaultTitle'), d: t('defaultDesc'), i: '🏆', r: 'uncommon', to: '', by: '', on: today() };
 let defaults = { t: state.t, d: state.d };
 
 function builder() {
@@ -159,12 +161,13 @@ function builder() {
       if (ticket !== pending) return;
       const { badge } = await open(fragment, []);
       preview.replaceChildren(badgeView(badge));
-      // every badge names who it's for, so the link waits for a name
-      const ready = Boolean(state.to.trim());
+      // every badge names who it's for and when, so the link waits for both
+      const missing = !state.to.trim() ? 'needTo' : !state.on.trim() ? 'needOn' : '';
+      const ready = !missing;
       current = ready ? { fragment, badge } : { fragment: '', badge: null };
       linkInput.value = ready ? `${home}#${fragment}` : '';
       buttons[3].href = ready ? linkInput.value : '';
-      problem.textContent = ready ? '' : t('needTo');
+      problem.textContent = missing && t(missing);
       buttons.forEach((b) => (b.disabled = !ready));
     } catch (e) {
       if (ticket !== pending) return;
@@ -228,7 +231,7 @@ function builder() {
           h('div', { class: 'field-row' },
             text('to', null, { maxlength: 40, placeholder: t('theirName'), required: true }),
             text('by', null, { maxlength: 40, placeholder: t('yourName') })),
-          text('on', t('dateHint'), { maxlength: 10, placeholder: 'YYYY-MM-DD', inputmode: 'numeric' })),
+          text('on', t('dateHint'), { maxlength: 10, placeholder: 'YYYY-MM-DD', inputmode: 'numeric', required: true })),
         h('section', { class: 'preview', 'aria-label': t('preview') },
           h('h2', {}, t('preview')),
           preview,

@@ -35,20 +35,19 @@ export function formatDate(on) {
   return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
 }
 
-// Who the badge is for and from. A signed badge comes from its signer, whose logo is on it, so its `by` stays unshown.
-function people(badge, issuer) {
-  const giver = !issuer && badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
+// Who the badge is for and from; a signed badge shows its `by` too, beside the signer's logo.
+function people(badge) {
+  const giver = badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
   return [badge.to && t('unlockedBy', { name: badge.to }), giver].filter(Boolean).join(' · ');
 }
 
-export function metaLine(badge, issuer = null) {
-  return [people(badge, issuer), formatDate(badge.on)].filter(Boolean).join(' · ');
+export function metaLine(badge) {
+  return [people(badge), formatDate(badge.on)].filter(Boolean).join(' · ');
 }
 
 // A card's footer reads like a signature: the giver beside the date, on the right.
-// A signed badge's signer is its logo, so its `by` stays unshown.
-function footer(badge, issuer) {
-  const giver = !issuer && badge.by, when = formatDate(badge.on);
+function footer(badge) {
+  const giver = badge.by, when = formatDate(badge.on);
   return (giver || when) && h('p', { class: 'meta foot' },
     giver && h('span', { class: 'by', title: t('fromStart', { name: badge.by }) }, `— ${badge.by}`),
     giver && when && ', ',
@@ -77,7 +76,7 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', t
       h('div', { class: 'head' }, h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
       badge.d && h('p', { class: 'desc' }, badge.d)),
     // who gave it and when run along the bottom like a signature
-    footer(badge, issuer),
+    footer(badge),
     // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
     // unless the whole card is already a link (the embed)
     issuer && (issuerUrl && tag !== 'a'
