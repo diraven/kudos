@@ -120,6 +120,22 @@ try {
   await csBuilder.keyboard.press('Escape');
   await csBuilder.waitForSelector('dialog.why', { state: 'detached' });
 
+  // sdk: another page draws embed cards from links, in a shadow root, skipping broken ones
+  const sdk = await page(`${home}?lang=en`, { viewport: { width: 700, height: 400 } });
+  const drawn = await sdk.evaluate(async ([good]) => {
+    const kudos = await import('/src/sdk.js');
+    const host = document.createElement('div');
+    document.body.replaceChildren(host);
+    const count = await kudos.shelf(host, [good, '1.garbage'], { lang: 'cs' });
+    const card = host.shadowRoot.querySelector('a.badge');
+    await new Promise((done) => setTimeout(done, 200));
+    return { count, href: card.href, label: card.querySelector('.tier-label').textContent, border: getComputedStyle(card).borderLeftWidth };
+  }, [link]);
+  assert.equal(drawn.count, 1);
+  assert.equal(drawn.href, `https://kudos.diraven.com/#${link.split('#')[1]}`);
+  assert.equal(drawn.border, '4px');
+  assert.match(drawn.label, /úspěch|Úspěch/i);
+
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
     const p = await page(`${home}#${bad}`);

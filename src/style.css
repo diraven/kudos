@@ -1,4 +1,4 @@
-:root {
+:root, :host {
   --bg: #f6f4fb;
   --surface: #ffffff;
   --text: #1d1a26;
@@ -11,7 +11,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root, :host {
     --bg: #16141f;
     --surface: #211e2e;
     --text: #f1eef9;
@@ -34,6 +34,15 @@ body {
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+
+/* cards drawn into another page by sdk.js */
+:host {
+  display: block;
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 6px; }
 
 a { color: var(--accent); }
 

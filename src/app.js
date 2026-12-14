@@ -3,6 +3,7 @@ import { encode, open, TIERS, SIGNED_ONLY } from './codec.js';
 import { h, badgeView, drawCard, celebrate, starSky } from './render.js';
 import { t, errorText, getLang, setLang, LANGS, why, strings } from './i18n.js';
 import { emojiPicker } from './picker.js';
+import { card } from './sdk.js';
 
 const app = document.getElementById('app');
 const home = location.origin + location.pathname;
@@ -111,8 +112,7 @@ async function viewer(fragment, { again = false } = {}) {
 async function embed(fragment) {
   document.body.className = 'embed';
   try {
-    const { badge, issuer } = await open(fragment, config.keys);
-    app.replaceChildren(h('div', { class: 'embed-wrap' }, badgeView(badge, { issuer, tag: 'a', href: `${home}#${fragment}` })));
+    app.replaceChildren(await card(fragment, { home }));
   } catch (e) {
     app.replaceChildren(h('p', { class: 'problem' }, errorText(e)));
   }
