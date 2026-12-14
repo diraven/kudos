@@ -78,14 +78,15 @@ a { color: var(--accent); }
   min-width: 0;
 }
 
-/* rare and up: a wash of the tier's colours behind the text and a slow glow */
+/* rare and up: a wash of the tier's colours behind the text, a border in the tier's colour, and a slow glow */
 .badge:is(.tier-rare, .tier-epic, .tier-legendary, .tier-unique) {
+  border-color: var(--tier);
   animation: card-glow 3s ease-in-out infinite;
   background: linear-gradient(135deg, color-mix(in srgb, var(--tier-2) 22%, var(--surface)), color-mix(in srgb, var(--tier) 8%, var(--surface)) 55%, color-mix(in srgb, var(--tier-2) 18%, var(--surface)));
 }
 
-/* a card that links somewhere: the border takes the tier's colour on hover */
-a.badge:hover { border-color: var(--tier); }
+/* a card that links somewhere: a grey outline on hover, keeping the tier's stripe */
+.badge[href]:hover { border-top-color: var(--muted); border-right-color: var(--muted); border-bottom-color: var(--muted); }
 
 .hex {
   --size: 72px;
