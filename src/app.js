@@ -71,7 +71,17 @@ function showWhy() {
   dialog.showModal();
 }
 
-const corner = () => h('div', { class: 'corner' }, h('button', { class: 'why-link', type: 'button', onclick: showWhy }, t('whyLink')), languagePicker());
+// Every page ends with the same footer, at the bottom of the screen when the page is shorter: the site's
+// pages, the story behind it, where its source and the donation go, and the language.
+const siteFooter = () => h('footer', { class: 'site-foot' },
+  h('nav', { class: 'site-links', 'aria-label': 'Kudos' },
+    h('a', { href: home, 'aria-current': !onEmojiPage && !location.hash.slice(1) ? 'page' : undefined }, 'Kudos'),
+    h('a', { href: `${home}emoji/`, 'aria-current': onEmojiPage ? 'page' : undefined }, t('emojiHeading')),
+    h('button', { class: 'why-link', type: 'button', onclick: showWhy }, t('whyLink')),
+    h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source')),
+    donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate')),
+    languagePicker()),
+  h('p', {}, t('footer')));
 
 // ---------- viewer ----------
 
@@ -91,8 +101,8 @@ async function viewer(fragment, { again = false } = {}) {
           h('div', { class: 'actions' },
             h('button', { class: 'btn', type: 'button', onclick: () => downloadPng(badge, issuer) }, t('download')),
             h('button', { class: 'btn', type: 'button', onclick: () => copy(location.href, t('linkCopied')) }, t('copyLink')),
-            h('a', { class: 'btn primary', href: home }, t('makeOne'))),
-          h('div', { class: 'viewer-lang' }, corner()))),
+            h('a', { class: 'btn primary', href: home }, t('makeOne')))),
+        siteFooter()),
     );
     if (!again) celebrate(badge.r ?? 'common', app.querySelector('.badge.big .hex'));
   } catch (e) {
@@ -103,8 +113,8 @@ async function viewer(fragment, { again = false } = {}) {
           h('div', { class: 'error' },
             h('h1', {}, t('cantOpen')),
             h('p', {}, e?.code ? errorText(e) : t('readFailed'))),
-          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, t('makeOne'))),
-          h('div', { class: 'viewer-lang' }, corner()))),
+          h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, t('makeOne')))),
+        siteFooter()),
     );
   }
 }
@@ -125,7 +135,7 @@ async function embed(fragment) {
 // The form survives a language switch; the example title and description follow the language until edited.
 // The date starts as today, in the viewer's own time zone.
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const state = { t: '', d: '', i: '🏆', r: 'uncommon', to: '', by: '', on: today() };
+const state = { t: '', d: '', i: '🏆', r: 'common', to: '', by: '', on: today() };
 
 // Edit a field's own width or height to fit what's in it, like the card's text it stands in for.
 function fit(field) {
@@ -270,24 +280,17 @@ function builder() {
     if (sky) card.prepend(starSky({ stars: 60, meteors: [[12, 95, 2]] }));
   }
 
-  const footer = h('footer', {},
-    h('p', {}, t('footer')),
-    h('p', {},
-      donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate')),
-      donateUrl() && ' · ',
-      h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source'))));
-
   app.replaceChildren(
     h('div', { class: 'builder' },
       h('header', {},
-        h('div', { class: 'header-row' }, h('h1', {}, 'Kudos'), corner()),
+        h('h1', {}, 'Kudos'),
         h('p', {}, t('tagline'))),
       h('form', { class: 'editor', onsubmit: (e) => e.preventDefault() },
         h('p', { class: 'edit-hint' }, t('editHint')),
         card,
         picker.panel,
         h('div', { class: 'output' }, linkInput, h('div', { class: 'actions' }, buttons))),
-      footer),
+      siteFooter()),
   );
   for (const node of [titleField, descField, toField, byField]) fit(node);
   update();
@@ -304,10 +307,10 @@ function emojiPage() {
   app.replaceChildren(
     h('div', { class: 'builder emoji-page' },
       h('header', {},
-        h('div', { class: 'header-row' }, h('h1', {}, t('emojiHeading')), corner()),
+        h('h1', {}, t('emojiHeading')),
         h('p', {}, t('emojiIntro'))),
       picker.panel,
-      h('footer', {}, h('p', {}, h('a', { href: home }, t('makeOne'))))),
+      siteFooter()),
   );
   // a phone would pop its keyboard over the grid
   if (matchMedia('(pointer: fine)').matches) picker.search.focus();

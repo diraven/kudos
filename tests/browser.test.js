@@ -40,6 +40,7 @@ try {
   const fine = (sel) => b.waitForSelector(`${sel}[aria-invalid="false"]`);
   await fine('.badge textarea.title');
   assert.equal(await b.inputValue('.badge textarea.title'), '');
+  assert.equal(await b.inputValue('.tier-pick select'), 'common');
   assert.equal(await b.inputValue('.output input'), '');
   assert.equal(await b.locator('.problem').count(), 0);
   // a button on an unfinished badge shows what's missing in red and goes to the first of it
@@ -185,6 +186,15 @@ try {
   assert.equal(await em.evaluate(() => navigator.clipboard.readText()), '🦋');
   assert.ok(await em.isVisible('.emoji-picker'));
   assert.equal(await em.getAttribute('footer a', 'href'), home);
+  // every page ends with the same footer: the pages, why, the source, the donation, and the language
+  for (const [p, current] of [[b, 'Kudos'], [v, null], [em, 'Емодзі']]) {
+    assert.equal(await p.locator('footer.site-foot').count(), 1);
+    assert.equal(await p.locator('footer.site-foot select.lang').count(), 1);
+    assert.equal(await p.locator('footer.site-foot button.why-link').count(), 1);
+    assert.equal(await p.locator('select.lang').count(), 1);
+    const here = await p.locator('footer.site-foot a[aria-current="page"]').allTextContents();
+    assert.deepEqual(here, current ? [current] : []);
+  }
   if (shots) await em.screenshot({ path: `${shots}/emoji.png` });
   // a one-letter search matches thousands: the grid draws a page and adds more as it scrolls
   await em.fill('.emoji-picker input[type="search"]', 's');

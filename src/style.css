@@ -258,12 +258,14 @@ a { color: var(--accent); }
 .viewer {
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2rem 1rem 1.5rem;
 }
 
-.viewer-inner { width: 100%; max-width: 540px; }
+.viewer-inner { width: 100%; max-width: 540px; margin-block: auto; }
+.viewer > .site-foot { width: 100%; max-width: 980px; margin-top: 3rem; text-align: left; }
 
 /* legendary and unique: a night sky, in light and dark mode alike, glowing in the tier's colours */
 .viewer.sky {
@@ -398,7 +400,8 @@ body:has(.viewer.sky) { background: #060512; }
 
 /* ---------- builder ---------- */
 
-.builder { max-width: 980px; margin: 0 auto; padding: 2rem 1rem 3rem; }
+.builder { max-width: 980px; margin: 0 auto; padding: 2rem 1rem 1.5rem; min-height: 100dvh; display: flex; flex-direction: column; }
+.builder > :not(.site-foot):nth-last-child(2) { margin-bottom: 3rem; }
 
 .builder header h1 { margin: 0; font-size: 2rem; }
 .builder header p { margin: 0.25rem 0 0; color: var(--muted); }
@@ -435,19 +438,20 @@ input[type="text"], input[type="search"] {
   box-shadow: var(--shadow);
 }
 
-footer {
-  margin-top: 3rem;
+/* the same footer on every page, pushed to the bottom of the screen on a short one */
+.site-foot {
+  margin-top: auto;
   padding-top: 1rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.85rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
-  justify-content: space-between;
+  display: grid;
+  gap: 0.6rem;
 }
-
-footer p { margin: 0; }
+.site-foot p { margin: 0; }
+.site-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.1rem; }
+.site-links a[aria-current] { color: var(--text); font-weight: 600; text-decoration: none; }
+.site-links .lang { margin-left: auto; }
 
 /* ---------- embed ---------- */
 
@@ -470,7 +474,6 @@ body.embed { background: transparent; }
 
 /* ---------- language picker ---------- */
 
-.header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
 .lang {
   padding: 0.35rem 0.6rem;
@@ -483,19 +486,15 @@ body.embed { background: transparent; }
   cursor: pointer;
 }
 
-.viewer-lang { display: flex; justify-content: center; margin-top: 1.25rem; }
 
 /* ---------- why ---------- */
-
-.corner { display: flex; align-items: center; gap: 0.6rem; }
 
 .why-link {
   background: none;
   border: 0;
-  padding: 0.3rem 0.2rem;
+  padding: 0;
   color: var(--accent);
   font: inherit;
-  font-size: 0.9rem;
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
