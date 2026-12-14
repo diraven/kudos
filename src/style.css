@@ -42,7 +42,9 @@ body {
   font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 6px; padding: 10px; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); grid-auto-rows: 1fr; gap: 6px; padding: 10px; }
+.shelf .embed-wrap { display: flex; }
+.shelf .embed-wrap .badge { flex: 1; }
 
 a { color: var(--accent); }
 
@@ -76,12 +78,14 @@ a { color: var(--accent); }
   min-width: 0;
 }
 
-/* rare and up: a wash of the tier's colours behind the text, a border in the tier's colour, and a slow glow */
+/* rare and up: a wash of the tier's colours behind the text and a slow glow */
 .badge:is(.tier-rare, .tier-epic, .tier-legendary, .tier-unique) {
-  border-color: var(--tier);
   animation: card-glow 3s ease-in-out infinite;
   background: linear-gradient(135deg, color-mix(in srgb, var(--tier-2) 22%, var(--surface)), color-mix(in srgb, var(--tier) 8%, var(--surface)) 55%, color-mix(in srgb, var(--tier-2) 18%, var(--surface)));
 }
+
+/* a card that links somewhere: the border takes the tier's colour on hover */
+a.badge:hover { border-color: var(--tier); }
 
 .hex {
   --size: 72px;
@@ -446,7 +450,6 @@ body.embed { background: transparent; }
 .embed-wrap { padding: 4px; --card-glow: 5px; }
 .shelf .embed-wrap { --card-glow: 14px; }
 .embed-wrap .badge { box-shadow: none; }
-.embed-wrap .badge:hover { border-color: var(--tier); }
 .embed-wrap .hex { --size: 60px; }
 .embed-wrap .title { font-size: 1.05rem; }
 .embed-wrap .desc { font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
