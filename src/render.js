@@ -74,9 +74,8 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', t
     h(edit?.emblem ? 'button' : 'div', { class: 'emblem', 'aria-hidden': edit?.emblem ? undefined : 'true', ...edit?.emblem },
       h('div', { class: 'hex' },
         h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
-    h('div', { class: 'text' },
-      h('div', { class: 'head' }, edit?.title ?? h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
-      edit?.desc ?? (badge.d && h('p', { class: 'desc' }, badge.d))),
+    h('div', { class: 'head' }, edit?.title ?? h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
+    edit?.desc ?? (badge.d && h('p', { class: 'desc' }, badge.d)),
     // who gave it and when run along the bottom like a signature
     edit?.foot ?? footer(badge),
     // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
