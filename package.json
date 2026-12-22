@@ -4,6 +4,9 @@
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "scripts": {
-    "test": "node --test tests/codec.test.js tests/i18n.test.js && node tests/browser.test.js"
+    "test": "node --test --test-timeout=60000 --test-force-exit tests/codec.test.js tests/i18n.test.js tests/hosting.test.js && node tests/browser.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
   }
 }

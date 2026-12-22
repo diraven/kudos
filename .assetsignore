@@ -1,0 +1,6 @@
+# Nothing in the repo is served unless it's let in here.
+/*
+!/index.html
+!/assets/
+!/emoji/
+!/src/
