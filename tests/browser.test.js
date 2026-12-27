@@ -33,7 +33,12 @@ try {
   await b.fill('.badge input.to', 'DiRaven');
   // an icon longer than one emoji or two letters is wrong, even while the title is empty
   await b.fill('.badge textarea.title', '');
+  // the emoji may still be loading, which takes nothing away from someone typing
+  await b.route('**/en.js', async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.continue(); });
   await b.click('.badge .emblem');
+  await b.focus('.own-icon input');
+  await b.waitForSelector('.emoji-grid button');
+  assert.equal(await b.evaluate(() => document.activeElement.name), 'i');
   await b.fill('.own-icon input', 'abc');
   await red('.badge .emblem');
   await red('.badge textarea.title');

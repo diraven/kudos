@@ -11,6 +11,7 @@
 </script>
 
 <script>
+  import { untrack } from 'svelte';
   import { getLang, t } from '../i18n.js';
 
   let { onpick, onclose, open = false, inline = false, children } = $props();
@@ -36,7 +37,7 @@
   }
   $effect(() => {
     if (!open && !inline) return;
-    fill();
+    untrack(fill); // or the focus would jump back once the data is here
     // on its own page, a phone would pop its keyboard over the grid
     if (open || matchMedia('(pointer: fine)').matches) search.focus();
   });
