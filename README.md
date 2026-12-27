@@ -63,11 +63,14 @@ If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/do
 
 ## Development
 
-No build step: serve the folder and open `index.html`. `npm test` runs the format tests and the browser checks (needs Playwright). Sync needs its server: `npx wrangler d1 migrations apply DB --local` once, then `npx wrangler dev`.
+`npm install`, then `npm run dev` serves the pages as you edit them. Sync needs its server too: `npx wrangler d1 migrations apply DB --local` once, then `npx wrangler dev`, which builds the site and runs all of it. `npm test` builds it and runs every check (needs Playwright).
 
-`src/app.js` picks the page for the address; `list.js`, `editor.js` and `viewer.js` draw one each, from the shared parts in `ui.js` and `render.js`. `collection.js` keeps the kudos and knows nothing about pages. `devices.js` is what a visitor sees of sync, `sync.js` merges and uploads, and `secret.js` makes the keys and encrypts.
+- **`src/app/`** is the site's pages and dialogs, in [Svelte](https://svelte.dev). `App.svelte` picks the page for the address, `ui.svelte.js` holds what they share, and `syncing.svelte.js` decides when a sync runs.
+- **`src/`** is everything that isn't a page, in plain JavaScript. `render.js` and `style.css` draw a card, here and in other sites through the SDK. `collection.js` keeps the kudos, `sync.js` merges and uploads them, and `secret.js` makes the keys and encrypts.
+- **`worker/`** answers `/api/*`.
+- **`public/`** is served as it is.
 
-The site is served by a Cloudflare Worker (`wrangler.jsonc`), deployed from `main`; Only what `.assetsignore` lets in is served, so a new top-level folder of the site needs a line there. `worker/index.js` answers `/api/*`.
+A Cloudflare Worker (`wrangler.jsonc`) serves `dist/`, which `npm run build` makes: the pages, `public/`, and the SDK's files unchanged under `/src/` (listed in `vite.config.js`). Cloudflare builds and deploys every push to `main`, and a preview of every branch.
 
 ### Sync
 

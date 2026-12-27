@@ -9,8 +9,9 @@ globalThis.localStorage = {
   getItem: (key) => kept.get(key) ?? null,
   setItem: (key, value) => { if (full) throw new Error('full'); kept.set(key, value); },
 };
-const { add, amend, backup, byLink, giveTag, load, make, remove, replaceTag, restore } = await import('../src/collection.js');
+const { add, amend, backup, entryFor, giveTag, hashOf, load, make, remove, replaceTag, restore } = await import('../src/collection.js');
 
+const byLink = async (link) => entryFor(load().items, link, await hashOf(link));
 beforeEach(() => { kept.clear(); full = false; });
 const keep = async (fields, tags = ['mine']) => {
   const { link, read } = await make({ to: 'Me', ...fields });

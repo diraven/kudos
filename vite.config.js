@@ -1,0 +1,32 @@
+import { cpSync, mkdirSync } from 'node:fs';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { defineConfig } from 'vite';
+
+// The SDK (src/sdk.js) and every file it reaches, which other sites load as they are.
+const SDK = ['codec.js', 'config.js', 'i18n.js', 'logo.js', 'render.js', 'sdk.js', 'style.css'];
+const sdk = {
+  name: 'sdk',
+  closeBundle() {
+    mkdirSync('dist/src', { recursive: true });
+    for (const file of SDK) cpSync(`src/${file}`, `dist/src/${file}`);
+  },
+};
+
+export default defineConfig({
+  // the site works in any folder
+  base: './',
+  plugins: [svelte({
+    // "#" is the site's home here, a wrong icon does make its button invalid, and what a page or dialog is given
+    // never changes: it is made anew instead
+    onwarn: (warning, warn) => { if (!['a11y_invalid_attribute', 'a11y_role_supports_aria_props_implicit', 'state_referenced_locally'].includes(warning.code)) warn(warning); },
+  }), sdk],
+  build: {
+    assetsDir: 'app',
+    modulePreload: { polyfill: false },
+    rolldownOptions: {
+      input: ['index.html', 'emoji/index.html'],
+      // parts loaded later keep their names, so a page opened before an update still finds them
+      output: { chunkFileNames: 'app/[name].js' },
+    },
+  },
+});

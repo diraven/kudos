@@ -1,0 +1,3 @@
+# Never uploaded, even when built from a working copy: private keys and dotfiles.
+*.pem
+.*

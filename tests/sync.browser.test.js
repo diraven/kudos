@@ -33,7 +33,7 @@ try {
   await shot(phone, 'sync-off');
   await phone.click('button:text("Turn on sync")');
   await phone.waitForSelector('#sync-line:text("Up to date")');
-  await phone.waitForSelector('svg.qr path');
+  await phone.waitForSelector('dialog svg path');
   await shot(phone, 'sync-on');
   await phone.click('button:text("I’ve saved it")');
   await phone.click('button:text("Show as words")');
@@ -146,14 +146,14 @@ try {
   await make(small, 'Small');
   await openSync(small);
   await small.click('button:text("Turn on sync")');
-  await small.waitForSelector('svg.qr');
+  await small.waitForSelector('dialog svg');
   errors.splice(0); // nothing was there yet: a 404
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
     await small.goto(`${home}?lang=${lang}`);
     await small.waitForSelector('.sync-item[data-mood="ok"]', { state: 'attached' });
     if (shots) await small.screenshot({ path: `${shots}/small-${lang}.png` });
     await openSync(small);
-    await small.waitForSelector('svg.qr');
+    await small.waitForSelector('dialog svg');
     assert.deepEqual(await small.evaluate(() => [document.documentElement, document.querySelector('dialog')].map((node) => node.scrollWidth - node.clientWidth)), [0, 0], lang);
     if (shots) { await small.setViewportSize({ width: 320, height: 1700 }); await small.screenshot({ path: `${shots}/small-sync-${lang}.png` }); await small.setViewportSize({ width: 320, height: 640 }); }
   }
