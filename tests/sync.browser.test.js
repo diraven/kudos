@@ -14,7 +14,7 @@ const make = async (p, title) => {
   await p.fill('.badge input.to', 'Me');
   await p.click('.editor .actions .btn');
   await p.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
-  await p.click('.back');
+  await p.click('nav a.all');
   await p.waitForSelector('.count');
 };
 const total = async (p, n) => {
@@ -23,8 +23,8 @@ const total = async (p, n) => {
   await p.evaluate(() => { location.hash = 'all'; });
   await p.waitForSelector(`.count span:text("of ${n}")`);
 };
-const mood = (p, label) => p.waitForSelector(`.devices small:text-is("${label}")`, { state: 'attached' });
-const openSync = async (p) => { await p.click('.menu-button'); await p.click('.devices'); };
+const mood = (p, label) => p.waitForSelector(`.devices[title="${label}"]`, { state: 'attached' });
+const openSync = async (p) => { await p.click('.devices'); };
 const syncNow = async (p) => { await openSync(p); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); };
 const secretOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kudos-sync')).secret);
 
@@ -78,7 +78,7 @@ try {
   // offline, changes wait
   await phone.context().setOffline(true);
   await phone.click('.cards .badge:has-text("Later")');
-  await phone.click('.menu-button');
+  await phone.click('.more > button');
   await phone.click('button:text("Remove from collection")');
   await mood(phone, 'Offline');
   errors.splice(0); // the browser logs the failed request
@@ -114,7 +114,7 @@ try {
   await laptop.click('button:text("Sync now")');
   await laptop.waitForSelector('.toast:text("This device was unpaired")');
   await mood(laptop, 'Unpaired');
-  assert.equal(await laptop.getAttribute('.menu-button', 'data-warns'), 'true');
+  assert.equal(await laptop.getAttribute('.devices', 'data-mood'), 'warn');
   await openSync(laptop);
   await laptop.waitForSelector('.notice:text("Another device unpaired all the others")');
   await shot(laptop, 'unpaired');

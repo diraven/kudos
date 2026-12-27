@@ -10,7 +10,7 @@
 <script>
   import { untrack } from 'svelte';
   import { byId } from '../collection.js';
-  import Area, { SECTIONS } from './Area.svelte';
+  import Area, { PAGES } from './Area.svelte';
   import Editor from './Editor.svelte';
   import EmojiPage from './EmojiPage.svelte';
   import { forgetFilters } from './List.svelte';
@@ -30,7 +30,7 @@
     const empty = !ui.collection.items.length;
     // nothing to show in these two yet
     if (empty && name === 'all') name = '';
-    if (Object.hasOwn(SECTIONS, name) && !(empty && !name)) return { page: Area, props: { section: name } };
+    if (Object.hasOwn(PAGES, name) && !(empty && !name)) return { page: Area, props: { section: name } };
     if (name === 'new' || name === 'copy') return { page: Editor, props: { draft: name } };
     if (name.startsWith('edit-')) {
       const entry = byId(name.slice(5));

@@ -4,22 +4,11 @@
   "id": "preview-1",
   "owner": "The Owner",
   "url": "https://example.com",
-  "publicKey": "jUlpNTLCaipjYxqsf_fD0rVAGuIXBhS-h_RsfoUO4Z0"
+  "publicKey": "DyY9T1fmwmkkNayTSz5GxdTIqUKut2J9ayk_WG0h-tQ"
  },
  "names": [
   "Robin",
   "Rob"
- ],
- "tags": [
-  "health",
-  "work",
-  "home",
-  "friends",
-  "favourites",
-  "a tag of twenty-four cha",
-  "code",
-  "outdoors",
-  "learning"
  ],
  "items": [
   {
@@ -29,9 +18,6 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "c8511283292918e4"
-   ],
    "added": 1797724800000
   },
   {
@@ -41,9 +27,6 @@
     "work"
    ],
    "origin": "mine",
-   "hashes": [
-    "79112f780af690c0"
-   ],
    "added": 1797721200000
   },
   {
@@ -54,9 +37,6 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "eb4d63f1ca4f5193"
-   ],
    "added": 1797717600000
   },
   {
@@ -66,9 +46,6 @@
     "work"
    ],
    "origin": "mine",
-   "hashes": [
-    "ca40ed7ad74daabe"
-   ],
    "added": 1797714000000
   },
   {
@@ -79,21 +56,15 @@
     "friends"
    ],
    "origin": "received",
-   "hashes": [
-    "5b8c7a4bc8b32d0c"
-   ],
    "added": 1797710400000
   },
   {
    "t": "One of a Kind",
-   "link": "1.JcyxDcIwEEDRVU6_viCSgsIrUCAhFkjIoVggGxyHECFWoGABVmQEQKn_17uTcWyCSTxILWsfWpQWx66zZOJ7sVu9z6dJ4jzlznpTqUMrPv_7FIfUL1A8js_79URJOIbgL4Oh5IhjGxsfUJpptmUzBksoMeColtWqKMuiqlCOP-ec7OptLEoeXw.M9DtityFop377gH7OsoWoBUCROxj8qePc6GNbrhFep70zQKiVnD411gGedELgHN35pcffDtmScSPinDT-VC0Dw",
+   "link": "1.JcyxDcIwEEDRVU6_viCSgsIrUCAhFkjIoVggGxyHECFWoGABVmQEQKn_17uTcWyCSTxILWsfWpQWx66zZOJ7sVu9z6dJ4jzlznpTqUMrPv_7FIfUL1A8js_79URJOIbgL4Oh5IhjGxsfUJpptmUzBksoMeColtWqKMuiqlCOP-ec7OptLEoeXw.KXX2ppR3n0KFioh0wcC8LdF-NnwZjWh6IDaG-qYqIL8oi3pEerbAfU0B1AK5oIQgkCpzU4U2ym_2p434M9D1Dg",
    "tags": [
     "favourites"
    ],
    "origin": "received",
-   "hashes": [
-    "c31cff49b8b32029"
-   ],
    "added": 1797706800000
   },
   {
@@ -103,9 +74,6 @@
     "friends"
    ],
    "origin": "received",
-   "hashes": [
-    "60e36ae5b9fcf272"
-   ],
    "added": 1797703200000
   },
   {
@@ -115,9 +83,6 @@
     "home"
    ],
    "origin": "received",
-   "hashes": [
-    "44100c01a7695a29"
-   ],
    "added": 1797699600000
   },
   {
@@ -127,9 +92,6 @@
     "friends"
    ],
    "origin": "mine",
-   "hashes": [
-    "ba3f8e9b28dc83b4"
-   ],
    "added": 1797696000000
   },
   {
@@ -139,9 +101,6 @@
     "a tag of twenty-four cha"
    ],
    "origin": "mine",
-   "hashes": [
-    "b8df573646cf63aa"
-   ],
    "added": 1797692400000
   },
   {
@@ -149,9 +108,6 @@
    "link": "1.q1YqUbJS8s9W0lHKBDG8lXSU8vOUrJSMDIzMdA0sdQ2NlGoB",
    "tags": [],
    "origin": "mine",
-   "hashes": [
-    "55a6fc5527414e00"
-   ],
    "added": 1797688800000
   },
   {
@@ -162,9 +118,6 @@
     "code"
    ],
    "origin": "received",
-   "hashes": [
-    "26f0205eb6868049"
-   ],
    "added": 1797685200000
   },
   {
@@ -174,9 +127,6 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "ce18eb8c013f4741"
-   ],
    "added": 1797681600000
   },
   {
@@ -187,9 +137,6 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "009c0076e4edf4fd"
-   ],
    "added": 1797678000000
   },
   {
@@ -199,9 +146,6 @@
     "friends"
    ],
    "origin": "mine",
-   "hashes": [
-    "2c4555d243192811"
-   ],
    "added": 1797674400000
   },
   {
@@ -211,22 +155,16 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "e2489b49ee81b457"
-   ],
    "added": 1797670800000
   },
   {
    "t": "Founder’s Seal",
-   "link": "1.DczBCcIwFIDhVcJ_fpW2iIcM4FWwLtCSRw2GRNLaUkRwB0-C4G5O4Aj6DfBdGbFs0yU6zZ_7czCNtgHBYWl8H9WJGbQN6kwbnXEa_KRZ3QrBY_m-Hy-EjCVor9G1eUEYE5Z96nxE6BYsh6Oa3Rw1I6SIpS7rTVGui7JCOP2rc9bJ61xU3H4.ptRw0Ub-LTBeHyS8S8WSiE2KzHvwBA4s-3GxbH971ZkQxQLG3tkDAdXoxzzon05HCmEcmSpjsPL-BwVhtNtiAA",
+   "link": "1.DczBCcIwFIDhVcJ_fpW2iIcM4FWwLtCSRw2GRNLaUkRwB0-C4G5O4Aj6DfBdGbFs0yU6zZ_7czCNtgHBYWl8H9WJGbQN6kwbnXEa_KRZ3QrBY_m-Hy-EjCVor9G1eUEYE5Z96nxE6BYsh6Oa3Rw1I6SIpS7rTVGui7JCOP2rc9bJ61xU3H4.WoxD1ADXs7uK6jz20OFwHeoISmEQH_Mhakey2EfXS6zlkPbgkuKv7Um8pwplUk98M0GbmVCXZwfbPS3YGt0pAg",
    "tags": [
     "favourites",
     "work"
    ],
    "origin": "received",
-   "hashes": [
-    "0b0f8fa898331ae1"
-   ],
    "added": 1797667200000
   },
   {
@@ -236,9 +174,6 @@
     "home"
    ],
    "origin": "mine",
-   "hashes": [
-    "1f33ca225d6871e4"
-   ],
    "added": 1797663600000
   },
   {
@@ -248,9 +183,6 @@
     "learning"
    ],
    "origin": "received",
-   "hashes": [
-    "c89a51eb7a37eace"
-   ],
    "added": 1797660000000
   },
   {
@@ -260,9 +192,6 @@
     "learning"
    ],
    "origin": "mine",
-   "hashes": [
-    "387454a20e9ceba6"
-   ],
    "added": 1797656400000
   },
   {
@@ -273,9 +202,6 @@
     "home"
    ],
    "origin": "mine",
-   "hashes": [
-    "0502bc4ea0f3d645"
-   ],
    "added": 1797652800000
   },
   {
@@ -285,9 +211,6 @@
     "code"
    ],
    "origin": "received",
-   "hashes": [
-    "1be334b06587edf6"
-   ],
    "added": 1797649200000
   },
   {
@@ -298,9 +221,6 @@
     "health"
    ],
    "origin": "mine",
-   "hashes": [
-    "39394c7028acd92a"
-   ],
    "added": 1797645600000
   },
   {
@@ -308,9 +228,6 @@
    "link": "1.BcGxCYBADAXQVcKvT5EDm1vAwtIJDi9omggxKCLOYmnlbo7geyccCb1oocEt68SGgIKELm9MRYxHl0XXQFkL-cwH7WxMJtPsNQIECd_9vAhYFAmxiW3VRFw_",
    "tags": [],
    "origin": "mine",
-   "hashes": [
-    "73bacaae9389b67e"
-   ],
    "added": 1797642000000
   },
   {
@@ -320,9 +237,6 @@
     "friends"
    ],
    "origin": "mine",
-   "hashes": [
-    "3fe67e749b15e242"
-   ],
    "added": 1797638400000
   },
   {
@@ -330,9 +244,6 @@
    "link": "1.HcrBCcJAEEDRVoZ_XkRCTlOA14BWEJkRF8luyI4nsYhUkEMatAQh18f7ECiXvLSQW_jcSBjKMHtxk3i6tBwuYzGZRvNDHkd_va22E4mM8tvWnURUlGu950KiFpTu3PV8_w",
    "tags": [],
    "origin": "mine",
-   "hashes": [
-    "40432b20e5f5ae1a"
-   ],
    "added": 1797634800000
   }
  ]

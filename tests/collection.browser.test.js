@@ -18,7 +18,7 @@ try {
     await c.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
   };
   const shown = (text) => c.waitForSelector(`.count span:text("${text}")`);
-  const pick = async (label) => { await c.click('.menu-button'); await c.click(`.menu-list button:text-is("${label}")`); };
+  const pick = async (label) => { await c.click('.more > button'); await c.click(`.more-list button:text-is("${label}")`); };
   await c.click('.label.new');
   await c.fill('#new-tag', 'work');
   // a tag still being typed is not lost on save
@@ -49,7 +49,7 @@ try {
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
 
   // the list has it now; a link from someone is added to it, once
-  await c.click('.back');
+  await c.click('nav a.all');
   await shown('Showing 1 of 1');
   const sent = await encode({ t: 'Plant Parent', r: 'epic', to: 'Me', by: 'Lena', on: '2025-03-04' });
   await c.goto(`${home}#${sent}`);
@@ -61,12 +61,15 @@ try {
   assert.equal(await c.locator('.confetti').count(), 0);
   await c.reload();
   await c.waitForSelector('.actions .btn:text("Copy link")');
-  await c.click('.back');
+  await c.click('nav a.all');
   await shown('Showing 2 of 2');
 
   // the filters narrow it, and clear again
   const option = (name) => c.click(`.filters label:has(span:text-is("${name}"))`);
   await c.click('.toggle');
+  // all but the first group start folded
+  assert.equal(await c.locator('.filters details[open]').count(), 1);
+  for (const group of ['Year', 'Tags']) await c.click(`.filters summary:text-is("${group}")`);
   await option('2025');
   await shown('Showing 1 of 2');
   assert.equal(await c.textContent('.cards .title'), 'Plant Parent');
@@ -75,7 +78,7 @@ try {
   await c.click('.count .label:text("work")');
   // and stay while a card is looked at
   await c.click('.cards .badge');
-  await c.click('.back');
+  await c.click('nav a.all');
   await shown('Showing 1 of 2');
   await c.click('button:text("Clear filters")');
   await shown('Showing 2 of 2');
@@ -119,12 +122,12 @@ try {
   // removing asks nothing, and can be undone
   await c.click('.cards .badge:has-text("Plant Parent")');
   await c.waitForSelector('.viewer');
-  await c.click('.menu-button');
+  await c.click('.more > button');
   if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/menu.png` }); }
   await c.keyboard.press('Escape');
-  await c.click('.menu-button');
+  await c.click('.more > button');
   await c.mouse.click(20, 400);
-  assert.ok(await c.isHidden('.menu-list'));
+  assert.ok(await c.isHidden('.more-list'));
   await pick('Remove from collection');
   await shown('Showing 1 of 1');
   await c.click('.toast button:text("Undo")');
@@ -135,21 +138,20 @@ try {
   await c.waitForSelector('.badge.editing');
   assert.equal(await c.inputValue('.badge textarea.title'), 'Plant Parent');
   if (shots) await c.screenshot({ path: `${shots}/copy.png`, fullPage: true });
-  await c.click('.back');
+  await c.click('nav a.all');
 
   // a backup file goes out and comes back in another browser
   await c.goto(`${home}#devices`);
   if (shots) await c.screenshot({ path: `${shots}/backup.png` });
   const [file] = await Promise.all([c.waitForEvent('download'), c.click('button:text("Save a backup")')]);
   const other = await page(home);
-  await other.click('.menu-button');
-  await other.click('.menu-list a:text("Devices")');
+  await other.click('nav a:text-is("Devices")');
   await other.setInputFiles('input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
   await other.waitForSelector('.count span:text("Showing 2 of 2")');
 
   // a page of the list holds twelve
   await c.goto(`${home}#all`);
-  for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`); await c.click('.back'); }
+  for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`); await c.click('nav a.all'); }
   await shown('Showing 13 of 13');
   assert.equal(await c.locator('.cards .badge').count(), 12);
   await c.click('.pager button:text("Next")');
@@ -161,8 +163,7 @@ try {
   await e.waitForSelector('.editor');
   const n = await page(`${home}#new`, { viewport: { width: 390, height: 844 } });
   const name = async (names) => {
-    await n.click('.menu-button');
-    await n.click('.menu-list a:text("Profile")');
+    await n.click('nav a:text-is("Profile")');
     await n.fill('#names', names);
     await n.keyboard.press('Enter');
     await n.waitForSelector('.toast:text("Saved")');
@@ -212,21 +213,19 @@ try {
   await s.waitForSelector('.hall .badge.signed');
 
   // a giver taken off while editing stays off
-  await n.click('.menu-button');
-  await n.click('.menu-list button:text-is("Edit")');
+  await n.click('.more > button');
+  await n.click('.more-list button:text-is("Edit")');
   await n.fill('.badge input.by', '');
   await n.reload();
   assert.equal(await n.inputValue('.badge input.by'), '');
 
-  // another tab's change shows up by itself, under an open menu too
-  await c.click('.menu-button');
+  // another tab's change shows up by itself
   const tab = await c.context().newPage();
   await tab.goto(`${home}#all`);
   await tab.click('.cards .badge:has-text("Number 11")');
-  await tab.click('.menu-button');
+  await tab.click('.more > button');
   await tab.click('button:text("Remove from collection")');
   await shown('Showing 12 of 12');
-  assert.ok(await c.isVisible('.menu-list'));
 
   // no page is wider than a small phone, in any language
   await c.setViewportSize({ width: 320, height: 640 });
@@ -235,11 +234,11 @@ try {
       await c.goto(`${home}?lang=${lang}${at}`);
       await c.waitForSelector('footer');
       assert.equal(await c.evaluate(() => document.documentElement.scrollWidth), 320, `${lang} ${at || 'home'}`);
-      await c.click('.menu-button');
-      assert.equal(await c.evaluate(() => { const { left, right } = document.querySelector('.menu-list').getBoundingClientRect(); return left >= 0 && right <= 320 && document.documentElement.scrollWidth === 320; }), true, `${lang} menu`);
-      if (shots && at === '#new') await c.screenshot({ path: `${shots}/small-menu-${lang}.png` });
-      await c.keyboard.press('Escape');
       if (shots && at === '') await c.screenshot({ path: `${shots}/small-${lang}.png` });
+      if (at !== `#${sent}`) continue;
+      await c.click('.more > button');
+      assert.equal(await c.evaluate(() => { const { left, right } = document.querySelector('.more-list').getBoundingClientRect(); return left >= 0 && right <= 320 && document.documentElement.scrollWidth === 320; }), true, `${lang} menu`);
+      if (shots) await c.screenshot({ path: `${shots}/small-menu-${lang}.png` });
     }
   }
 
@@ -272,12 +271,13 @@ try {
   await v.goto(`${preview}#all`);
   await v.waitForSelector('.count span:text("Showing 26 of 26")');
   assert.ok(await v.isVisible('.filters'));
+  await v.click('.filters summary:text-is("Rarity")');
   await v.click('.filters label:has(span:text-is("Unique kudos"))');
   await v.click('.cards .badge.signed');
   await v.waitForSelector('.viewer .badge.signed');
   if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/signed.png` }); }
-  await v.click('.menu-button');
-  await v.click('.menu-list button:text("Remove from collection")');
+  await v.click('.more > button');
+  await v.click('.more-list button:text("Remove from collection")');
   await v.reload();
   await v.waitForSelector('.count span:text("of 25")');
 

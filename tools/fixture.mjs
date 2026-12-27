@@ -8,7 +8,6 @@
 
 import { writeFile } from 'node:fs/promises';
 import { encode, sign, toB64url } from '../src/codec.js';
-import { hashOf } from '../src/collection.js';
 
 const ME = 'Robin', ALIAS = 'Rob';
 const KEY = 'preview-1';
@@ -47,8 +46,7 @@ const items = await Promise.all(KUDOS.map(async ([t, d, i, r, to, by, on, tags, 
   const signed = by === 'The Owner';
   const plain = await encode({ t, ...(d && { d }), i, r, ...(to && { to }), ...(by && { by }), on, ...(signed && { k: KEY }) });
   const link = signed ? await sign(plain, privateKey) : plain;
-  return { t, link, tags, origin, hashes: [await hashOf(link)], added: Date.UTC(2026, 11, 20) - at * 3600_000 };
+  return { t, link, tags, origin, added: Date.UTC(2026, 11, 20) - at * 3600_000 };
 }));
 const key = { id: KEY, owner: 'The Owner', url: 'https://example.com', publicKey: toB64url(new Uint8Array(await crypto.subtle.exportKey('raw', publicKey))) };
-const tags = [...new Set(items.flatMap((item) => item.tags))];
-await writeFile(new URL('../tests/fixture.json', import.meta.url), `${JSON.stringify({ kudos: 1, key, names: [ME, ALIAS], tags, items }, null, 1)}\n`);
+await writeFile(new URL('../tests/fixture.json', import.meta.url), `${JSON.stringify({ kudos: 1, key, names: [ME, ALIAS], items }, null, 1)}\n`);

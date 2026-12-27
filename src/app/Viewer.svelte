@@ -19,7 +19,7 @@
   <Kudos {link} {sent} {hash} />
 {:catch error}
     <section class="viewer">
-      <Header back={any && { href: '#all', label: t('myKudos') }} />
+      <Header />
       <div class="viewer-inner">
         <div class="error">
           <h1>{t('cantOpen')}</h1>

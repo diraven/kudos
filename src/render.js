@@ -109,14 +109,11 @@ const SHARE_CSS = `
 const STYLE_URL = new URL('./style.css', import.meta.url).href;
 
 // The site's stylesheet as the image needs it: the dark-mode rules applied, other media queries (screen size, motion) left out.
-// It comes from the page's own copy, already loaded; a page without one fetches it.
 async function shareStyles() {
-  let list = [...document.styleSheets].find((sheet) => sheet.href === STYLE_URL)?.cssRules;
-  if (!list) {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(await fetch(STYLE_URL).then((response) => { if (!response.ok) throw new Error('No styles'); return response.text(); }));
-    list = sheet.cssRules;
-  }
+  const response = await fetch(STYLE_URL);
+  if (!response.ok) throw new Error('No styles');
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(await response.text());
   const rules = [];
   const keep = (from) => {
     for (const rule of from) {
@@ -124,7 +121,7 @@ async function shareStyles() {
       else if (rule.conditionText.includes('prefers-color-scheme: dark')) keep(rule.cssRules);
     }
   };
-  keep(list);
+  keep(sheet.cssRules);
   return rules.join('\n') + SHARE_CSS;
 }
 

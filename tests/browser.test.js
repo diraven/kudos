@@ -60,8 +60,7 @@ try {
   // unique badges only come signed, so the menu doesn't offer them
   assert.equal(await b.locator('option[value="unique"]').count(), 0);
   // a link can be copied without keeping the kudos
-  await b.click('.menu-button');
-  await b.click('.menu-list button:text("Copy link")');
+  await b.click('.actions button:text("Copy link")');
   await b.waitForSelector('.toast');
   const link = await pasted(b);
   assert.equal(await b.evaluate(() => localStorage.getItem('kudos-collection')), null);
@@ -77,7 +76,7 @@ try {
   if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/viewer.png` }); }
 
   // the share image is the same card drawn into a 1200×630 PNG
-  const [download] = await Promise.all([v.waitForEvent('download'), v.click('.menu-button').then(() => v.click('button:text("Download image")'))]);
+  const [download] = await Promise.all([v.waitForEvent('download'), v.click('.more > button').then(() => v.click('button:text("Download image")'))]);
   const png = await readFile(await download.path());
   assert.equal(png.subarray(1, 4).toString(), 'PNG');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
@@ -174,7 +173,6 @@ try {
     assert.equal(await p.locator('header .logo').textContent(), 'Kudos!');
     assert.equal(await p.locator('footer').count(), 1);
     assert.equal(await p.locator('footer button').count(), 1);
-    assert.equal(await p.locator('.menu-list a[href$="#profile"]').count(), 1);
   }
   if (shots) await em.screenshot({ path: `${shots}/emoji.png` });
   // a one-letter search matches thousands: the grid draws a page and adds more as it scrolls

@@ -1,16 +1,21 @@
 <!-- A whole page, under a night sky or not. -->
-<script>
+<script module>
   import { starSky } from '../render.js';
 
-  let { on, children } = $props();
-  const stars = (node) => {
-    const all = starSky();
+  // {@attach}ed to what gets the stars. options: as for starSky()
+  export const stars = (options) => (node) => {
+    const all = starSky(options);
     node.prepend(all);
     return () => all.remove();
   };
 </script>
 
-<div class={on ? 'page viewer sky' : 'page'} {@attach on && stars}>{@render children()}</div>
+<script>
+  let { on, children } = $props();
+  const sky = stars();
+</script>
+
+<div class={on ? 'page viewer sky' : 'page'} {@attach on && sky}>{@render children()}</div>
 
 <style>
   .viewer { max-width: none; align-items: stretch; }

@@ -17,7 +17,7 @@
   const line = $derived.by(() => {
     if (!sync.isFine) return problem(sync.status);
     if (sync.label === 'pending') return problem('pending');
-    if (sync.status !== 'idle') return problem('syncing');
+    if (sync.status !== 'idle') return t('sync.syncing');
     return t('sync.line.ok', { time: new Date(sync.here.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) });
   });
 

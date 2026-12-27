@@ -1,14 +1,15 @@
 <script>
-  import { change, NAME_LENGTH } from '../collection.js';
-  import { getLang, LANGS, t } from '../i18n.js';
-  import { speak, toast, ui } from './ui.svelte.js';
+  import { change, NAME_LENGTH, unique } from '../collection.js';
+  import { t } from '../i18n.js';
+  import Language from './Language.svelte';
+  import { toast, ui } from './ui.svelte.js';
 
   // until something is typed, what is stored, which a sync may still change
   let typed = $state(null);
   const text = $derived(typed ?? ui.collection.names.join(', '));
   const save = (e) => {
     e.preventDefault();
-    const names = [...new Set(text.split(',').map((name) => name.trim().slice(0, NAME_LENGTH)).filter(Boolean))];
+    const names = unique(text.split(',').map((name) => name.trim().slice(0, NAME_LENGTH)).filter(Boolean));
     const stored = change((data) => { data.names = names; });
     if (stored) typed = null;
     toast(t(stored ? 'saved' : 'saveFailed'));
@@ -23,9 +24,7 @@
 </form>
 
 <h2>{t('language')}</h2>
-<select class="field lang" aria-label={t('language')} value={getLang()} onchange={(e) => speak(e.currentTarget.value)}>
-  {#each Object.entries(LANGS) as [code, name]}<option value={code}>{name}</option>{/each}
-</select>
+<Language />
 
 <style>
   form { display: flex; gap: 0.5rem; }

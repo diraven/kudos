@@ -3,7 +3,7 @@
 // The server holds one encrypted copy with a version number. A device downloads it, merges it with its own, and
 // uploads the result, which the server refuses if another device got there first.
 
-import { change, KINDS, load, payloadOf, readData, upToDate } from './collection.js';
+import { change, KINDS, load, payloadOf, readData, unique, upToDate } from './collection.js';
 import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 
 // ---------- what this device knows ----------
@@ -33,12 +33,12 @@ export const pending = (data = load(), { base } = state()) => !base || fingerpri
 function mergeNames(base, mine = [], theirs = mine) {
   const same = (names) => names.join() === base?.join();
   if (same(mine)) return theirs;
-  return same(theirs) ? mine : [...new Set([...mine, ...theirs])];
+  return same(theirs) ? mine : unique([...mine, ...theirs]);
 }
 
 // Tags from both sides count, except one that either side has taken off since they last agreed.
 function mergeTags(base, mine, theirs) {
-  return [...new Set([...theirs, ...mine])].filter((tag) => !base?.includes(tag) || (mine.includes(tag) && theirs.includes(tag)));
+  return unique([...theirs, ...mine]).filter((tag) => !base?.includes(tag) || (mine.includes(tag) && theirs.includes(tag)));
 }
 
 // Changed on one side only: that side counts. On both: the newer edit.
@@ -50,7 +50,7 @@ const newer = (a, b) => (a.edited !== b.edited ? a.edited > b.edited : a.link >=
 const older = (a, b) => (a.added !== b.added ? a.added < b.added : a.id < b.id);
 
 function mergeItem(base, a, b) {
-  const hashes = [...new Set([...a.hashes, ...b.hashes])];
+  const hashes = unique([...a.hashes, ...b.hashes]);
   // nobody takes a kind off, so one that is missing is only unknown to that device
   const kind = later(base, a, b, 'kind').kind ?? a.kind ?? b.kind;
   // when it was made on one device and its link opened on another, it is the visitor's own

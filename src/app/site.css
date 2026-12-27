@@ -14,8 +14,8 @@
 :is(.page, .viewer) > :nth-last-child(2) { margin-bottom: 3rem; }
 .page-title { margin: 0; text-align: center; font-size: 1.15rem; }
 .hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
-.problem { margin: 0; color: #d6283b; font-size: 0.9rem; }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+.problem { margin: 0; color: var(--danger); font-size: 0.9rem; }
+.actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
 
 /* ---------- buttons and fields ---------- */
 
@@ -51,7 +51,6 @@
 
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.9rem; }
 .row .btn { flex: 1 1 auto; }
-.row input[type="text"] { flex: 1 1 100%; }
 .notice { padding: 0.8rem 1rem; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, var(--surface)); }
 div.notice { margin-bottom: 0.9rem; }
 

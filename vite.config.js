@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
@@ -6,9 +6,8 @@ import { defineConfig } from 'vite';
 const SDK = ['codec.js', 'config.js', 'i18n.js', 'logo.js', 'render.js', 'sdk.js', 'style.css'];
 const sdk = {
   name: 'sdk',
-  closeBundle() {
-    mkdirSync('dist/src', { recursive: true });
-    for (const file of SDK) cpSync(`src/${file}`, `dist/src/${file}`);
+  generateBundle() {
+    for (const file of SDK) this.emitFile({ type: 'asset', fileName: `src/${file}`, source: readFileSync(`src/${file}`) });
   },
 };
 

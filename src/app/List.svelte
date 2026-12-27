@@ -8,7 +8,7 @@
   // Kept while the site is open, so coming back from a card finds the list as it was.
   let wanted = $state.raw(NONE);
   let page = $state(0);
-  const folded = $state({ by: true, to: true });
+  const folded = $state({ year: true, tier: true, tag: true, by: true, to: true });
 
   export const forgetFilters = () => { wanted = NONE; page = 0; };
 </script>
@@ -20,7 +20,10 @@
   import { ui } from './ui.svelte.js';
 
   const TITLES = { kind: t('kind'), year: t('year'), tier: t('field.r'), tag: t('tags'), by: t('field.by'), to: t('field.to') };
-  const nameOf = (key, value) => ({ kind: () => t(`tag.${value}`), tier: () => t(`label.${value}`) }[key]?.() ?? value);
+  const nameOf = (key, value) => {
+    if (key === 'kind') return t(`tag.${value}`);
+    return key === 'tier' ? t(`label.${value}`) : value;
+  };
 
   const items = $derived(ui.collection.items);
   const found = $derived(filter(items, ui.collection.names, wanted));
@@ -119,7 +122,6 @@
   .count span { margin-right: 0.4rem; }
   i { color: var(--muted); font-style: normal; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 0.8rem; }
-  .cards :global(.desc) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .new-card { display: grid; place-items: center; min-height: 6rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); text-decoration: none; }
   .new-card:hover { border-color: var(--accent); color: var(--accent); }
   .empty { margin: 0; padding: 2.5rem 1rem; text-align: center; color: var(--muted); }

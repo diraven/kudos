@@ -46,7 +46,7 @@ export const onChange = (run) => listeners.push(run);
 
 export const onOtherTab = (run) => addEventListener('storage', (e) => { if (e.key === STORE || e.key === null) run(); });
 
-const unique = (list) => [...new Set(list)];
+export const unique = (list) => [...new Set(list)];
 
 // ---------- entries ----------
 

@@ -19,9 +19,10 @@
     {/each}
   </div>
 {/key}
-{#if choice(ui.collection.items, ui.collection.names).length > hung.length}
-  <div class="actions"><button class="btn quiet" type="button" onclick={others}>{t('hallMore')}</button></div>
-{/if}
+<div class="actions">
+  {#if choice(ui.collection.items, ui.collection.names).length > hung.length}<button class="btn quiet" type="button" onclick={others}>{t('hallMore')}</button>{/if}
+  <a class="link" href="#new">+ {t('newKudos')}</a>
+</div>
 
 <style>
   .hall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 46rem; margin: 0 auto; }
@@ -31,7 +32,6 @@
   .hall > :global(:nth-child(3)) { animation-delay: 0.25s; }
   .hall > :global(:nth-child(4)) { animation-delay: 0.35s; }
   .hall > :global(:nth-child(5)) { animation-delay: 0.45s; }
-  .hall :global(.desc) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
   @media (max-width: 640px) { .hall { grid-template-columns: minmax(0, 1fr); } }
 </style>

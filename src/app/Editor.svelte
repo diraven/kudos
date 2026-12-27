@@ -41,11 +41,12 @@
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
   import { add, amend, fieldsOf, kindOf, make, sameAs } from '../collection.js';
   import { errorText, t } from '../i18n.js';
-  import { DEFAULT_ICON, formatDate, iconClass, SKY_TIERS, starSky } from '../render.js';
+  import { DEFAULT_ICON, formatDate, iconClass, SKY_TIERS } from '../render.js';
   import EmojiPicker from './EmojiPicker.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
   import Labels from './Labels.svelte';
+  import { stars } from './Sky.svelte';
   import { copy, home, toast, ui } from './ui.svelte.js';
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
@@ -126,11 +127,7 @@
   let emblem;
   const icon = $derived(fields.i || DEFAULT_ICON);
   const sky = $derived(SKY_TIERS.includes(fields.r));
-  const stars = (node) => {
-    const all = starSky({ stars: 60, meteors: [[12, 95, 2]] });
-    node.prepend(all);
-    return () => all.remove();
-  };
+  const night = stars({ stars: 60, meteors: [[12, 95, 2]] });
   // A field's own width or height fits what's in it, like the card's text it stands in for.
   const widthOf = (text, placeholder) => Math.max(text.length, placeholder.length) + 1;
   const tall = (text) => (node) => {
@@ -144,13 +141,11 @@
 <svelte:head><title>{entry ? `${t('edit')}: ${entry.t} · Kudos` : t('builderTitle')}</title></svelte:head>
 
 <div class="page">
-  <Header
-    back={ui.collection.items.length > 0 && { href: `#${entry?.link ?? 'all'}`, label: t(entry ? 'cancel' : 'myKudos'), onclick: () => drafts.drop(id) }}
-    actions={entry ? [] : [{ label: t('copyLink'), run: copyLink }]} />
+  <Header here="all" />
   <form class="editor" bind:this={form} onsubmit={(e) => e.preventDefault()} oninput={keepDraft} onchange={keepDraft} onfocusout={(e) => { if (e.target.name) touched[e.target.name] = true; }}>
     <p class="hint">{t('editHint')}</p>
     <div>
-      <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && stars}>
+      <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && night}>
         <p class="tier-label band">
           <!-- the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here -->
           <span class="tier-pick">
@@ -184,7 +179,11 @@
         <input type="text" name="i" maxlength="16" aria-label={t('iconHint')} aria-invalid={isWrong('i')} bind:value={fields.i}>
       </label>
     </EmojiPicker>
-    <div class="actions"><button class="btn quiet" type="button" onclick={save}>{t(entry ? 'save' : 'addToMine')}</button></div>
+    <div class="actions">
+      <button class="btn quiet" type="button" onclick={save}>{t(entry ? 'save' : 'addToMine')}</button>
+      {#if entry}<a class="link" href="#{entry.link}" onclick={() => drafts.drop(id)}>{t('cancel')}</a>
+      {:else}<button class="link" type="button" onclick={copyLink}>{t('copyLink')}</button>{/if}
+    </div>
   </form>
   <Footer />
 </div>
@@ -221,11 +220,8 @@
   /* the band is already coloured, so its tint is stronger to show at all */
   .editing > .band input[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
   .editing textarea { display: block; width: calc(100% + 0.5rem); margin-inline: -0.25rem; resize: none; overflow: hidden; min-height: 0; }
-  .editing textarea.title { font-size: 1.6rem; font-weight: 700; line-height: 1.25; margin-block: 0.1rem 0.15rem; }
-  .editing textarea.desc { margin-top: 0.7rem; font-size: 1.05rem; }
-  .editing > .band .to { margin-left: auto; text-align: right; max-width: 55%; }
-  .editing .foot input { font-style: italic; }
-  .editing .foot .by { color: var(--text); }
+  .editing textarea.title { font-weight: 700; line-height: 1.25; margin-block: 0.1rem 0.15rem; }
+  .editing > .band .to { text-align: right; max-width: 55%; }
 
   .tier-pick select { appearance: none; cursor: pointer; }
   .tier-pick select + span { margin-left: 0.25rem; pointer-events: none; }
