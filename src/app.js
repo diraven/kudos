@@ -2,12 +2,15 @@
 //   /#1.<data>    one kudos (viewer.js); with ?embed, just its card
 //   /#new         the editor (editor.js), /#copy with a copy in it; /#edit-<id> changes one in the collection
 //   /             the collection (list.js), or the editor while there is nothing in it
+//   /#pair.<secret>  starts syncing with another device (devices.js)
 //   /emoji/       every emoji, to copy
 
 import { byId, load, onOtherTab } from './collection.js';
 import { editor } from './editor.js';
+import { siteHeader } from './header.js';
 import { list, forgetFilters } from './list.js';
 import { viewer } from './viewer.js';
+import { pairDialog, startSyncing } from './devices.js';
 import { emojiPicker } from './picker.js';
 import { card } from './sdk.js';
 import { h } from './render.js';
@@ -31,9 +34,9 @@ function emojiPage() {
   const picker = emojiPicker((emoji) => copy(emoji, t('emojiCopied', { emoji })), { inline: true });
   app.replaceChildren(
     h('div', { class: 'builder emoji-page' },
-      h('header', {},
-        h('h1', {}, t('emojiHeading')),
-        h('p', {}, t('emojiIntro'))),
+      siteHeader(),
+      h('h1', { class: 'page-title' }, t('emojiHeading')),
+      h('p', { class: 'edit-hint' }, t('emojiIntro')),
       picker.panel,
       siteFooter()),
   );
@@ -47,6 +50,12 @@ function route({ again = false } = {}) {
   if (onEmojiPage) return emojiPage();
   const name = location.hash.slice(1);
   if (new URLSearchParams(location.search).has('embed') && name) return embed(name);
+  if (name.startsWith('pair.')) {
+    // the secret stays out of the address bar and the history
+    history.replaceState(null, '', location.pathname + location.search);
+    route();
+    return pairDialog(`#${name}`);
+  }
   if (!again) scrollTo(0, 0);
   if (name === 'new' || name === 'copy') return editor({ draft: name });
   if (name.startsWith('edit-')) {
@@ -63,6 +72,13 @@ function route({ again = false } = {}) {
 
 addEventListener('hashchange', () => { document.querySelector('dialog.why')?.close(); route(); });
 addEventListener('languagechange', () => route({ again: true }));
-// Never under someone who is typing or choosing something, or looking at a link as it came.
-onOtherTab(() => { if (!document.querySelector('.editor, .emoji-page, .as-sent, dialog.why, .menu-list:not([hidden])')) route({ again: true }); });
+// Draws what another tab or device changed, but never under someone who is typing or choosing something, or looking
+// at a link as it came. An open dialog or menu is waited for.
+function refresh() {
+  const open = document.querySelector('dialog.why, .menu-list:not([hidden])');
+  if (open) open.addEventListener('close', refresh, { once: true });
+  else if (!document.querySelector('.editor, .emoji-page, .as-sent')) route({ again: true });
+}
+onOtherTab(refresh);
 route();
+if (!onEmojiPage && !document.body.classList.contains('embed')) startSyncing(refresh);

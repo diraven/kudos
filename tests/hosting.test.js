@@ -41,7 +41,7 @@ test('serves nothing else from the folder', async () => {
   }
 });
 
-test('/emoji goes to /emoji/, and /api/ has nothing yet', async () => {
+test('/emoji goes to /emoji/, and /api/ has nothing but sync', async () => {
   const emoji = await get('emoji');
   assert.equal(emoji.status, 307);
   assert.equal(new URL(emoji.headers.get('location'), 'http://localhost').pathname, '/emoji/');

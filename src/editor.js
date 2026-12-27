@@ -1,10 +1,10 @@
 // Makes new kudos, or changes ones in the collection, on the card itself: every part of it is a field, edited where it shows.
 
-import { TIERS, SIGNED_ONLY } from './codec.js';
-import { add, amend, fieldsOf, load, make, sameAs, TAG_LENGTH } from './collection.js';
+import { BadgeError, TIERS, SIGNED_ONLY } from './codec.js';
+import { add, amend, fieldsOf, load, make, sameAs, tagsFor, TAG_LENGTH } from './collection.js';
 import { h, badgeView, starSky, formatDate, SKY_TIERS, DEFAULT_ICON, iconClass } from './render.js';
-import { t } from './i18n.js';
-import { backupDialog } from './list.js';
+import { t, errorText } from './i18n.js';
+import { siteHeader } from './header.js';
 import { emojiPicker } from './picker.js';
 import { app, button, copy, go, home, siteFooter, toast } from './ui.js';
 
@@ -52,23 +52,31 @@ function fit(field) {
 // entry: the one to change, or nothing for new kudos. draft: which draft holds what was typed.
 export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
   const draft = drafts.get(id);
-  const mine = t('tag.mine');
-  const { tags: known, items } = load();
-  let tags = draft?.tags ?? entry?.tags ?? (known.includes(mine) ? [mine] : []);
-  const state = { ...EMPTY, ...(entry && fieldsOf(entry)), ...draft?.fields, on: entry?.on };
-  const keep = () => drafts.set(id, { fields: state, tags });
+  const { names, tags: known, items } = load();
+  const state = { ...EMPTY, ...(entry ? fieldsOf(entry) : { by: names[0] ?? '' }), ...draft?.fields, on: entry?.on };
+  // null until the visitor picks some: until then they follow what the card says
+  let picked = draft?.tags ?? entry?.tags ?? null;
+  const tags = () => picked ?? tagsFor(state, 'mine');
+  // a giver left as it came isn't kept, so it follows the visitor's name when that changes
+  const keep = () => {
+    const { by, ...rest } = state;
+    drafts.set(id, { fields: !entry && by === (names[0] ?? '') ? rest : state, tags: picked });
+  };
 
   document.body.className = '';
   document.title = entry ? `${t('edit')}: ${entry.t} · Kudos` : t('builderTitle');
 
-  // Nothing to read about what's wrong: a wrong field turns red, but only once it has been left, or once a
-  // button has been tried; until then the card stays a calm example. Fixing a field clears its red at once.
+  // A wrong field turns red, but only once it has been left, or once a button has been tried, which also says
+  // in words what's wrong; until then the card stays a calm example. Fixing a field clears its red at once.
   const FIELD_OF = { no_title: 't', bad_icon: 'i' };
-  const ORDER = ['t', 'to', 'i', 'd', 'by'];
+  const ORDER = ['t', 'i', 'd', 'to', 'by'];
   let wrong = new Set();
+  let reason = null;
   const touched = new Set();
   let tried = false;
+  const problem = h('p', { class: 'problem', role: 'alert' });
   const paint = () => {
+    problem.textContent = tried && reason ? errorText(reason) : '';
     for (const [key, nodes] of Object.entries(fields)) {
       nodes.forEach((n) => n.setAttribute('aria-invalid', String(wrong.has(key) && (tried || touched.has(key)))));
     }
@@ -80,18 +88,21 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
     const ticket = ++checks;
     // new kudos are dated the day they're made, never by hand, even if the page was opened the day before
     if (!entry) { state.on = today(); when.textContent = formatDate(state.on); }
-    const now = new Set(['t', 'to'].filter((key) => !state[key].trim()));
+    const now = new Set();
     let made = null;
+    let error = null;
     try {
       // checked as if titled, so a bad icon shows while the title is still empty
       made = await make({ ...state, t: state.t.trim() || '-' });
     } catch (e) {
       now.add(FIELD_OF[e.code] ?? e.params?.field ?? 't');
+      error = e;
     }
-    if (ticket === checks) { wrong = now; paint(); }
+    if (!state.t.trim()) { now.add('t'); error = new BadgeError('no_title', 'title is required'); }
+    if (ticket === checks) { wrong = now; reason = error; paint(); }
     return now.size ? null : made;
   }
-  const update = () => { keep(); check(); };
+  const update = () => { keep(); check(); tagPick.show(tags()); };
 
   // A button does its job on a finished card; on an unfinished one it shows what's left and goes to the first of it.
   const act = (run) => async () => {
@@ -114,7 +125,7 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
       go(twin.link);
       return;
     }
-    if (!await (entry ? amend(entry, link, read, tags) : add(link, read, tags))) { toast(t('saveFailed')); return; }
+    if (!await (entry ? amend(entry, link, read, tags()) : add(link, read, tags()))) { toast(t('saveFailed')); return; }
     drafts.drop(id);
     toast(t(entry ? 'saved' : 'added'));
     go(link);
@@ -143,7 +154,7 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
   // the example card shows faded until replaced; a required field left empty is outlined in red
   const titleField = field('t', 'textarea', { class: 'title', rows: 1, maxlength: 60, required: true, placeholder: t('defaultTitle') });
   const descField = field('d', 'textarea', { class: 'desc', rows: 1, maxlength: 200, placeholder: t('defaultDesc'), title: t('descHint') });
-  const toField = field('to', 'input', { type: 'text', class: 'to', maxlength: 40, required: true, placeholder: t('field.to') });
+  const toField = field('to', 'input', { type: 'text', class: 'to', maxlength: 40, placeholder: t('field.to') });
   const byField = field('by', 'input', { type: 'text', class: 'by', maxlength: 40, placeholder: t('field.by') });
 
   const when = h('span', { class: 'when' }, formatDate(state.on));
@@ -191,23 +202,21 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
     if (sky) card.prepend(starSky({ stars: 60, meteors: [[12, 95, 2]] }));
   }
 
-  const tagPick = tagPicker(known, tags, (next) => { tags = next; keep(); });
+  const tagPick = tagPicker(known, tags(), (next) => { picked = next; keep(); });
 
   app.replaceChildren(
     h('div', { class: 'builder' },
-      items.length
-        ? h('a', { class: 'back', href: `#${entry?.link ?? ''}`, onclick: () => drafts.drop(id) }, `← ${t(entry ? 'cancel' : 'myKudos')}`)
-        : h('header', {}, h('h1', {}, 'Kudos'), h('p', {}, t('tagline'))),
+      siteHeader({
+        back: items.length > 0 && { href: `#${entry?.link ?? ''}`, label: t(entry ? 'cancel' : 'myKudos'), onclick: () => drafts.drop(id) },
+        actions: entry ? [] : [[t('copyLink'), act(({ link }) => copy(`${home}#${link}`, t('linkCopied')))]],
+      }),
       h('form', { class: 'editor', onsubmit: (e) => e.preventDefault() },
         h('p', { class: 'edit-hint' }, t('editHint')),
         card,
+        problem,
         picker.panel,
         tagPick.panel,
-        h('div', { class: 'actions' },
-          button(t(entry ? 'save' : 'addToMine'), act(save), 'primary'),
-          !entry && button(t('copyLink'), act(({ link }) => copy(`${home}#${link}`, t('linkCopied'))))),
-        // the only way in for someone moving to a new browser
-        !items.length && h('button', { class: 'link', type: 'button', onclick: backupDialog }, t('backupRestore'))),
+        h('div', { class: 'actions' }, button(t(entry ? 'save' : 'addToMine'), act(save), 'quiet'))),
       siteFooter()),
   );
   for (const node of [titleField, descField, toField, byField]) fit(node);
@@ -216,12 +225,17 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
 
 // ---------- tags ----------
 
-// Every tag as a chip to put on or take off, and one to make a new tag. finish() takes in a new one still being typed.
+// Every tag as a chip to put on or take off, and one to make a new tag. finish() takes in a new one still
+// being typed; show() puts on others.
 function tagPicker(known, chosen, onChange) {
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': t('tags') });
   const pick = (next) => { chosen = next; onChange(next); };
   const all = new Set([...known, ...chosen]);
 
+  const show = (next) => {
+    chosen = next;
+    for (const chip of chips.querySelectorAll('[aria-pressed]')) chip.setAttribute('aria-pressed', String(chosen.includes(chip.textContent)));
+  };
   let finish = () => {};
   const draw = (adding = false) => {
     const name = h('input', { type: 'text', id: 'new-tag', maxlength: TAG_LENGTH, placeholder: t('tagName'), 'aria-label': t('tagName') });
@@ -234,18 +248,15 @@ function tagPicker(known, chosen, onChange) {
     // inside the editor's own form, so Enter is caught here
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     chips.replaceChildren(
-      ...[...all].map((tag) => {
-        const chip = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(chosen.includes(tag)), onclick: () => {
-          pick(chosen.includes(tag) ? chosen.filter((other) => other !== tag) : [...chosen, tag]);
-          chip.setAttribute('aria-pressed', String(chosen.includes(tag)));
-        } }, tag);
-        return chip;
-      }),
+      ...[...all].map((tag) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(chosen.includes(tag)), onclick: () => {
+        pick(chosen.includes(tag) ? chosen.filter((other) => other !== tag) : [...chosen, tag]);
+        show(chosen);
+      } }, tag)),
       adding
         ? h('span', { class: 'new-tag' }, name, button(t('add'), add))
         : h('button', { class: 'chip new', type: 'button', onclick: () => draw(true) }, `+ ${t('newTag')}`));
     if (adding) name.focus();
   };
   draw();
-  return { panel: h('div', {}, h('p', { class: 'edit-hint' }, t('tagsHint')), chips), finish: () => finish() };
+  return { panel: h('div', {}, h('p', { class: 'edit-hint' }, t('tagsHint')), chips), finish: () => finish(), show };
 }

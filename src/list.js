@@ -3,6 +3,7 @@
 import { load, replaceTag, giveTag, backup, restore, TAG_LENGTH } from './collection.js';
 import { h, badgeView } from './render.js';
 import { t, locale } from './i18n.js';
+import { siteHeader } from './header.js';
 import { app, button, copy, dialog, download, go, siteFooter, toast } from './ui.js';
 
 const PAGE = 12;
@@ -44,13 +45,10 @@ export function list() {
   // drawing again would drop the focus of whoever is using the filters by keyboard
   const focused = document.activeElement?.id;
   app.replaceChildren(h('div', { class: 'builder' },
-    h('header', { class: 'top' },
-      h('h1', {}, t('myKudos')),
-      button(t('backup'), backupDialog),
-      button(`+ ${t('newKudos')}`, () => go('new'), 'primary')),
+    siteHeader({ actions: [[t('editTags'), tagsDialog]] }),
+    h('h1', { class: 'page-title' }, t('myKudos')),
     h('div', { class: 'chips', role: 'group', 'aria-label': t('tags') },
-      tags.map((tag) => h('button', { class: 'chip', type: 'button', id: `tag-${tag}`, 'aria-pressed': String(filters.tags.includes(tag)), onclick: () => narrow({ tags: flip(tag) }) }, tag)),
-      h('button', { class: 'chip new', type: 'button', onclick: tagsDialog }, t('editTags'))),
+      tags.map((tag) => h('button', { class: 'chip', type: 'button', id: `tag-${tag}`, 'aria-pressed': String(filters.tags.includes(tag)), onclick: () => narrow({ tags: flip(tag) }) }, tag))),
     h('details', { class: 'filters', open: filtersOpen, ontoggle: (e) => { filtersOpen = e.target.open; } },
       h('summary', {}, active ? `${t('filters')} (${active})` : t('filters')),
       h('div', { class: 'filter-grid' },
@@ -59,7 +57,9 @@ export function list() {
       (active > 0 || filters.tags.length > 0) && h('button', { class: 'link', type: 'button', onclick: () => narrow(NO_FILTERS) }, t('clearFilters'))),
     h('div', {},
       shown.length
-        ? h('div', { class: 'cards' }, shown.slice(page * PAGE, (page + 1) * PAGE).map((item) => badgeView(item, { issuer: item.issuer, tag: 'a', href: `#${item.link}`, target: null })))
+        ? h('div', { class: 'cards' },
+          page === 0 && h('a', { class: 'new-card', href: '#new' }, `+ ${t('newKudos')}`),
+          shown.slice(page * PAGE, (page + 1) * PAGE).map((item) => badgeView(item, { issuer: item.issuer, tag: 'a', href: `#${item.link}`, target: null })))
         : h('p', { class: 'empty' }, t('noMatch')),
       pages > 1 && h('nav', { class: 'pager', 'aria-label': t('pages') },
         h('button', { class: 'btn', type: 'button', disabled: page === 0, onclick: () => turn(-1) }, t('previous')),

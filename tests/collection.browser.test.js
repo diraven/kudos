@@ -13,11 +13,11 @@ try {
     await c.fill('.badge textarea.title', title);
     await c.fill('.badge input.to', 'Me');
     await c.selectOption('.tier-pick select', tier);
-    await c.click('.editor .actions .primary');
+    await c.click('.editor .actions .btn');
     await c.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
   };
   const shown = (text) => c.waitForSelector(`.count:text("${text}")`);
-  const pick = async (label) => { await c.click('.menu > .btn'); await c.click(`.menu-list button:text-is("${label}")`); };
+  const pick = async (label) => { await c.click('.menu-button'); await c.click(`.menu-list button:text-is("${label}")`); };
   await c.click('.chip.new');
   await c.fill('#new-tag', 'work');
   // a tag still being typed is not lost on save
@@ -29,11 +29,11 @@ try {
   if (shots) await c.screenshot({ path: `${shots}/entry.png` });
 
   // an edit keeps the entry: its old link opens the new version, and can still be seen as it came
-  await c.click('.actions .primary:text("Edit")');
+  await pick('Edit');
   await c.fill('.badge textarea.title', 'Inbox Hero');
   await c.reload();
   assert.equal(await c.inputValue('.badge textarea.title'), 'Inbox Hero');
-  await c.click('.editor .actions .primary');
+  await c.click('.editor .actions .btn');
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
   await c.goto(old);
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
@@ -50,7 +50,7 @@ try {
   await c.click('button:text("Add to my collection")');
   await c.waitForSelector('.note:text("Tags: received")');
   await c.reload();
-  await c.waitForSelector('.actions .primary:text("Edit")');
+  await c.waitForSelector('.actions .btn:text("Copy link")');
   await c.click('.back');
   await shown('Showing 2 of 2');
 
@@ -71,7 +71,7 @@ try {
   if (shots) await c.screenshot({ path: `${shots}/list.png`, fullPage: true });
 
   // tags are renamed for every kudos; a deleted one can be brought back
-  await c.click('.chips .new');
+  await pick('Edit tags');
   await c.fill('input[aria-label="Rename: work"]', 'office');
   await c.keyboard.press('Enter');
   await c.waitForSelector('input[aria-label="Rename: office"]');
@@ -85,11 +85,11 @@ try {
   // removing asks nothing, and can be undone
   await c.click('.cards .badge:has-text("Plant Parent")');
   await c.waitForSelector('.viewer');
-  await c.click('.menu > .btn');
+  await c.click('.menu-button');
   if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/menu.png` }); }
   await c.keyboard.press('Escape');
-  await c.click('.menu > .btn');
-  await c.click('.kicker');
+  await c.click('.menu-button');
+  await c.mouse.click(20, 400);
   assert.ok(await c.isHidden('.menu-list'));
   await pick('Remove from collection');
   await shown('Showing 1 of 1');
@@ -104,21 +104,48 @@ try {
   await c.click('.back');
 
   // a backup file goes out and comes back in another browser
-  await c.click('.top button:text("Backup")');
+  await pick('Backup');
   if (shots) await c.screenshot({ path: `${shots}/backup.png` });
   const [file] = await Promise.all([c.waitForEvent('download'), c.click('button:text("Save a backup")')]);
   const other = await page(home);
-  await other.click('.editor .link:text("Restore a backup")');
-  await other.setInputFiles('input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
+  await other.click('.menu-button');
+  await other.click('.menu-list button:text("Backup")');
+  await other.setInputFiles('dialog input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
   await other.waitForSelector('.count:text("Showing 2 of 2")');
 
   // a page of the list holds twelve
   await c.keyboard.press('Escape');
-  for (let n = 1; n <= 11; n++) { await c.click('.top .primary'); await make(`Number ${n}`); await c.click('.back'); }
+  for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`); await c.click('.back'); }
   await shown('Showing 13 of 13');
   assert.equal(await c.locator('.cards .badge').count(), 12);
   await c.click('.pager button:text("Next")');
   assert.equal(await c.locator('.cards .badge').count(), 1);
+
+  // the visitor's names sign new kudos and tell sent from received, until tags are picked by hand
+  const n = await page(home, { viewport: { width: 390, height: 844 } });
+  await n.click('.menu-button');
+  await n.click('.menu-list button:text("Your names")');
+  await n.fill('#names', ' Robin, Rob ,');
+  if (shots) await n.screenshot({ path: `${shots}/names.png` });
+  await n.keyboard.press('Enter');
+  await n.waitForFunction(() => document.querySelector('.badge input.by')?.value === 'Robin');
+  const tagged = (tag) => n.waitForSelector(`.chip[aria-pressed="true"]:text-is("${tag}")`);
+  await tagged('mine');
+  await n.fill('.badge input.to', 'Lena');
+  await tagged('sent');
+  await n.fill('.badge input.by', 'Lena');
+  await n.fill('.badge input.to', 'rob');
+  await tagged('received');
+  // no recipient: made by the visitor for nobody in particular
+  await n.fill('.badge input.to', '');
+  await n.fill('.badge input.by', 'Rob');
+  await tagged('mine');
+  await n.fill('.badge input.by', 'Lena');
+  await n.fill('.badge input.to', 'rob');
+  await tagged('received');
+  await n.click('.chip:text-is("mine")');
+  await n.fill('.badge input.by', 'Robin');
+  assert.deepEqual(await n.locator('.chip[aria-pressed="true"]').allTextContents(), ['mine', 'received']);
 
   // signed kudos can be kept, but not edited
   const s = await page(home);
@@ -136,12 +163,26 @@ try {
   await s.evaluate((entry) => { location.hash = `edit-${entry}`; }, id);
   await s.waitForSelector('.cards .badge.signed');
 
-  // another tab's change shows up by itself
+  // a giver taken off while editing stays off
+  await n.fill('.badge textarea.title', 'Edited');
+  await n.click('.editor .actions .btn');
+  await n.waitForSelector('.viewer');
+  await n.click('.menu-button');
+  await n.click('.menu-list button:text-is("Edit")');
+  await n.fill('.badge input.by', '');
+  await n.reload();
+  assert.equal(await n.inputValue('.badge input.by'), '');
+
+  // another tab's change shows up by itself, once an open menu closes
+  await c.click('.menu-button');
   const tab = await c.context().newPage();
   await tab.goto(home);
   await tab.click('.cards .badge:has-text("Number 11")');
-  await tab.click('.menu > .btn');
+  await tab.click('.menu-button');
   await tab.click('button:text("Remove from collection")');
+  await tab.waitForSelector('.cards');
+  assert.equal(await c.locator('.count:text("of 12")').count(), 0);
+  await c.keyboard.press('Escape');
   await shown('Showing 12 of 12');
 
   // no page is wider than a small phone, in any language
@@ -151,6 +192,10 @@ try {
       await c.goto(`${home}?lang=${lang}${at}`);
       await c.waitForSelector('footer.site-foot');
       assert.equal(await c.evaluate(() => document.documentElement.scrollWidth), 320, `${lang} ${at || 'home'}`);
+      await c.click('.menu-button');
+      assert.equal(await c.evaluate(() => { const { left, right } = document.querySelector('.menu-list').getBoundingClientRect(); return left >= 0 && right <= 320 && document.documentElement.scrollWidth === 320; }), true, `${lang} menu`);
+      if (shots && at === '#new') await c.screenshot({ path: `${shots}/small-menu-${lang}.png` });
+      await c.keyboard.press('Escape');
       if (shots && at === '') await c.screenshot({ path: `${shots}/small-${lang}.png` });
     }
   }
