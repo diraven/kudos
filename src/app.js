@@ -39,7 +39,7 @@ async function downloadPng(badge, issuer) {
 }
 
 const embedCode = (fragment, title) =>
-  `<iframe src="${home}?embed#${fragment}" width="440" height="176" style="border:0;max-width:100%" title="Achievement: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
+  `<iframe src="${home}?embed#${fragment}" width="440" height="176" style="border:0;max-width:100%" title="Kudos: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
 
 // A small language picker; switching re-renders the current view in place.
 function languagePicker() {
@@ -91,7 +91,7 @@ async function viewer(fragment, { again = false } = {}) {
   document.body.className = '';
   try {
     const { badge, issuer } = await open(fragment, config.keys);
-    document.title = t('docTitle', { title: badge.t });
+    document.title = `${badge.t} · Kudos`;
     app.replaceChildren(
       h('section', { class: SKY_TIERS.includes(badge.r) ? `viewer sky sky-${badge.r}` : 'viewer' },
         SKY_TIERS.includes(badge.r) && starSky(),

@@ -1,8 +1,8 @@
 # Kudos
 
-Game-style achievements you make for yourself or someone who earned one, shared as a link: <https://kudos.diraven.com>.
+Game-style kudos you make for yourself or someone who earned them, shared as a link: <https://kudos.diraven.com>.
 
-Each badge lives entirely in its link. The site is a static page that reads the badge from the URL fragment, which browsers never send to the server, so nothing is stored or tracked.
+Kudos live entirely in their links. The site is a static page that reads them from the URL fragment, which browsers never send to the server, so nothing is stored or tracked.
 
 ## Why
 
@@ -18,10 +18,10 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 - **Make one** by editing the card itself: tap any part of it, then copy the link, copy an embed code, or download an image. The date is the day you make it.
 - **Copy an emoji** from <https://kudos.diraven.com/emoji/>, the builder's picker on a page of its own, for places with no emoji picker, like a Discord form on a computer. `?lang=` works there too.
-- **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<badge>`. Clicking the card opens the full page.
+- **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<kudos>`. Clicking the card opens the full page.
 - **Draw cards in your own page** with the SDK (below).
-- **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. Badge text stays as written.
-- **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique badges carry an Ed25519 signature and can only come from the site owner.
+- **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. The text on a card stays as written.
+- **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique kudos carry an Ed25519 signature and can only come from the site owner.
 
 ## SDK
 
