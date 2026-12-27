@@ -12,11 +12,11 @@
   import config from '../config.js';
   import { t } from '../i18n.js';
   import { celebrate, drawCard, SKY_TIERS } from '../render.js';
-  import { importSigner } from '../signing.js';
   import Card from './Card.svelte';
   import { startCopy } from './Editor.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
+  import KeyButton from './KeyButton.svelte';
   import Labels from './Labels.svelte';
   import More from './More.svelte';
   import { stars } from './Sky.svelte';
@@ -45,16 +45,6 @@
     const stored = await add(link, sent, { origin: 'received' });
     asSent = false;
     toast(t(stored ? 'added' : 'saveFailed'));
-  };
-  let keyFile;
-  const bringKey = async () => {
-    try {
-      ui.signer = await importSigner(await keyFile.files[0].text());
-      toast(t('signer.imported'));
-    } catch {
-      toast(t('signer.wrong'));
-    }
-    keyFile.value = ''; // so that the same file can be tried again
   };
   const relabel = (more) => { if (!label(mine.id, more)) toast(t('saveFailed')); };
   const drop = () => {
@@ -97,7 +87,7 @@
       <Labels tier={badge.r} tags={mine.tags} kind={kindOf(mine, ui.collection.names)} onkind={(kind) => relabel({ kind })} ontags={(tags) => relabel({ tags })} />
     {/if}
     {#if mine && !canEdit(mine)}
-      <p class="note">{t('signedLocked')} <button class="link" type="button" onclick={() => keyFile.click()}>{t('signer.import')}</button></p>
+      <p class="note">{t('signedLocked')} <KeyButton look="link" /></p>
     {/if}
     {#if asSent}
       <p class="note">{t('asSent')}</p>
@@ -116,7 +106,6 @@
       <More {actions} />
     </div>
   </div>
-  <input type="file" class="key" hidden bind:this={keyFile} onchange={bringKey}>
   <Footer />
 </section>
 

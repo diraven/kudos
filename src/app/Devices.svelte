@@ -1,17 +1,15 @@
-<!-- Where the collection is kept: syncing it between devices, and backups. Also the owner's key, once it is here. -->
+<!-- Syncing the collection between devices, on the profile. -->
 <script>
   import { locale, t } from '../i18n.js';
-  import { backup, restore } from '../collection.js';
   import { MAX_BYTES, toWords } from '../secret.js';
-  import { forgetSigner } from '../signing.js';
   import PairDialog from './PairDialog.svelte';
   import QrCode from './QrCode.svelte';
   import { note, problem, sync, syncNow, turnOff, turnOn } from './syncing.svelte.js';
-  import { Busy, copy, download, go, home, openDialog, toast, ui } from './ui.svelte.js';
+  import { Busy, copy, home, openDialog, toast } from './ui.svelte.js';
   import UnpairDialog from './UnpairDialog.svelte';
 
   const busy = new Busy();
-  let why = $state.raw(null); // what went wrong just now
+  let showQr = $state(false);
   let words = $state.raw({}); // { secret, list }
   const link = $derived(`${home}#pair.${sync.here.secret}`);
   const full = $derived((sync.here.bytes ?? 0) / MAX_BYTES);
@@ -22,13 +20,7 @@
     return t('sync.line.ok', { time: new Date(sync.here.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) });
   });
 
-  // on only once the first sync is through: until then it is still being turned on
-  let turningOn = $state(false);
-  const start = () => busy.run(async () => {
-    turningOn = true;
-    why = await turnOn();
-    turningOn = false;
-  });
+  const start = () => busy.run(async () => { sync.why = await turnOn(); });
   const stop = () => {
     turnOff();
     toast(t('sync.turnedOff'));
@@ -37,23 +29,10 @@
     const { secret } = sync.here;
     words = { secret, list: await toWords(secret) };
   });
-
-  const forget = () => busy.run(async () => {
-    await forgetSigner();
-    ui.signer = null;
-  });
-
-  let file;
-  const save = () => download(new Blob([backup()], { type: 'application/json' }), `kudos-${new Date().toISOString().slice(0, 10)}.json`);
-  const bring = async () => {
-    const result = await restore(await file.files[0].text());
-    if (!result) { toast(t('badBackup')); return; }
-    go('all');
-    toast(t('restored', result));
-  };
 </script>
 
-{#if sync.isOn && !turningOn}
+<!-- on only once the first sync is through -->
+{#if sync.isOn && !sync.turningOn}
   <h2>{t('sync.isOn')}</h2>
   <p id="sync-line" role="status" class={{ notice: !sync.isFine }}>{line}</p>
   <!-- only once it matters -->
@@ -66,7 +45,11 @@
   {/if}
   <h3>{t('sync.pairOther')}</h3>
   <p>{t('sync.pairOtherHint')}</p>
-  <QrCode text={link} label={t('sync.qr')} />
+  <!-- whoever sees it can scan it, so not shown unasked -->
+  <details bind:open={showQr}>
+    <summary>{t('sync.qr')}</summary>
+    {#if showQr}<QrCode text={link} label={t('sync.qr')} />{/if}
+  </details>
   <div class="row">
     <button class="btn primary" type="button" onclick={() => copy(link, t('sync.pairCopied'))}>{t('sync.copyPair')}</button>
     <button class="btn" type="button" onclick={showWords}>{t('sync.words')}</button>
@@ -85,34 +68,18 @@
   <div class="row"><button class="btn danger" type="button" onclick={() => openDialog(UnpairDialog)}>{t('sync.unpair')}</button></div>
 {:else}
   <h2>{t('sync.title')}</h2>
-  {#if why}<p class="notice" role="alert">{problem(why)}</p>{/if}
+  {#if sync.why}<p class="notice" role="alert">{problem(sync.why)}</p>{/if}
   {#if sync.here.unpaired}<p class="notice" role="alert">{t('sync.wasUnpaired')}</p>{/if}
   <p>{t('sync.intro')}</p>
   <div class="row">
-    <button class="btn primary" type="button" disabled={busy.now} onclick={start}>{t('sync.turnOn')}</button>
-    <button class="btn" type="button" disabled={busy.now} onclick={() => openDialog(PairDialog)}>{t('sync.haveCode')}</button>
+    <button class="btn primary" type="button" disabled={sync.turningOn} onclick={start}>{t('sync.turnOn')}</button>
+    <button class="btn" type="button" disabled={sync.turningOn} onclick={() => openDialog(PairDialog)}>{t('sync.haveCode')}</button>
   </div>
-  <p>{t('sync.without')}</p>
-{/if}
-
-<h2>{t('backup')}</h2>
-<p>{t('backupHint')}</p>
-<div class="row">
-  {#if ui.collection.items.length}
-    <button class="btn primary" type="button" onclick={save}>{t('backupSave')}</button>
-    <button class="btn" type="button" onclick={() => copy(backup(), t('backupCopied'))}>{t('backupCopy')}</button>
-  {/if}
-  <button class="btn" type="button" onclick={() => file.click()}>{t('backupRestore')}</button>
-</div>
-<input type="file" accept=".json,application/json" hidden bind:this={file} onchange={bring}>
-
-{#if ui.signer}
-  <h2>{t('signer')}</h2>
-  <p>{t('signer.hint', { owner: ui.signer.owner })}</p>
-  <div class="row"><button class="btn danger" type="button" disabled={busy.now} onclick={forget}>{t('signer.forget')}</button></div>
 {/if}
 
 <style>
+  details { margin: 0 0 0.9rem; }
+  summary { padding: 0.5rem 0; cursor: pointer; }
   h3 { margin: 1.3rem 0 0.4rem; font-size: 1.05rem; }
   .words { columns: 6.5rem; margin: 0.9rem 0; padding: 0.8rem 0.8rem 0.8rem 2.4rem; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
 </style>
