@@ -2,7 +2,7 @@
 
 import config from './config.js';
 import { h } from './render.js';
-import { t, getLang, setLang, LANGS, why, strings } from './i18n.js';
+import { t, getLang, why, strings } from './i18n.js';
 
 export const app = document.getElementById('app');
 // The emoji page lives at /emoji/, a folder below the site's home.
@@ -76,23 +76,11 @@ function showWhy() {
         donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate')))));
 }
 
-// A small language picker; app.js draws the page again in the new language.
-function languagePicker() {
-  return h('select', {
-    class: 'lang',
-    'aria-label': t('language'),
-    onchange: (e) => { setLang(e.target.value); dispatchEvent(new Event('languagechange')); },
-  }, Object.entries(LANGS).map(([code, name]) => h('option', { value: code, selected: code === getLang() }, name)));
-}
-
-// Every page ends with the same footer, at the bottom of the screen when the page is shorter: the site's
-// pages, the story behind it, where its source and the donation go, and the language.
+// Every page ends with the same footer, at the bottom of the screen when the page is shorter: the story behind
+// the site, and where its source and the donation go.
 export const siteFooter = () => h('footer', { class: 'site-foot' },
+  h('p', {}, t('footer')),
   h('nav', { class: 'site-links', 'aria-label': 'Kudos' },
-    h('a', { href: onEmojiPage ? home : '#', 'aria-current': !onEmojiPage && !location.hash.slice(1) ? 'page' : undefined }, 'Kudos'),
-    h('a', { href: `${home}emoji/`, 'aria-current': onEmojiPage ? 'page' : undefined }, t('emojiHeading')),
     h('button', { class: 'why-link', type: 'button', onclick: showWhy }, t('whyLink')),
     h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source')),
-    donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate')),
-    languagePicker()),
-  h('p', {}, t('footer')));
+    donateUrl() && h('a', { href: donateUrl(), target: '_blank', rel: 'noopener' }, t('donate'))));

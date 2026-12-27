@@ -12,14 +12,15 @@ const make = async (p, title) => {
   await p.goto(`${home}#new`);
   await p.fill('.badge textarea.title', title);
   await p.fill('.badge input.to', 'Me');
-  await p.click('.editor .actions .primary');
+  await p.click('.editor .actions .btn');
   await p.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
   await p.click('.back');
   await p.waitForSelector('.count');
 };
 const total = (p, n) => p.waitForSelector(`.count:text("of ${n}")`);
-const mood = (p, label) => p.waitForSelector(`.sync-button:text-is("${label}")`);
-const syncNow = async (p) => { await p.click('.sync-button'); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); await p.keyboard.press('Escape'); };
+const mood = (p, label) => p.waitForSelector(`.sync-item small:text-is("${label}")`, { state: 'attached' });
+const openSync = async (p) => { await p.click('.menu-button'); await p.click('.sync-item'); };
+const syncNow = async (p) => { await openSync(p); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); await p.keyboard.press('Escape'); };
 const secretOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kudos-sync')).secret);
 
 try {
@@ -27,7 +28,8 @@ try {
   await make(phone, 'From the phone');
 
   // on, with a code to save
-  await phone.click('.sync-button:text("Sync off")');
+  await mood(phone, 'Off');
+  await openSync(phone);
   await shot(phone, 'sync-off');
   await phone.click('button:text("Turn on sync")');
   await phone.waitForSelector('#sync-line:text("Up to date")');
@@ -72,7 +74,7 @@ try {
   // offline, changes wait
   await phone.context().setOffline(true);
   await phone.click('.cards .badge:has-text("Later")');
-  await phone.click('.menu > .btn');
+  await phone.click('.menu-button');
   await phone.click('button:text("Remove from collection")');
   await mood(phone, 'Offline');
   errors.splice(0); // the browser logs the failed request
@@ -83,7 +85,7 @@ try {
 
   // words work too, on a device with nothing yet; wrong ones are told apart
   const tablet = await page(home, clipboard);
-  await tablet.click('button:text("Sync your devices")');
+  await openSync(tablet);
   await tablet.click('button:text("I have a code")');
   await tablet.fill('dialog textarea', 'abandon '.repeat(24));
   await tablet.click('dialog .btn:text-is("Pair")');
@@ -98,17 +100,19 @@ try {
 
   // unpairing gives the phone a new code and stops the others, which keep their kudos
   const before = await secretOf(phone);
-  await phone.click('.sync-button');
+  await openSync(phone);
   await phone.click('button:text("Unpair all devices")');
   await phone.click('dialog .btn.danger');
   await phone.waitForSelector('.toast:text("Other devices are unpaired")');
   assert.notEqual(await secretOf(phone), before);
   await phone.waitForSelector('b:text("Save your code somewhere safe.")');
-  await laptop.click('.sync-button');
+  await openSync(laptop);
   await laptop.click('button:text("Sync now")');
   await laptop.waitForSelector('.toast:text("This device was unpaired")');
   await laptop.keyboard.press('Escape');
-  await laptop.click('.sync-button:text("Unpaired")');
+  await mood(laptop, 'Unpaired');
+  assert.equal(await laptop.getAttribute('.menu-button', 'data-warns'), 'true');
+  await openSync(laptop);
   await laptop.waitForSelector('.notice:text("Another device unpaired all the others")');
   await shot(laptop, 'unpaired');
   await laptop.keyboard.press('Escape');
@@ -116,7 +120,7 @@ try {
 
   // when the site is at its limit: turning on says so and stays off, and changes on a synced device wait
   await site.db.prepare('UPDATE days SET created = 500').run();
-  await laptop.click('.sync-button');
+  await openSync(laptop);
   await laptop.click('button:text("Turn on sync")');
   await laptop.waitForSelector('.notice:text("Sync has reached its limit for today")');
   await laptop.keyboard.press('Escape');
@@ -124,7 +128,7 @@ try {
   await phone.keyboard.press('Escape');
   await make(phone, 'At the limit');
   await mood(phone, 'Sync paused');
-  await phone.click('.sync-button');
+  await openSync(phone);
   await phone.waitForSelector('#sync-line.notice');
   await shot(phone, 'paused');
   await site.db.prepare('UPDATE days SET saves = 0, created = 0').run();
@@ -133,22 +137,22 @@ try {
   // turned off, the kudos stay
   await phone.click('button:text("Turn off here")');
   await phone.keyboard.press('Escape');
-  await mood(phone, 'Sync off');
+  await mood(phone, 'Off');
   await total(phone, 3);
   errors.splice(0); // the refused saves
 
   // every dialog fits a small phone, in any language
   const small = await page(`${home}?lang=en`, { viewport: { width: 320, height: 640 } });
   await make(small, 'Small');
-  await small.click('.sync-button');
+  await openSync(small);
   await small.click('button:text("Turn on sync")');
   await small.waitForSelector('svg.qr');
   errors.splice(0); // nothing was there yet: a 404
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
     await small.goto(`${home}?lang=${lang}`);
-    await small.waitForSelector('.sync-button[data-mood="ok"]');
+    await small.waitForSelector('.sync-item[data-mood="ok"]', { state: 'attached' });
     if (shots) await small.screenshot({ path: `${shots}/small-${lang}.png` });
-    await small.click('.sync-button');
+    await openSync(small);
     await small.waitForSelector('svg.qr');
     assert.deepEqual(await small.evaluate(() => [document.documentElement, document.querySelector('dialog')].map((node) => node.scrollWidth - node.clientWidth)), [0, 0], lang);
     if (shots) { await small.setViewportSize({ width: 320, height: 1700 }); await small.screenshot({ path: `${shots}/small-sync-${lang}.png` }); await small.setViewportSize({ width: 320, height: 640 }); }

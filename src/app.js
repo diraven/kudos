@@ -7,6 +7,7 @@
 
 import { byId, load, onOtherTab } from './collection.js';
 import { editor } from './editor.js';
+import { siteHeader } from './header.js';
 import { list, forgetFilters } from './list.js';
 import { viewer } from './viewer.js';
 import { pairDialog, startSyncing } from './devices.js';
@@ -33,9 +34,9 @@ function emojiPage() {
   const picker = emojiPicker((emoji) => copy(emoji, t('emojiCopied', { emoji })), { inline: true });
   app.replaceChildren(
     h('div', { class: 'builder emoji-page' },
-      h('header', {},
-        h('h1', {}, t('emojiHeading')),
-        h('p', {}, t('emojiIntro'))),
+      siteHeader(),
+      h('h1', { class: 'page-title' }, t('emojiHeading')),
+      h('p', { class: 'edit-hint' }, t('emojiIntro')),
       picker.panel,
       siteFooter()),
   );

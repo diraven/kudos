@@ -24,7 +24,7 @@ const edit = async (entry, fields, tags = entry.tags) => {
 };
 
 test('starts empty, with the usual tags', () => {
-  assert.deepEqual(load(), { tags: ['mine', 'sent', 'received'], items: [], removed: {} });
+  assert.deepEqual(load(), { names: [], tags: ['mine', 'sent', 'received'], items: [], removed: {} });
 });
 
 test('every link an entry ever had finds it', async () => {

@@ -1,4 +1,4 @@
-// Sync as the visitor sees it: its button and dialogs, and when a sync runs. What a sync does is in sync.js.
+// Sync as the visitor sees it: its menu item and dialogs, and when a sync runs. What a sync does is in sync.js.
 
 import { load, onChange } from './collection.js';
 import { h } from './render.js';
@@ -25,7 +25,8 @@ const alone = (work) => navigator.locks.request('kudos-sync', work);
 
 function setStatus(next) {
   status = next;
-  document.querySelector('.sync-button')?.replaceWith(syncButton());
+  document.querySelector('.sync-item')?.replaceWith(syncItem());
+  document.querySelector('.menu-button')?.setAttribute('data-warns', String(warns()));
   document.getElementById('sync-line')?.replaceWith(syncLine());
 }
 
@@ -110,11 +111,17 @@ function turnOff(to = {}) {
 const problem = (why) => t({ storage: 'saveFailed', unpaired: 'sync.wasUnpaired' }[why] ?? `sync.line.${why}`);
 const FINE = ['idle', 'waiting', 'syncing'];
 
-export function syncButton() {
-  let [label, mood] = [status, FINE.includes(status) || status === 'busy' ? 'busy' : 'warn'];
-  if (!isOn()) [label, mood] = state().unpaired ? ['unpaired', 'warn'] : ['off', 'off'];
-  else if (status === 'idle') [label, mood] = pending() ? ['pending', 'busy'] : ['ok', 'ok'];
-  return h('button', { class: 'btn sync-button', type: 'button', 'data-mood': mood, onclick: () => syncDialog() }, t(`sync.${label}`));
+function mood() {
+  if (!isOn()) return state().unpaired ? ['unpaired', 'warn'] : ['off', 'off'];
+  if (status === 'idle') return pending() ? ['pending', 'busy'] : ['ok', 'ok'];
+  return [status, FINE.includes(status) || status === 'busy' ? 'busy' : 'warn'];
+}
+export const warns = () => mood()[1] === 'warn';
+
+// Its place in the menu (header.js).
+export function syncItem() {
+  const [label, how] = mood();
+  return h('button', { class: 'sync-item', type: 'button', 'data-mood': how, onclick: () => syncDialog() }, t('sync.menu'), h('small', {}, t(`sync.${label}`)));
 }
 
 function syncLine() {
@@ -141,7 +148,7 @@ const busyButton = (label, run, kind) => button(label, async (e) => {
   buttons.forEach((node) => { node.disabled = false; });
 }, kind);
 
-export const syncDialog = (why) => (isOn() ? onDialog() : offDialog(why));
+const syncDialog = (why) => (isOn() ? onDialog() : offDialog(why));
 
 function offDialog(why) {
   dialog(t('sync.title'), {},

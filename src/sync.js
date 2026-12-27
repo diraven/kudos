@@ -24,6 +24,13 @@ export const pending = () => { const { base } = state(); return !base || fingerp
 
 // ---------- merging ----------
 
+// Names go by whoever changed them, and add up when both did.
+function mergeNames(base, mine = [], theirs = []) {
+  const same = (names) => names.join() === base?.join();
+  if (same(mine)) return theirs;
+  return same(theirs) ? mine : [...new Set([...mine, ...theirs])];
+}
+
 // Tags from both sides count, except one that either side has taken off since they last agreed.
 function mergeTags(base, mine, theirs) {
   return [...new Set([...theirs, ...mine])].filter((tag) => !base?.includes(tag) || (mine.includes(tag) && theirs.includes(tag)));
@@ -63,7 +70,7 @@ export function merge(base, mine, theirs) {
   for (const { id } of items.values()) delete removed[id];
   // a new device's ready-made tags, perhaps in another language, are nothing the visitor chose
   const tags = base || mine.items.length ? mine.tags : [];
-  return { items: [...items.values()], tags: mergeTags(base?.tags, tags, theirs.tags), removed };
+  return { items: [...items.values()], names: mergeNames(base?.names, mine.names, theirs.names), tags: mergeTags(base?.tags, tags, theirs.tags), removed };
 }
 
 // The same collection always gives the same text, whatever order things were added in.
@@ -71,8 +78,9 @@ const sorted = (value) => {
   if (Array.isArray(value)) return value.map(sorted);
   return value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sorted(value[key])])) : value;
 };
-export const fingerprint = ({ items, tags, removed }) => JSON.stringify(sorted({
+export const fingerprint = ({ items, names = [], tags, removed }) => JSON.stringify(sorted({
   removed,
+  names, // in order: the first one signs
   tags: [...tags].sort(),
   items: items.map((item) => ({ ...item, tags: [...item.tags].sort(), hashes: [...item.hashes].sort() })).sort((a, b) => (a.id < b.id ? -1 : 1)),
 }));
