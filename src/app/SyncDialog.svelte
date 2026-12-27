@@ -25,6 +25,7 @@
   let turningOn = $state(false);
   const start = () => busy.run(async () => {
     turningOn = true;
+    words = []; // of the code before
     why = await turnOn();
     turningOn = false;
   });
@@ -50,7 +51,7 @@
     <QrCode text={link} label={t('sync.qr')} />
     <div class="row">
       <button class="btn primary" type="button" onclick={() => copy(link, t('sync.pairCopied'))}>{t('sync.copyPair')}</button>
-      <button class="btn" type="button" onclick={async () => { words = await toWords(sync.here.secret); }}>{t('sync.words')}</button>
+      <button class="btn" type="button" onclick={() => busy.run(async () => { words = await toWords(sync.here.secret); })}>{t('sync.words')}</button>
     </div>
     {#if words.length}
       <p>{t('sync.wordsHint')}</p>

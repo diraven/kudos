@@ -5,19 +5,16 @@
   import { closeDialog } from './ui.svelte.js';
 
   let { title, lang, children } = $props();
-  let gone = false; // another one took its place
   const show = (node) => {
+    const before = document.activeElement;
     node.showModal();
-    return () => {
-      gone = true;
-      // gives the focus back to what had it
-      node.close();
-    };
+    // the browser gives the focus back only when the dialog closes before it is taken off the page
+    return () => before.focus();
   };
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (Escape closes a dialog by itself) -->
-<dialog {lang} aria-labelledby="dialog-title" onclose={() => { if (!gone) closeDialog(); }} onclick={(e) => { if (e.target === e.currentTarget) closeDialog(); }} {@attach show}>
+<dialog {lang} aria-labelledby="dialog-title" onclose={closeDialog} onclick={(e) => { if (e.target === e.currentTarget) closeDialog(); }} {@attach show}>
   <div class="dialog-body">
     <button class="close" type="button" aria-label={t('close')} onclick={closeDialog}>×</button>
     <h2 id="dialog-title">{title}</h2>

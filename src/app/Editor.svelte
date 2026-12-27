@@ -148,7 +148,7 @@
   <Header
     back={ui.collection.items.length > 0 && { href: `#${entry?.link ?? ''}`, label: t(entry ? 'cancel' : 'myKudos'), onclick: () => drafts.drop(id) }}
     actions={entry ? [] : [{ label: t('copyLink'), run: copyLink }]} />
-  <form class="editor" bind:this={form} onsubmit={(e) => e.preventDefault()} oninput={keepDraft} onfocusout={(e) => { if (e.target.name) touched[e.target.name] = true; }}>
+  <form class="editor" bind:this={form} onsubmit={(e) => e.preventDefault()} oninput={keepDraft} onchange={keepDraft} onfocusout={(e) => { if (e.target.name) touched[e.target.name] = true; }}>
     <p class="hint">{t('editHint')}</p>
     <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && stars}>
       <p class="tier-label band">

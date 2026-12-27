@@ -7,6 +7,7 @@
 </script>
 
 <script>
+  import { untrack } from 'svelte';
   import { add, entryFor, fieldsOf, putBack, remove, tagsFor } from '../collection.js';
   import config from '../config.js';
   import { t } from '../i18n.js';
@@ -15,7 +16,7 @@
   import { startCopy } from './Editor.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
-  import { copy, download, go, home, toast, ui } from './ui.svelte.js';
+  import { Busy, copy, download, go, home, toast, ui } from './ui.svelte.js';
 
   let { link, sent, hash } = $props();
 
@@ -30,11 +31,12 @@
 
   const copyLink = () => copy(`${home}#${current}`, t('linkCopied'));
   const copyEmbed = () => copy(`<iframe src="${home}?embed#${current}" width="440" height="176" style="border:0;max-width:100%" title="Kudos: ${badge.t.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`, t('embedCopied'));
-  const downloadPng = async () => {
+  const busy = new Busy();
+  const downloadPng = () => busy.run(async () => {
     const canvas = await drawCard(badge, { issuer, host: location.host });
     const slug = badge.t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'card';
     canvas.toBlob((blob) => download(blob, `kudos-${slug}.png`), 'image/png');
-  };
+  });
   const keep = async () => {
     const stored = await add(link, sent, tagsFor(sent.badge, 'received'));
     asSent = false;
@@ -60,7 +62,8 @@
 
   const first = celebrated !== ui.route;
   celebrated = ui.route;
-  const party = (node) => { if (first) celebrate(badge.r, node.querySelector('.hex')); };
+  // once, whatever becomes of the card afterwards
+  const party = (node) => { if (first) celebrate(untrack(() => badge.r), node.querySelector('.hex')); };
   const stars = (node) => {
     const all = starSky();
     node.prepend(all);
