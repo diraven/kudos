@@ -15,7 +15,7 @@ globalThis.localStorage = {
 const use = (name) => { device = name; if (!devices.has(name)) devices.set(name, new Map()); };
 use('phone');
 
-const { add, amend, entryFor, hashOf, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
+const { add, amend, entryFor, hashOf, giveFirst, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
 const byLink = async (link) => entryFor(load().items, link, await hashOf(link));
 const { MAX_BYTES, derive, newSecret, readPairing, seal, toWords } = await import('../src/secret.js');
 const { fingerprint, known, merge, pending, setState, start, state, syncOnce, unpairAll } = await import('../src/sync.js');
@@ -124,6 +124,21 @@ test('changes made on both sides at once are all kept, though one save is refuse
   // the edit wasn't undone by the later change of tag
   assert.deepEqual(load().items.find((item) => item.t === 'One, edited').tags, ['work']);
   assert.equal(await on('laptop', () => fingerprint(load())), phone);
+});
+
+test('the site’s card for the first kudos doesn’t come back from a device that got its own', async () => {
+  const secret = newSecret();
+  const gift = (on) => giveFirst({ t: 'First Steps', on });
+  await keep({ t: 'Phone' });
+  remove((await gift('2026-01-01')).id);
+  start(secret);
+  await syncOnce();
+  use('laptop');
+  await keep({ t: 'Laptop' });
+  await gift('2026-01-02');
+  start(secret);
+  await syncOnce();
+  assert.deepEqual(titles(), ['Laptop', 'Phone']);
 });
 
 test('a copy from before kinds were kept doesn’t undo them', async () => {

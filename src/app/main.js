@@ -3,11 +3,12 @@
 import { mount } from 'svelte';
 import { errorText, getLang } from '../i18n.js';
 import { card } from '../sdk.js';
+import { loadSigner } from '../signing.js';
 import '../style.css';
 import './site.css';
 import App from './App.svelte';
 import { startSyncing } from './syncing.svelte.js';
-import { home, onEmojiPage } from './ui.svelte.js';
+import { home, onEmojiPage, ui } from './ui.svelte.js';
 
 const target = document.getElementById('app');
 
@@ -28,6 +29,8 @@ if (new URLSearchParams(location.search).has('embed') && location.hash.length > 
   embed();
   addEventListener('hashchange', embed);
 } else {
+  // first, as signed kudos may be open in the editor
+  if (!onEmojiPage) ui.signer = await loadSigner();
   mount(App, { target });
   if (!onEmojiPage) startSyncing();
 }

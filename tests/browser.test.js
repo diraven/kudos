@@ -122,7 +122,7 @@ try {
   const csBuilder = await page(home, { locale: 'cs-CZ' });
   await csBuilder.fill('.badge textarea.title', '');
   // a field left empty turns red without any button
-  await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="false"][placeholder="První krůčky"]');
+  await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="false"][placeholder="První kudos"]');
   await csBuilder.click('.badge textarea.title');
   await csBuilder.click('.hint');
   await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="true"]');

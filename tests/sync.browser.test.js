@@ -8,12 +8,14 @@ const home = site.url.href;
 const phoneSize = { viewport: { width: 390, height: 844 }, ...clipboard };
 const shot = (p, name) => shots && p.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
 
-const make = async (p, title) => {
+// first: on a device with nothing yet, which earns the site's own card too
+const make = async (p, title, first = false) => {
   await p.goto(`${home}#new`);
   await p.fill('.badge textarea.title', title);
   await p.fill('.badge input.to', 'Me');
   await p.click('.editor .actions .btn');
   await p.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
+  if (first) { await p.waitForSelector('dialog .badge'); await p.keyboard.press('Escape'); }
   await p.click('nav a.all');
   await p.waitForSelector('.count');
 };
@@ -30,7 +32,7 @@ const secretOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kudos-
 
 try {
   const phone = await page(home, phoneSize);
-  await make(phone, 'From the phone');
+  await make(phone, 'From the phone', true);
 
   // on, with a code to save
   await mood(phone, 'Sync off');
@@ -53,16 +55,17 @@ try {
 
   // a computer that already has kudos opens the link; the secret leaves its address bar
   const laptop = await page(home, { viewport: { width: 1100, height: 800 }, ...clipboard });
-  await make(laptop, 'From the laptop');
+  await make(laptop, 'From the laptop', true);
   await laptop.goto(link);
   await laptop.waitForSelector('dialog h2:text("Pair this device")');
   assert.equal(laptop.url(), home);
   await shot(laptop, 'pair');
   await laptop.click('dialog .btn:text-is("Pair")');
-  await total(laptop, 2);
+  // both had the site's card, which is one now
+  await total(laptop, 3);
   await mood(laptop, 'Synced');
   await syncNow(phone);
-  await total(phone, 2);
+  await total(phone, 3);
 
   // a change goes up by itself, and shows on the other device when it is looked at again
   await make(phone, 'Later');
@@ -72,7 +75,7 @@ try {
     localStorage.setItem('kudos-sync', JSON.stringify({ ...sync, at: 0 }));
     dispatchEvent(new Event('focus'));
   });
-  await total(laptop, 3);
+  await total(laptop, 4);
   await shot(phone, 'list-synced');
 
   // offline, changes wait
@@ -85,7 +88,7 @@ try {
   await phone.context().setOffline(false);
   await mood(phone, 'Synced');
   await syncNow(laptop);
-  await total(laptop, 2);
+  await total(laptop, 3);
 
   // words work too, on a device with nothing yet; wrong ones are told apart
   const tablet = await page(home, clipboard);
@@ -100,7 +103,7 @@ try {
   errors.splice(0); // and the 404
   await tablet.fill('dialog textarea', words);
   await tablet.click('dialog .btn:text-is("Pair")');
-  await total(tablet, 2);
+  await total(tablet, 3);
 
   // unpairing gives the phone a new code and stops the others, which keep their kudos
   const before = await secretOf(phone);
@@ -118,7 +121,7 @@ try {
   await openSync(laptop);
   await laptop.waitForSelector('.notice:text("Another device unpaired all the others")');
   await shot(laptop, 'unpaired');
-  await total(laptop, 2);
+  await total(laptop, 3);
 
   // when the site is at its limit: turning on says so and stays off, and changes on a synced device wait
   await site.db.prepare('UPDATE days SET created = 500').run();
@@ -137,12 +140,12 @@ try {
   // turned off, the kudos stay
   await phone.click('button:text("Turn off here")');
   await mood(phone, 'Sync off');
-  await total(phone, 3);
+  await total(phone, 4);
   errors.splice(0); // the refused saves
 
   // the page about it fits a small phone, in any language
   const small = await page(`${home}?lang=en`, { viewport: { width: 320, height: 640 } });
-  await make(small, 'Small');
+  await make(small, 'Small', true);
   await openSync(small);
   await small.click('button:text("Turn on sync")');
   await small.waitForSelector('svg path');

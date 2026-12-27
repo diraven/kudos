@@ -18,6 +18,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 - **Make one** by editing the card itself: tap any part of it, then add it to your collection or just copy the link. The date is the day you make it.
 - **Visit your hall:** with a collection, the site opens on a random few of your own and received kudos, one of the rarest first, to look back at.
+- **Your first one** earns you one from the site, once.
 - **Keep a collection** of what you made and what you were sent: hang tags on it, filter it, edit it. A link you edited still finds its kudos. Without sync, the collection lives in your browser's storage only, so save a backup now and then; restoring one adds to what is there.
 - **Sync your devices** without an account: turn it on, then scan the code on the other device. Whoever has the code can read and change the collection, and without it nobody can, the site included.
 - **Share a card** with its link, or from the ⋯ below it with an embed code or an image.
@@ -27,6 +28,10 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 - **Draw cards in your own page** with the SDK (below).
 - **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or under Profile (at the bottom of the page while you have no collection); `?lang=cs` forces one, e.g. in an embed. The text on a card stays as written.
 - **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique kudos carry an Ed25519 signature and can only come from the site owner.
+
+## Changing signed kudos
+
+The owner can edit signed kudos in the collection: open one, choose "Use my key", and pick the private key file. It is asked for once in every browser, which then signs with the key but can't give it out again. The key is never synced or put in a backup, and Devices has a button to remove it.
 
 ## SDK
 

@@ -17,6 +17,10 @@
 .problem { margin: 0; color: var(--danger); font-size: 0.9rem; }
 .actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
 
+/* a card that has just been unlocked */
+.reveal { animation: pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.85) translateY(12px); } }
+
 /* ---------- buttons and fields ---------- */
 
 .btn {

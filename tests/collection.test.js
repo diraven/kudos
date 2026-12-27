@@ -9,7 +9,7 @@ globalThis.localStorage = {
   getItem: (key) => kept.get(key) ?? null,
   setItem: (key, value) => { if (full) throw new Error('full'); kept.set(key, value); },
 };
-const { add, amend, backup, entryFor, giveTag, hashOf, kindOf, label, load, make, remove, replaceTag, restore } = await import('../src/collection.js');
+const { add, amend, backup, entryFor, earnsFirst, giveFirst, giveTag, hashOf, kindOf, label, load, make, remove, replaceTag, restore } = await import('../src/collection.js');
 
 const byLink = async (link) => entryFor(load().items, link, await hashOf(link));
 beforeEach(() => { kept.clear(); full = false; });
@@ -132,6 +132,32 @@ test('what was corrected by hand stays through edits, names and backups', async 
   kept.clear();
   await restore(text);
   assert.deepEqual(load().items.map(({ kind, origin, tags }) => ({ kind, origin, tags })), [{ kind: 'sent', origin: 'mine', tags: ['work'] }]);
+});
+
+test('the first kudos a visitor makes earn one from the site, once', async () => {
+  const gift = { t: 'First Steps', by: 'Kudos!' };
+  assert.ok(earnsFirst(load()));
+  // one that was sent to the visitor doesn't count
+  const { link, read } = await make({ t: 'From someone' });
+  await add(link, read, { origin: 'received' });
+  assert.ok(earnsFirst(load()));
+  const given = await giveFirst(gift);
+  assert.equal(await giveFirst(gift), null);
+  assert.equal(kindOf(given, []), 'received');
+  assert.ok(!earnsFirst(load()));
+  remove(given.id);
+  assert.ok(!earnsFirst(load()));
+  // a backup with one from before doesn't add a second
+  kept.clear();
+  await giveFirst({ ...gift, on: '2026-01-01' });
+  const text = backup();
+  kept.clear();
+  await giveFirst(gift);
+  assert.deepEqual(await restore(text), { added: 0, skipped: 1 });
+  // nor does it come to a collection that already has some
+  kept.clear();
+  await keep({ t: 'One' });
+  assert.ok(!earnsFirst(load()));
 });
 
 test('kinds from when they were tags become where a kudos came from', async () => {
