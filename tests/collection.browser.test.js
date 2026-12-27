@@ -24,7 +24,7 @@ try {
   // a tag still being typed is not lost on save
   await make('Inbox Hiro', 'legendary');
   // the first one earns one from the site
-  await c.waitForSelector('dialog .badge .title:text-is("First Steps")');
+  await c.waitForSelector('dialog .badge .title:text-is("First kudos")');
   if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/first.png` }); }
   await c.keyboard.press('Escape');
   const labels = (p) => p.locator('.labels > button.label:not(.new)').allTextContents();
@@ -38,7 +38,7 @@ try {
 
   // the site's one can go like any other, and no later kudos bring it back
   await c.click('nav a.all');
-  await c.click('.cards .badge:has-text("First Steps")');
+  await c.click('.cards .badge:has-text("First kudos")');
   await kind(c, 'received');
   await pick('Remove from collection');
   await c.goto(old);
