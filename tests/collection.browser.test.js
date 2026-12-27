@@ -1,7 +1,8 @@
 // Drives the collection in Chromium: keeping kudos, changing them, finding them, and taking them elsewhere.
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { encode } from '../src/codec.js';
+import { encode, sign, toB64url } from '../src/codec.js';
+import config from '../src/config.js';
 import { clipboard, errors, home, page, shots, stop } from './chromium.js';
 
 const evil = '<img src=x onerror="window.pwned=1">';
@@ -31,7 +32,9 @@ try {
   // an edit keeps the entry: its old link opens the new version, and can still be seen as it came
   await pick('Edit');
   await c.fill('.badge textarea.title', 'Inbox Hero');
+  await c.selectOption('.tier-pick select', 'epic');
   await c.reload();
+  assert.equal(await c.inputValue('.tier-pick select'), 'epic');
   assert.equal(await c.inputValue('.badge textarea.title'), 'Inbox Hero');
   await c.click('.editor .actions .btn');
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
@@ -47,7 +50,12 @@ try {
   await shown('Showing 1 of 1');
   const sent = await encode({ t: 'Plant Parent', r: 'epic', to: 'Me', by: 'Lena', on: '2025-03-04' });
   await c.goto(`${home}#${sent}`);
+  // the confetti of the first look doesn't come back when the card is added
+  await c.waitForSelector('.confetti', { state: 'attached' });
+  await c.waitForSelector('.confetti', { state: 'detached' });
   await c.click('button:text("Add to my collection")');
+  await c.waitForSelector('.actions .btn:text("Copy link")');
+  assert.equal(await c.locator('.confetti').count(), 0);
   await c.waitForSelector('.note:text("Tags: received")');
   await c.reload();
   await c.waitForSelector('.actions .btn:text("Copy link")');
@@ -148,14 +156,15 @@ try {
   assert.deepEqual(await n.locator('.chip[aria-pressed="true"]').allTextContents(), ['mine', 'received']);
 
   // signed kudos can be kept, but not edited
-  const s = await page(home);
-  await s.evaluate(async () => {
-    const { default: config } = await import('/src/config.js');
-    const { encode, sign, toB64url } = await import('/src/codec.js');
-    const { publicKey, privateKey } = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
-    config.keys.push({ id: 'test', owner: 'Tester', url: 'https://example.com', publicKey: toB64url(new Uint8Array(await crypto.subtle.exportKey('raw', publicKey))) });
-    location.hash = await sign(await encode({ t: 'One of a kind', r: 'unique', to: 'Me', k: 'test' }), privateKey);
+  // a key of the test's own stands in for the owner's
+  const { publicKey, privateKey } = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
+  const owned = await sign(await encode({ t: 'One of a kind', r: 'unique', to: 'Me', k: config.keys[0].id }), privateKey);
+  const s = await page('about:blank');
+  await s.route('**/*.js', async (route) => {
+    const response = await route.fetch();
+    route.fulfill({ response, body: (await response.text()).replace(config.keys[0].publicKey, toB64url(new Uint8Array(await crypto.subtle.exportKey('raw', publicKey)))) });
   });
+  await s.goto(`${home}#${owned}`);
   await s.click('button:text("Add to my collection")');
   await s.waitForSelector('.note:text("Signed kudos can’t be edited.")');
   assert.equal(await s.locator('button:text("Edit")').count(), 0);
@@ -173,24 +182,22 @@ try {
   await n.reload();
   assert.equal(await n.inputValue('.badge input.by'), '');
 
-  // another tab's change shows up by itself, once an open menu closes
+  // another tab's change shows up by itself, under an open menu too
   await c.click('.menu-button');
   const tab = await c.context().newPage();
   await tab.goto(home);
   await tab.click('.cards .badge:has-text("Number 11")');
   await tab.click('.menu-button');
   await tab.click('button:text("Remove from collection")');
-  await tab.waitForSelector('.cards');
-  assert.equal(await c.locator('.count:text("of 12")').count(), 0);
-  await c.keyboard.press('Escape');
   await shown('Showing 12 of 12');
+  assert.ok(await c.isVisible('.menu-list'));
 
   // no page is wider than a small phone, in any language
   await c.setViewportSize({ width: 320, height: 640 });
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
     for (const at of ['', '#new', `#${sent}`]) {
       await c.goto(`${home}?lang=${lang}${at}`);
-      await c.waitForSelector('footer.site-foot');
+      await c.waitForSelector('footer');
       assert.equal(await c.evaluate(() => document.documentElement.scrollWidth), 320, `${lang} ${at || 'home'}`);
       await c.click('.menu-button');
       assert.equal(await c.evaluate(() => { const { left, right } = document.querySelector('.menu-list').getBoundingClientRect(); return left >= 0 && right <= 320 && document.documentElement.scrollWidth === 320; }), true, `${lang} menu`);

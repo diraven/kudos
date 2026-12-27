@@ -1,0 +1,63 @@
+<!--
+  Decides which page of the site the address asks for.
+    /#1.<data>    one kudos (Viewer); with ?embed, just its card (main.js)
+    /#new         the editor, /#copy with a copy in it; /#edit-<id> changes one in the collection
+    /             the collection (List), or the editor while there is nothing in it
+    /#pair.<secret>  starts syncing with another device
+    /emoji/       every emoji, to copy
+-->
+<script>
+  import { untrack } from 'svelte';
+  import { byId } from '../collection.js';
+  import Editor from './Editor.svelte';
+  import EmojiPage from './EmojiPage.svelte';
+  import List, { forgetFilters } from './List.svelte';
+  import PairDialog from './PairDialog.svelte';
+  import Toast from './Toast.svelte';
+  import { openDialog, onEmojiPage, ui } from './ui.svelte.js';
+  import Viewer from './Viewer.svelte';
+
+  // Decided once a visit, so that kudos coming in from another device don't take the editor away from someone typing.
+  function pageFor(name) {
+    if (name.startsWith('pair.')) {
+      // the secret stays out of the address bar and the history
+      history.replaceState(null, '', location.pathname + location.search);
+      openDialog(PairDialog, { code: `#${name}` });
+      return pageFor('');
+    }
+    if (name === 'new' || name === 'copy') return { page: Editor, props: { draft: name } };
+    if (name.startsWith('edit-')) {
+      const entry = byId(name.slice(5));
+      // signed kudos can't be changed here: the signature would no longer fit
+      if (entry && !entry.issuer) return { page: Editor, props: { entry } };
+    } else if (name) {
+      return { page: Viewer, props: { link: name } };
+    }
+    if (ui.collection.items.length) return { page: List };
+    forgetFilters();
+    return { page: Editor };
+  }
+
+  let shown = $state.raw({});
+  $effect.pre(() => {
+    const { name } = ui.route;
+    if (!onEmojiPage) untrack(() => { shown = pageFor(name); });
+  });
+  // the last kudos in the list may be removed in another tab
+  $effect(() => { if (shown.page === List && !ui.collection.items.length) shown = pageFor(''); });
+  $effect(() => { document.documentElement.lang = ui.lang; });
+</script>
+
+{#key ui.lang}
+  {#if onEmojiPage}
+    <EmojiPage />
+  {:else}
+    {#key shown}
+      <shown.page {...shown.props} />
+    {/key}
+  {/if}
+  {#key ui.dialog}
+    {#if ui.dialog}<ui.dialog.view {...ui.dialog.props} />{/if}
+  {/key}
+{/key}
+{#if !ui.dialog}<Toast />{/if}

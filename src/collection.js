@@ -40,8 +40,9 @@ export function change(edit) {
 }
 
 // Runs after every change made in this tab.
-let changed = () => {};
-export const onChange = (run) => { changed = run; };
+const listeners = [];
+const changed = () => listeners.forEach((run) => run());
+export const onChange = (run) => listeners.push(run);
 
 export const onOtherTab = (run) => addEventListener('storage', (e) => { if (e.key === STORE || e.key === null) run(); });
 
@@ -53,7 +54,7 @@ const unique = (list) => [...new Set(list)];
 export const payloadOf = (link) => link.split('.').slice(0, 2).join('.');
 const current = (items, link) => items.find((item) => payloadOf(item.link) === payloadOf(link));
 
-async function hashOf(link) {
+export async function hashOf(link) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payloadOf(link))));
   return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
@@ -61,12 +62,8 @@ async function hashOf(link) {
 export const byId = (id) => load().items.find((item) => item.id === id);
 // The entry that says exactly this.
 export const sameAs = (link) => current(load().items, link);
-// That one, or else an entry that said it before it was edited.
-export async function byLink(link) {
-  const hash = await hashOf(link);
-  const { items } = load();
-  return current(items, link) ?? items.find((item) => item.hashes.includes(hash));
-}
+// That one, or else an entry that said it before it was edited. hash: the link's hashOf().
+export const entryFor = (items, link, hash) => current(items, link) ?? items.find((item) => item.hashes.includes(hash));
 
 // read: what open() found in the link, so an entry never claims more than its link proves.
 async function entryOf(link, { badge, issuer }, tags, added = Date.now()) {
@@ -114,8 +111,7 @@ export const putBack = (entry) => change((data) => {
 const readyTag = (kind, tags) => Object.keys(LANGS).map((code) => strings(code)[`tag.${kind}`]).find((tag) => tags.includes(tag));
 
 // The tags that fit a card, going by the visitor's names; `otherwise` is the kind when they don't tell.
-export function tagsFor({ to = '', by = '' }, otherwise) {
-  const { names, tags } = load();
+export function tagsFor({ to = '', by = '' }, otherwise, { names, tags } = load()) {
   const isMe = (name) => names.some((mine) => mine.toLowerCase() === name.trim().toLowerCase());
   let kind = otherwise;
   if (isMe(to)) kind = by.trim() && !isMe(by) ? 'received' : 'mine';

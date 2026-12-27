@@ -1,0 +1,53 @@
+/* What the pages of the site share. Everything else is with its component, and the cards' styles are in ../style.css,
+   which other pages load with the SDK. */
+
+:root { --danger: #d6283b; --on-accent: #fff; }
+@media (prefers-color-scheme: dark) { :root { --danger: #ff8a98; --on-accent: #16141f; } }
+/* dark in every mode */
+.viewer.sky { --danger: #ff8a98; }
+
+[hidden] { display: none !important; }
+
+/* ---------- page ---------- */
+
+.page { display: flex; flex-direction: column; max-width: 980px; min-height: 100dvh; margin: 0 auto; padding: 2rem 1rem 1.5rem; }
+:is(.page, .viewer) > :nth-last-child(2) { margin-bottom: 3rem; }
+.page-title { margin: 0; text-align: center; font-size: 1.15rem; }
+.hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.problem { margin: 0; color: #d6283b; font-size: 0.9rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+
+/* ---------- buttons and fields ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--danger); }
+/* the one button of a page: there when looked for, but the card is brighter */
+.btn.quiet { padding-inline: 1.4rem; border-color: color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; background: none; color: var(--accent); }
+.btn.quiet:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.link { padding: 0.6rem; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.8rem; }
+.chip { min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+
+:is(input[type="text"], input[type="search"], .field) { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+.field { min-height: 44px; }

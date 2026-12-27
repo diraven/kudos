@@ -20,7 +20,7 @@ export const onOtherTabState = (run) => addEventListener('storage', (e) => { if 
 export const start = (secret) => setState({ secret, base: null, version: 0 });
 
 // Is there anything here the server hasn't got?
-export const pending = () => { const { base } = state(); return !base || fingerprint(load()) !== fingerprint(base); };
+export const pending = (data = load(), { base } = state()) => !base || fingerprint(data) !== fingerprint(base);
 
 // ---------- merging ----------
 

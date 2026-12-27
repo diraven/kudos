@@ -1,4 +1,4 @@
-// Kudos cards for other pages, used like a small SDK. Serve src/ (app.js, picker.js and emoji/ aren't needed) next to
+// Kudos cards for other pages, used like a small SDK. Serve this file and those it reaches (README.md) next to
 // the page, then:
 //
 //   const kudos = await import('./kudos/sdk.js');

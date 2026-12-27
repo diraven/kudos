@@ -29,11 +29,16 @@ try {
   // fixing a field clears its red at once
   await b.fill('.badge textarea.title', 'First steps');
   await fine('.badge textarea.title');
-  assert.equal(await b.textContent('.problem'), '');
+  await b.waitForSelector('.problem', { state: 'detached' });
   await b.fill('.badge input.to', 'DiRaven');
   // an icon longer than one emoji or two letters is wrong, even while the title is empty
   await b.fill('.badge textarea.title', '');
+  // the emoji may still be loading, which takes nothing away from someone typing
+  await b.route('**/en.js', async (route) => { await new Promise((done) => setTimeout(done, 300)); await route.continue(); });
   await b.click('.badge .emblem');
+  await b.focus('.own-icon input');
+  await b.waitForSelector('.emoji-grid button');
+  assert.equal(await b.evaluate(() => document.activeElement.name), 'i');
   await b.fill('.own-icon input', 'abc');
   await red('.badge .emblem');
   await red('.badge textarea.title');
@@ -119,7 +124,7 @@ try {
   // a field left empty turns red without any button
   await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="false"][placeholder="První krůčky"]');
   await csBuilder.click('.badge textarea.title');
-  await csBuilder.click('.edit-hint');
+  await csBuilder.click('.hint');
   await csBuilder.waitForSelector('.badge textarea.title[aria-invalid="true"]');
   await csBuilder.click('.badge .emblem');
   await csBuilder.fill('.emoji-picker input[type="search"]', 'motýl');
@@ -144,12 +149,14 @@ try {
   assert.equal(await pl.textContent('.badge.big .foot'), '— diraven, 4 gru 2026');
 
   // "Why?" opens the story (English until translated) and closes with Escape
-  await csBuilder.click('button.why-link');
-  await csBuilder.waitForSelector('dialog.why[lang="en"] h2:text("Why")');
-  assert.ok(await csBuilder.isVisible('dialog.why .why-foot[lang="cs"] a[href="https://github.com/diraven/kudos"]'));
-  assert.ok(await csBuilder.isVisible('dialog.why .why-foot a[href="https://savelife.in.ua/en/donate-en/"]:text("Vrať se živý")'));
-  await csBuilder.keyboard.press('Escape');
-  await csBuilder.waitForSelector('dialog.why', { state: 'detached' });
+  await csBuilder.click('footer button');
+  await csBuilder.waitForSelector('dialog[lang="en"] h2:text("Why")');
+  assert.ok(await csBuilder.isVisible('dialog .foot[lang="cs"] a[href="https://github.com/diraven/kudos"]'));
+  assert.ok(await csBuilder.isVisible('dialog .foot a[href="https://savelife.in.ua/en/donate-en/"]:text("Vrať se živý")'));
+  await csBuilder.click('dialog .close');
+  await csBuilder.waitForSelector('dialog', { state: 'detached' });
+  // the focus is back on what opened it
+  assert.equal(await csBuilder.evaluate(() => Boolean(document.activeElement.closest('footer'))), true);
 
   // the emoji page: the picker shown open, in the asked language; a click copies the emoji and keeps it open
   const em = await page(`${home}emoji/?lang=uk`, { viewport: { width: 1100, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -163,9 +170,9 @@ try {
   assert.equal(await em.getAttribute('.logo', 'href'), home);
   // every page ends with the same footer, and starts with the same header
   for (const p of [b, v, em]) {
-    assert.equal(await p.locator('.site-head .logo').textContent(), 'Kudos!');
-    assert.equal(await p.locator('footer.site-foot').count(), 1);
-    assert.equal(await p.locator('footer.site-foot button.why-link').count(), 1);
+    assert.equal(await p.locator('header .logo').textContent(), 'Kudos!');
+    assert.equal(await p.locator('footer').count(), 1);
+    assert.equal(await p.locator('footer button').count(), 1);
     assert.equal(await p.locator('.menu-list select.lang').count(), 1);
   }
   if (shots) await em.screenshot({ path: `${shots}/emoji.png` });

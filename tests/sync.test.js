@@ -15,7 +15,8 @@ globalThis.localStorage = {
 const use = (name) => { device = name; if (!devices.has(name)) devices.set(name, new Map()); };
 use('phone');
 
-const { add, amend, byLink, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
+const { add, amend, entryFor, hashOf, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
+const byLink = async (link) => entryFor(load().items, link, await hashOf(link));
 const { MAX_BYTES, derive, newSecret, readPairing, seal, toWords } = await import('../src/secret.js');
 const { fingerprint, known, merge, pending, start, state, syncOnce, unpairAll } = await import('../src/sync.js');
 

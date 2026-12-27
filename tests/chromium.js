@@ -5,7 +5,7 @@ import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const root = new URL('..', import.meta.url).pathname;
+const root = new URL('../dist/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 export const shots = process.env.SHOTS;
 

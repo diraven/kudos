@@ -265,7 +265,6 @@ a { color: var(--accent); }
 }
 
 .viewer-inner { width: 100%; max-width: 34rem; margin-block: auto; }
-.viewer > .site-foot { margin-top: 3rem; }
 
 /* legendary and unique: a night sky, in light and dark mode alike, glowing in the tier's colours */
 .viewer.sky {
@@ -297,7 +296,6 @@ a { color: var(--accent); }
   --accent: #f07800;
   --focus: #f07800;
 }
-.viewer.sky-legendary .btn.primary { color: #1f1100; }
 body:has(.viewer.sky) { background: #060512; }
 /* the card carries its own sky, so the page's is dimmed behind it: fainter, softer stars under a dark veil */
 .viewer.sky { box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 0.5); }
@@ -348,106 +346,10 @@ body:has(.viewer.sky) { background: #060512; }
   color: var(--muted);
 }
 
-.reveal { animation: pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-
-@keyframes pop { from { opacity: 0; transform: scale(0.85) translateY(12px); } }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-top: 1.5rem;
-}
-
-.error {
-  text-align: center;
-  padding: 2rem 1.5rem;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
-
-.error h1 { margin: 0 0 0.5rem; font-size: 1.3rem; }
-.error p { margin: 0; color: var(--muted); }
-
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
 .confetti i { position: absolute; display: block; border-radius: 2px; font-style: normal; }
 .confetti .ring { position: absolute; width: 60px; height: 60px; border-radius: 50%; border: 3px solid #a9e4f5; box-shadow: 0 0 18px #b9a7e6, inset 0 0 12px #cfeef7; }
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 29; background: radial-gradient(circle, rgba(255,255,255,.85), rgba(169,228,245,.35) 45%, transparent 70%); }
-
-/* ---------- buttons ---------- */
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.95rem;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover { filter: brightness(1.08); }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-
-/* ---------- builder ---------- */
-
-.builder { max-width: 980px; margin: 0 auto; padding: 2rem 1rem 1.5rem; min-height: 100dvh; display: flex; flex-direction: column; }
-.builder > :not(.site-foot):nth-last-child(2) { margin-bottom: 3rem; }
-
-.editor { display: grid; gap: 1rem; max-width: 34rem; margin: 0 auto; }
-.edit-hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
-
-input[type="text"], input[type="search"] {
-  width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.problem { margin: 0; color: #d6283b; font-size: 0.9rem; }
-
-.toast {
-  position: fixed;
-  left: 50%;
-  bottom: 1.5rem;
-  transform: translateX(-50%);
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.9rem;
-  box-shadow: var(--shadow);
-}
-
-/* the same footer on every page, pushed to the bottom of the screen on a short one */
-.site-foot {
-  margin-top: auto;
-  margin-inline: auto;
-  width: 100%;
-  max-width: 34rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.85rem;
-  display: grid;
-  gap: 0.6rem;
-  justify-items: center;
-  text-align: center;
-}
-.site-foot p { margin: 0; }
-.site-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 1.1rem; }
 
 /* ---------- embed ---------- */
 
@@ -466,68 +368,6 @@ body.embed { background: transparent; }
 @media (prefers-color-scheme: dark) {
   .tier-label { color: var(--tier-2); }
   .tier-common .tier-label { color: var(--muted); }
-}
-
-/* ---------- language picker ---------- */
-
-
-.lang {
-  padding: 0.35rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-
-/* ---------- why ---------- */
-
-.why-link {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--accent);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-dialog.why {
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100dvh - 48px);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-
-dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
-
-.why-inner { position: relative; padding: 1.5rem 1.5rem 1.25rem; }
-.why-inner h2 { margin: 0 0 0.75rem; font-size: 1.4rem; }
-.why-inner p { margin: 0 0 0.9rem; line-height: 1.6; }
-.why-inner p:last-child { margin-bottom: 0; }
-.why-foot { margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); font-size: 0.9rem; color: var(--muted); }
-.why-foot p { margin: 0 0 0.4rem; }
-.why-links { font-weight: 600; }
-
-.why-close {
-  position: absolute;
-  top: 0.6rem;
-  right: 0.7rem;
-  background: none;
-  border: 0;
-  color: var(--muted);
-  font-size: 1.5rem;
-  line-height: 1;
-  padding: 0.25rem 0.5rem;
-  cursor: pointer;
 }
 
 /* ---------- signed by the site owner: the logo in the corner, explained on hover ---------- */
@@ -572,57 +412,6 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 .mark:hover::after, .mark:focus-visible::after, .mark:focus::after { opacity: 1; transform: none; }
 .mark:focus-visible { border-radius: 4px; box-shadow: 0 0 0 2px var(--tier); }
 
-/* ---------- emoji picker ---------- */
-
-.emoji-picker {
-  margin-top: 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  padding: 0.6rem;
-  display: grid;
-  gap: 0.5rem;
-}
-.emoji-picker[hidden] { display: none; }
-.emoji-picker input[type="search"] { width: 100%; }
-.emoji-tabs { display: flex; gap: 0.2rem; overflow-x: auto; }
-.emoji-tabs button {
-  flex: none;
-  width: 2.2rem;
-  height: 2.2rem;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  font-size: 1.15rem;
-  cursor: pointer;
-  opacity: 0.55;
-}
-.emoji-tabs button[aria-selected="true"] { opacity: 1; background: color-mix(in srgb, var(--accent) 15%, transparent); }
-.emoji-tabs button:hover { opacity: 1; }
-.emoji-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr));
-  max-height: 15rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.emoji-grid button {
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  font-size: 1.35rem;
-  line-height: 1;
-  cursor: pointer;
-}
-.emoji-grid button:hover, .emoji-grid button:focus-visible { background: color-mix(in srgb, var(--accent) 15%, transparent); }
-.emoji-page .emoji-picker { margin-top: 1.5rem; }
-.emoji-picker.inline .emoji-grid { max-height: min(32rem, calc(100dvh - 18rem)); min-height: 12rem; grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr)); }
-.emoji-picker.inline .emoji-grid button { font-size: 1.7rem; }
-.emoji-more-rows { grid-column: 1 / -1; height: 1px; }
-.emoji-more-rows[hidden] { display: none; }
-.emoji-none { grid-column: 1 / -1; margin: 0.5rem; color: var(--muted); font-size: 0.9rem; }
-
 /* a card's tier band, after every other tier-label and mark rule so its colours win */
 .badge > .tier-label.band {
   grid-column: 1 / -1;
@@ -652,46 +441,3 @@ dialog.why::backdrop { background: rgb(10 8 20 / 0.55); }
 .badge.tier-unique > .tier-label.band { background: linear-gradient(90deg, #d6283b, #8a5cff); }
 .badge.signed .mark { top: 0.15rem; right: 0.6rem; width: 1.25rem; height: 1.25rem; color: #fff; }
 .badge.signed.tier-legendary .mark { color: #2a1606; }
-
-/* ---------- the builder's card: every part a field, outlined faintly until touched ---------- */
-
-.badge.editing :is(input, textarea, select) {
-  width: auto;
-  min-width: 0;
-  margin: -1px 0;
-  padding: 0 0.25rem;
-  border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  text-align: inherit;
-  field-sizing: content;
-}
-.badge.editing :is(input, textarea, select):hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
-.badge.editing :is(input, textarea, select):focus { outline: none; border-style: solid; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
-.badge.editing ::placeholder { color: inherit; opacity: 0.5; }
-.badge.editing :is(input, textarea)[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
-/* the band is already coloured, so its tint is stronger to show at all */
-.badge.editing > .band input[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
-.badge.editing .emblem[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
-.own-icon input[aria-invalid="true"] { border-color: #e03131; }
-.badge.editing textarea { display: block; width: calc(100% + 0.5rem); margin-inline: -0.25rem; resize: none; overflow: hidden; min-height: 0; }
-.badge.editing textarea.title { font-weight: 700; line-height: 1.25; margin-block: 0.1rem 0.15rem; }
-.badge.editing textarea.desc { margin-top: 0.7rem; }
-.badge.editing > .tier-label.band .to { margin-left: auto; text-align: right; max-width: 55%; }
-.badge.editing .foot input { font-style: italic; }
-.badge.editing .foot .by { color: var(--text); }
-
-.tier-pick select { appearance: none; cursor: pointer; }
-.tier-pick select + span { margin-left: 0.25rem; pointer-events: none; }
-.tier-pick option { color: var(--text); background: var(--surface); text-transform: none; }
-
-/* the emblem opens the emoji picker */
-.badge.editing .emblem { padding: 0.25rem; margin: -0.25rem; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; color: inherit; cursor: pointer; font: inherit; }
-.badge.editing .emblem:hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
-.badge.editing .emblem:hover .hex { filter: brightness(1.15); }
-.badge.editing .emblem:focus-visible, .badge.editing .emblem[aria-expanded="true"] { outline: none; border-style: solid; border-color: currentColor; }
-.own-icon { display: grid; gap: 0.3rem; font-size: 0.8rem; color: var(--muted); }
