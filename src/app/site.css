@@ -1,0 +1,58 @@
+/* What the pages of the site share. Everything else is with its component, and the cards' styles are in ../style.css,
+   which other pages load with the SDK. */
+
+:root { --danger: #d6283b; --on-accent: #fff; }
+@media (prefers-color-scheme: dark) { :root { --danger: #ff8a98; --on-accent: #16141f; } }
+/* dark in every mode */
+.viewer.sky { --danger: #ff8a98; }
+
+[hidden] { display: none !important; }
+
+/* ---------- page ---------- */
+
+.page { display: flex; flex-direction: column; max-width: 72rem; min-height: 100dvh; margin: 0 auto; padding: 2rem 1rem 1.5rem; }
+:is(.page, .viewer) > :nth-last-child(2) { margin-bottom: 3rem; }
+.page-title { margin: 0; text-align: center; font-size: 1.15rem; }
+.hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.problem { margin: 0; color: var(--danger); font-size: 0.9rem; }
+.actions { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1.5rem; }
+
+/* ---------- buttons and fields ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--danger); }
+/* the one button of a page: there when looked for, but the card is brighter */
+.btn.quiet { padding-inline: 1.4rem; border-color: color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 999px; background: none; color: var(--accent); }
+.btn.quiet:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.link { padding: 0.6rem; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* tags, and mine, sent or received: they hang from a card (Labels.svelte); picked filters look the same */
+.label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 34px; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.label:hover { border-color: var(--accent); }
+
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.9rem; }
+.row .btn { flex: 1 1 auto; }
+.notice { padding: 0.8rem 1rem; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, var(--surface)); }
+div.notice { margin-bottom: 0.9rem; }
+
+:is(input[type="text"], input[type="search"], .field) { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+.field { min-height: 44px; }

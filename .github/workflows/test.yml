@@ -8,5 +8,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: npm ci && npm install --no-save playwright && npx playwright install --with-deps chromium
       - run: npm test

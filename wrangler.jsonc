@@ -7,10 +7,18 @@
   "workers_dev": true,
   "preview_urls": true,
   // `wrangler preview`, which builds the branches, needs this block even when it's empty
-  "previews": {},
+  "previews": {
+    "d1_databases": [{ "binding": "DB", "database_name": "kudos-preview", "database_id": "a63284f9-11b7-4f90-9ef4-820118f6ceae" }],
+    "ratelimits": [{ "name": "SAVES", "namespace_id": "2", "simple": { "limit": 10, "period": 60 } }]
+  },
+  // sync: the encrypted collections, saves a minute for each of them, and the nightly clean-up
+  "d1_databases": [{ "binding": "DB", "database_name": "kudos", "database_id": "dac2056b-35da-4984-9cdf-11ea47098e7c" }],
+  "ratelimits": [{ "name": "SAVES", "namespace_id": "1", "simple": { "limit": 10, "period": 60 } }],
+  "triggers": { "crons": ["10 0 * * *"] },
+  // BUILT: the tests build once, then start several servers
+  "build": { "command": "[ -n \"$BUILT\" ] || npm run build" },
   "assets": {
-    // the repo root; .assetsignore lists the parts that are the site
-    "directory": ".",
+    "directory": "dist",
     // everything else is a plain file, which is free and never counts as a Worker request
     "run_worker_first": ["/api/*"]
   }

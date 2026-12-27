@@ -1,9 +1,0 @@
-# Nothing in the repo is served unless it's let in here.
-/*
-!/index.html
-!/assets/
-!/emoji/
-!/src/
-# Not even there: private keys and dotfiles, which a deploy from a working copy would upload.
-*.pem
-.*

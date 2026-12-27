@@ -58,9 +58,8 @@ const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
 const isPair = (icon) => !isLetters(icon) && [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(icon)].length > 1;
 export const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? 'icon pair' : 'icon');
 
-// edit: the builder's own fields in place of the card's text (tier, to, title, desc, foot), and attributes
-// that make the emblem a button (emblem), so the card it edits is this very card.
-export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href, target = '_blank', edit } = {}) {
+// The editor lays out the same card with fields in place of the text (app/Editor.svelte).
+export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href, target = '_blank' } = {}) {
   // One layout at every size: `big` (the viewer page) only scales it up.
   const icon = badge.i || DEFAULT_ICON;
   const sky = SKY_TIERS.includes(badge.r);
@@ -69,15 +68,15 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', t
     { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
     sky && starSky({ stars: size === 'big' ? 60 : 30, meteors: [[12, 95, 2]] }),
     // the tier is a band of its colour across the top, with the achiever beside it
-    h('p', { class: 'tier-label band' }, edit?.tier ?? t(`label.${badge.r}`),
-      edit?.to ?? (badge.to && h('span', { class: 'to', title: t('unlockedBy', { name: badge.to }) }, badge.to))),
-    h(edit?.emblem ? 'button' : 'div', { class: 'emblem', 'aria-hidden': edit?.emblem ? undefined : 'true', ...edit?.emblem },
+    h('p', { class: 'tier-label band' }, t(`label.${badge.r}`),
+      badge.to && h('span', { class: 'to', title: t('unlockedBy', { name: badge.to }) }, badge.to)),
+    h('div', { class: 'emblem', 'aria-hidden': 'true' },
       h('div', { class: 'hex' },
         h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
-    h('div', { class: 'head' }, edit?.title ?? h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
-    edit?.desc ?? (badge.d && h('p', { class: 'desc' }, badge.d)),
+    h('div', { class: 'head' }, h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
+    badge.d && h('p', { class: 'desc' }, badge.d),
     // who gave it and when run along the bottom like a signature
-    edit?.foot ?? footer(badge),
+    footer(badge),
     // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
     // unless the whole card is already a link (the embed)
     issuer && (issuerUrl && tag !== 'a'
@@ -110,14 +109,11 @@ const SHARE_CSS = `
 const STYLE_URL = new URL('./style.css', import.meta.url).href;
 
 // The site's stylesheet as the image needs it: the dark-mode rules applied, other media queries (screen size, motion) left out.
-// It comes from the page's own copy, already loaded; a page without one fetches it.
 async function shareStyles() {
-  let list = [...document.styleSheets].find((sheet) => sheet.href === STYLE_URL)?.cssRules;
-  if (!list) {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(await fetch(STYLE_URL).then((response) => response.text()));
-    list = sheet.cssRules;
-  }
+  const response = await fetch(STYLE_URL);
+  if (!response.ok) throw new Error('No styles');
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(await response.text());
   const rules = [];
   const keep = (from) => {
     for (const rule of from) {
@@ -125,7 +121,7 @@ async function shareStyles() {
       else if (rule.conditionText.includes('prefers-color-scheme: dark')) keep(rule.cssRules);
     }
   };
-  keep(list);
+  keep(sheet.cssRules);
   return rules.join('\n') + SHARE_CSS;
 }
 
