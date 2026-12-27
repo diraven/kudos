@@ -1,22 +1,14 @@
 <!-- Syncing the collection between devices, on the profile. -->
-<script module>
-  import { Busy } from './ui.svelte.js';
-
-  // turning sync on goes on, and says how it went, even when the page is drawn anew meanwhile, as in another language
-  const busy = new Busy();
-  let turningOn = $state(false);
-  let why = $state.raw(null); // what went wrong just now
-</script>
-
 <script>
   import { locale, t } from '../i18n.js';
   import { MAX_BYTES, toWords } from '../secret.js';
   import PairDialog from './PairDialog.svelte';
   import QrCode from './QrCode.svelte';
   import { note, problem, sync, syncNow, turnOff, turnOn } from './syncing.svelte.js';
-  import { copy, home, openDialog, toast } from './ui.svelte.js';
+  import { Busy, copy, home, openDialog, toast } from './ui.svelte.js';
   import UnpairDialog from './UnpairDialog.svelte';
 
+  const busy = new Busy();
   let showQr = $state(false);
   let words = $state.raw({}); // { secret, list }
   const link = $derived(`${home}#pair.${sync.here.secret}`);
@@ -28,13 +20,8 @@
     return t('sync.line.ok', { time: new Date(sync.here.at).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) });
   });
 
-  // on only once the first sync is through: until then it is still being turned on
-  const start = () => busy.run(async () => {
-    turningOn = true;
-    try { why = await turnOn(); } finally { turningOn = false; }
-  });
+  const start = () => busy.run(async () => { sync.why = await turnOn(); });
   const stop = () => {
-    why = null;
     turnOff();
     toast(t('sync.turnedOff'));
   };
@@ -44,7 +31,8 @@
   });
 </script>
 
-{#if sync.isOn && !turningOn}
+<!-- on only once the first sync is through -->
+{#if sync.isOn && !sync.turningOn}
   <h2>{t('sync.isOn')}</h2>
   <p id="sync-line" role="status" class={{ notice: !sync.isFine }}>{line}</p>
   <!-- only once it matters -->
@@ -80,12 +68,12 @@
   <div class="row"><button class="btn danger" type="button" onclick={() => openDialog(UnpairDialog)}>{t('sync.unpair')}</button></div>
 {:else}
   <h2>{t('sync.title')}</h2>
-  {#if why}<p class="notice" role="alert">{problem(why)}</p>{/if}
+  {#if sync.why}<p class="notice" role="alert">{problem(sync.why)}</p>{/if}
   {#if sync.here.unpaired}<p class="notice" role="alert">{t('sync.wasUnpaired')}</p>{/if}
   <p>{t('sync.intro')}</p>
   <div class="row">
-    <button class="btn primary" type="button" disabled={busy.now} onclick={start}>{t('sync.turnOn')}</button>
-    <button class="btn" type="button" disabled={busy.now} onclick={() => openDialog(PairDialog)}>{t('sync.haveCode')}</button>
+    <button class="btn primary" type="button" disabled={sync.turningOn} onclick={start}>{t('sync.turnOn')}</button>
+    <button class="btn" type="button" disabled={sync.turningOn} onclick={() => openDialog(PairDialog)}>{t('sync.haveCode')}</button>
   </div>
 {/if}
 

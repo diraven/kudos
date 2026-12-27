@@ -18,6 +18,8 @@ class Sync {
   status = $state.raw('idle');
   // what this device knows, as sync.js keeps it
   here = $state.raw(state());
+  turningOn = $state(false); // until the first sync is through
+  why = $state.raw(null); // what went wrong the last time it was turned on here
   isOn = $derived(Boolean(this.here.secret));
   isFine = $derived(FINE.includes(this.status));
   // in short, for the menu: a string of its own, and how good that is
@@ -104,14 +106,20 @@ export function startSyncing() {
 
 // Resolves with nothing once the collection is synced with this secret, or with why it couldn't be, leaving all as it was.
 export async function turnOn(secret = newSecret(), codeSaved = false) {
-  await running;
-  const was = state();
-  try { start(secret); } catch { return 'storage'; }
-  await syncNow();
-  if (state().base) { note({ codeSaved }); return null; }
-  const why = state().unpaired ? 'unpaired' : sync.status;
-  turnOff(was);
-  return why;
+  sync.turningOn = true;
+  sync.why = null;
+  try {
+    await running;
+    const was = state();
+    try { start(secret); } catch { return 'storage'; }
+    await syncNow();
+    if (state().base) { note({ codeSaved }); return null; }
+    const why = state().unpaired ? 'unpaired' : sync.status;
+    turnOff(was);
+    return why;
+  } finally {
+    sync.turningOn = false;
+  }
 }
 
 export function turnOff(to = {}) {
