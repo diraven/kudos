@@ -1,12 +1,12 @@
 // The visitor's own collection of kudos, kept in this browser. No page code in here.
 //
-// Stored as { names: [who the visitor is], tags: [name], items: [{ id, ...the card's fields, tags, link, hashes, added, edited }], removed: { id: when } }.
+// Stored as { names: [who the visitor is], tags: [name], items: [{ id, ...the card's fields, tags, origin, kind, link, hashes, added, edited }], removed: { id: when } }.
 // `issuer` is who signed the link, checked when it came in, or null. `link` is the current link fragment. `hashes` names every link the entry has had, the one it came from included, so an
-// old link still finds it after edits. `removed` tells other devices what was taken out (sync.js).
+// old link still finds it after edits. `origin` and `kind` say whether it is mine, sent or received (kindOf). `removed` tells other devices what was taken out (sync.js).
 
 import config from './config.js';
 import { encode, open } from './codec.js';
-import { t, strings, LANGS } from './i18n.js';
+import { strings, LANGS } from './i18n.js';
 
 const STORE = 'kudos-collection';
 const FIELDS = ['t', 'd', 'i', 'r', 'to', 'by', 'on'];
@@ -20,9 +20,9 @@ export const fieldsOf = (kudos) => Object.fromEntries(FIELDS.filter((key) => kud
 export function load() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE));
-    if (data) return { names: [], removed: {}, ...data };
+    if (data) return { names: [], removed: {}, ...upToDate(data) };
   } catch { /* storage blocked: nothing is kept */ }
-  return { names: [], tags: [t('tag.mine'), t('tag.sent'), t('tag.received')], items: [], removed: {} };
+  return { names: [], tags: [], items: [], removed: {} };
 }
 
 // Edits what is stored right now, so a change from another tab is never written over. False when the browser won't store it.
@@ -46,7 +46,7 @@ export const onChange = (run) => listeners.push(run);
 
 export const onOtherTab = (run) => addEventListener('storage', (e) => { if (e.key === STORE || e.key === null) run(); });
 
-const unique = (list) => [...new Set(list)];
+export const unique = (list) => [...new Set(list)];
 
 // ---------- entries ----------
 
@@ -66,19 +66,19 @@ export const sameAs = (link) => current(load().items, link);
 export const entryFor = (items, link, hash) => current(items, link) ?? items.find((item) => item.hashes.includes(hash));
 
 // read: what open() found in the link, so an entry never claims more than its link proves.
-async function entryOf(link, { badge, issuer }, tags, added = Date.now()) {
-  return { id: crypto.randomUUID(), ...badge, issuer, tags, link, hashes: [await hashOf(link)], added, edited: added };
+async function entryOf(link, { badge, issuer }, more, added = Date.now()) {
+  return { id: crypto.randomUUID(), ...badge, issuer, tags: [], ...more, link, hashes: [await hashOf(link)], added, edited: added };
 }
 
-// A link that is already here, from a second click or another tab, doesn't go in twice.
-export async function add(link, read, tags) {
-  const entry = await entryOf(link, read, tags);
+// more: { tags, origin, kind }. A link that is already here, from a second click or another tab, doesn't go in twice.
+export async function add(link, read, more) {
+  const entry = await entryOf(link, read, more);
   return change((data) => { if (!current(data.items, link)) data.items.push(entry); });
 }
 
 // Saves an edit of `was`, the entry as the editor opened it, over what is stored by now: another tab may have changed it.
-export async function amend(was, link, read, tags) {
-  const next = await entryOf(link, read, tags);
+export async function amend(was, link, read, { tags, kind }) {
+  const next = await entryOf(link, read, { origin: was.origin });
   return change((data) => {
     const at = data.items.findIndex((item) => item.id === was.id);
     const now = data.items[at] ?? was;
@@ -86,6 +86,7 @@ export async function amend(was, link, read, tags) {
       ...next,
       id: was.id,
       added: was.added,
+      kind: kind === was.kind ? now.kind : kind,
       hashes: unique([...now.hashes, ...next.hashes]),
       tags: unique([...now.tags.filter((tag) => tags.includes(tag) || !was.tags.includes(tag)), ...tags.filter((tag) => !was.tags.includes(tag))]),
     };
@@ -93,6 +94,11 @@ export async function amend(was, link, read, tags) {
     else data.items[at] = merged;
   });
 }
+
+// Changes what isn't on the card: { tags } or { kind }.
+export const label = (id, more) => change((data) => {
+  data.items = data.items.map((item) => (item.id === id ? { ...item, ...more, edited: Date.now() } : item));
+});
 
 export const remove = (id) => change((data) => {
   // never before the last edit, which may carry the time of a device whose clock is ahead
@@ -105,19 +111,32 @@ export const putBack = (entry) => change((data) => {
   delete data.removed[entry.id];
 });
 
-// ---------- tags ----------
+// ---------- mine, sent or received ----------
 
-// The ready-made tag of a kind: mine, sent or received, in whatever language it was made, unless it was renamed or deleted.
-const readyTag = (kind, tags) => Object.keys(LANGS).map((code) => strings(code)[`tag.${kind}`]).find((tag) => tags.includes(tag));
+export const KINDS = ['mine', 'sent', 'received'];
 
-// The tags that fit a card, going by the visitor's names; `otherwise` is the kind when they don't tell.
-export function tagsFor({ to = '', by = '' }, otherwise, { names, tags } = load()) {
+// What the visitor said it is; or what the names on the card say; or, when those could mean anyone, how it got here.
+// So it follows the visitor's names whenever they change, but never overrules the visitor.
+export function kindOf({ kind, origin, to = '', by = '' }, names) {
   const isMe = (name) => names.some((mine) => mine.toLowerCase() === name.trim().toLowerCase());
-  let kind = otherwise;
-  if (isMe(to)) kind = by.trim() && !isMe(by) ? 'received' : 'mine';
-  else if (isMe(by)) kind = to.trim() ? 'sent' : 'mine';
-  return [readyTag(kind, tags)].filter(Boolean);
+  if (kind) return kind;
+  if (isMe(to) && !isMe(by) && by.trim()) return 'received';
+  if (isMe(by) && !isMe(to)) return to.trim() ? 'sent' : 'mine';
+  return origin;
 }
+
+// Kinds used to be ready-made tags, in the language of the day. An entry from then has them as its origin.
+const kindOfTag = Object.fromEntries(Object.keys(LANGS).flatMap((code) => KINDS.map((kind) => [strings(code)[`tag.${kind}`], kind])));
+const withoutKinds = (tags, items) => (items.length && items.every((item) => item.origin) ? tags : tags.filter((tag) => !Object.hasOwn(kindOfTag, tag)));
+function withOrigin(item) {
+  if (item.origin) return item;
+  const kinds = item.tags.map((tag) => kindOfTag[tag]);
+  const origin = ['received', 'sent', 'mine'].find((kind) => kinds.includes(kind)) ?? (item.by && item.by !== item.to ? 'received' : 'mine');
+  return { ...item, origin, tags: withoutKinds(item.tags, []) };
+}
+export const upToDate = (data) => ({ ...data, items: data.items.map(withOrigin), tags: withoutKinds(data.tags, data.items) });
+
+// ---------- tags ----------
 
 // Renames a tag everywhere, or with no new name takes it off everything.
 export const replaceTag = (tag, next) => change((data) => {
@@ -145,7 +164,9 @@ const namesIn = (list) => texts(list, (name) => name.trim() && name.length <= NA
 
 // An entry from outside, with everything its link says read from the link again.
 async function entryFrom(item) {
-  const entry = await entryOf(item.link, await open(item.link, config.keys), tagsIn(item.tags), Number.isFinite(item.added) ? item.added : undefined);
+  const known = (kind) => (KINDS.includes(kind) ? kind : undefined);
+  const more = { tags: tagsIn(item.tags), origin: known(item.origin), kind: known(item.kind) };
+  const entry = withOrigin(await entryOf(item.link, await open(item.link, config.keys), more, Number.isFinite(item.added) ? item.added : undefined));
   return { ...entry, hashes: unique([...entry.hashes, ...texts(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
 }
 
@@ -154,7 +175,7 @@ async function entryFrom(item) {
 export async function readData({ items, names, tags, removed }) {
   const fits = (id, when) => /^[\w-]{1,64}$/.test(id) && Number.isFinite(when);
   if (!items.every((item) => fits(item.id, item.edited)) || !Object.entries(removed).every((entry) => fits(...entry))) throw new Error('Not a collection');
-  return { items: await Promise.all(items.map(async (item) => ({ ...await entryFrom(item), id: item.id, edited: item.edited }))), names: names && namesIn(names), tags: tagsIn(tags), removed };
+  return { items: await Promise.all(items.map(async (item) => ({ ...await entryFrom(item), id: item.id, edited: item.edited }))), names: names && namesIn(names), tags: withoutKinds(tagsIn(tags), items), removed };
 }
 
 // Adds what a backup holds to what is here. The file may come from anyone, so every card is read from its link again.
@@ -175,7 +196,7 @@ export async function restore(text) {
       added++;
     }
     data.names = unique([...data.names, ...namesIn(file.names)]);
-    data.tags = unique([...data.tags, ...tagsIn(file.tags)]);
+    data.tags = unique([...data.tags, ...withoutKinds(tagsIn(file.tags), file.items.filter(Boolean))]);
   });
   return stored ? { added, skipped: file.items.length - added } : null;
 }

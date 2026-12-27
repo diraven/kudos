@@ -38,7 +38,6 @@ export function go(fragment) {
 export function speak(lang) {
   setLang(lang);
   ui.lang = getLang();
-  reread(); // an empty collection has ready-made tags in this language
 }
 
 // ---------- dialogs and messages ----------

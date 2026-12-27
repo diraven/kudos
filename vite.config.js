@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
@@ -6,13 +6,17 @@ import { defineConfig } from 'vite';
 const SDK = ['codec.js', 'config.js', 'i18n.js', 'logo.js', 'render.js', 'sdk.js', 'style.css'];
 const sdk = {
   name: 'sdk',
-  closeBundle() {
-    mkdirSync('dist/src', { recursive: true });
-    for (const file of SDK) cpSync(`src/${file}`, `dist/src/${file}`);
+  generateBundle() {
+    for (const file of SDK) this.emitFile({ type: 'asset', fileName: `src/${file}`, source: readFileSync(`src/${file}`) });
   },
 };
 
+// Cloudflare names the branch it builds. Anything but a named branch other than main is the real site.
+const { WORKERS_CI_BRANCH: branch, PREVIEW } = process.env;
+const isPreview = Boolean(PREVIEW || (branch && branch !== 'main'));
+
 export default defineConfig({
+  define: { __PREVIEW__: isPreview },
   // the site works in any folder
   base: './',
   plugins: [svelte({

@@ -3,7 +3,7 @@
 // The server holds one encrypted copy with a version number. A device downloads it, merges it with its own, and
 // uploads the result, which the server refuses if another device got there first.
 
-import { change, load, payloadOf, readData } from './collection.js';
+import { change, KINDS, load, payloadOf, readData, unique, upToDate } from './collection.js';
 import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 
 // ---------- what this device knows ----------
@@ -13,7 +13,12 @@ import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 // { unpaired: true } once another device has cut this one off. {} while sync is off.
 const STORE = 'kudos-sync';
 export function state() {
-  try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; }
+  try {
+    const known = JSON.parse(localStorage.getItem(STORE)) ?? {};
+    return known.base ? { ...known, base: upToDate(known.base) } : known;
+  } catch {
+    return {};
+  }
 }
 export const setState = (next) => localStorage.setItem(STORE, JSON.stringify(next));
 export const onOtherTabState = (run) => addEventListener('storage', (e) => { if (e.key === STORE) run(); });
@@ -28,25 +33,29 @@ export const pending = (data = load(), { base } = state()) => !base || fingerpri
 function mergeNames(base, mine = [], theirs = mine) {
   const same = (names) => names.join() === base?.join();
   if (same(mine)) return theirs;
-  return same(theirs) ? mine : [...new Set([...mine, ...theirs])];
+  return same(theirs) ? mine : unique([...mine, ...theirs]);
 }
 
 // Tags from both sides count, except one that either side has taken off since they last agreed.
 function mergeTags(base, mine, theirs) {
-  return [...new Set([...theirs, ...mine])].filter((tag) => !base?.includes(tag) || (mine.includes(tag) && theirs.includes(tag)));
+  return unique([...theirs, ...mine]).filter((tag) => !base?.includes(tag) || (mine.includes(tag) && theirs.includes(tag)));
 }
 
 // Changed on one side only: that side counts. On both: the newer edit.
-const later = (base, a, b) => {
-  if (base?.link === a.link) return b;
-  return base?.link === b.link || newer(a, b) ? a : b;
+const later = (base, a, b, key = 'link') => {
+  if (base?.[key] === a[key]) return b;
+  return base?.[key] === b[key] || newer(a, b) ? a : b;
 };
 const newer = (a, b) => (a.edited !== b.edited ? a.edited > b.edited : a.link >= b.link);
 const older = (a, b) => (a.added !== b.added ? a.added < b.added : a.id < b.id);
 
 function mergeItem(base, a, b) {
-  const hashes = [...new Set([...a.hashes, ...b.hashes])];
-  return { ...later(base, a, b), added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
+  const hashes = unique([...a.hashes, ...b.hashes]);
+  // nobody takes a kind off, so one that is missing is only unknown to that device
+  const kind = later(base, a, b, 'kind').kind ?? a.kind ?? b.kind;
+  // when it was made on one device and its link opened on another, it is the visitor's own
+  const origin = KINDS.find((one) => [a.origin, b.origin].includes(one));
+  return { ...later(base, a, b), kind, origin, added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
 }
 
 // base: what both sides had when this device last synced, or null for a first meeting.
@@ -68,9 +77,7 @@ export function merge(base, mine, theirs) {
     if (twin) removed[item.id] = Math.max(removed[item.id] ?? 0, item.edited);
   }
   for (const { id } of items.values()) delete removed[id];
-  // a new device's ready-made tags, perhaps in another language, are nothing the visitor chose
-  const tags = base || mine.items.length ? mine.tags : [];
-  return { items: [...items.values()], names: mergeNames(base?.names, mine.names, theirs.names), tags: mergeTags(base?.tags, tags, theirs.tags), removed };
+  return { items: [...items.values()], names: mergeNames(base?.names, mine.names, theirs.names), tags: mergeTags(base?.tags, mine.tags, theirs.tags), removed };
 }
 
 // The same collection always gives the same text, whatever order things were added in.

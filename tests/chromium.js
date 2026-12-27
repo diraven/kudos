@@ -5,20 +5,21 @@ import { extname, join, normalize } from 'node:path';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const root = new URL('../dist/', import.meta.url).pathname;
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
 export const shots = process.env.SHOTS;
 
-const server = createServer(async (req, res) => {
+const serve = (folder) => createServer(async (req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
   try {
-    const body = await readFile(join(root, path.endsWith('/') ? `${path}index.html` : path));
+    const body = await readFile(join(new URL(`../${folder}/`, import.meta.url).pathname, path.endsWith('/') ? `${path}index.html` : path));
     res.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
   } catch {
     res.writeHead(404).end();
   }
 }).listen(0);
-export const home = `http://localhost:${server.address().port}/`;
+const servers = ['dist', 'dist-preview'].map(serve);
+// the site, and a preview of a branch
+export const [home, preview] = servers.map((server) => `http://localhost:${server.address().port}/`);
 
 const browser = await chromium.launch();
 // what went wrong in any page
@@ -36,5 +37,5 @@ export const clipboard = { permissions: ['clipboard-read', 'clipboard-write'] };
 
 export async function stop() {
   await browser.close();
-  server.close();
+  servers.forEach((server) => server.close());
 }

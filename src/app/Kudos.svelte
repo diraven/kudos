@@ -8,14 +8,17 @@
 
 <script>
   import { untrack } from 'svelte';
-  import { add, entryFor, fieldsOf, putBack, remove, tagsFor } from '../collection.js';
+  import { add, entryFor, fieldsOf, kindOf, label, putBack, remove } from '../collection.js';
   import config from '../config.js';
   import { t } from '../i18n.js';
-  import { celebrate, drawCard, SKY_TIERS, starSky } from '../render.js';
+  import { celebrate, drawCard, SKY_TIERS } from '../render.js';
   import Card from './Card.svelte';
   import { startCopy } from './Editor.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
+  import Labels from './Labels.svelte';
+  import More from './More.svelte';
+  import { stars } from './Sky.svelte';
   import { Busy, copy, download, go, home, toast, ui } from './ui.svelte.js';
 
   let { link, sent, hash } = $props();
@@ -38,14 +41,15 @@
     canvas.toBlob((blob) => download(blob, `kudos-${slug}.png`), 'image/png');
   });
   const keep = async () => {
-    const stored = await add(link, sent, tagsFor(sent.badge, 'received'));
+    const stored = await add(link, sent, { origin: 'received' });
     asSent = false;
     toast(t(stored ? 'added' : 'saveFailed'));
   };
+  const relabel = (more) => { if (!label(mine.id, more)) toast(t('saveFailed')); };
   const drop = () => {
     const was = entry;
     if (!remove(was.id)) { toast(t('saveFailed')); return; }
-    go('');
+    go('all');
     toast(t('removed'), { label: t('undo'), run: () => { putBack(was); go(was.link); } });
   };
 
@@ -64,17 +68,13 @@
   celebrated = ui.route;
   // once, whatever becomes of the card afterwards
   const party = (node) => { if (first) celebrate(untrack(() => badge.r), node.querySelector('.hex')); };
-  const stars = (node) => {
-    const all = starSky();
-    node.prepend(all);
-    return () => all.remove();
-  };
+  const night = stars();
 </script>
 
 <svelte:head><title>{badge.t} · Kudos</title></svelte:head>
 
-<section class={['viewer', sky && `sky sky-${badge.r}`]} {@attach sky && stars}>
-  <Header back={ui.collection.items.length > 0 && { href: '#', label: t('myKudos') }} {actions} />
+<section class={['viewer', sky && `sky sky-${badge.r}`]} {@attach sky && night}>
+  <Header here={mine && 'all'} />
   <div class="viewer-inner">
     <p class="kicker">{t('kicker')}</p>
     <div class={{ reveal: first }} {@attach party}>
@@ -82,7 +82,9 @@
         <Card {badge} {issuer} issuerUrl={config.keys.find((key) => key.owner === issuer)?.url} size="big" />
       {/key}
     </div>
-    {#if mine?.tags.length}<p class="note">{t('tags')}: {mine.tags.join(', ')}</p>{/if}
+    {#if mine}
+      <Labels tier={badge.r} tags={mine.tags} kind={kindOf(mine, ui.collection.names)} onkind={(kind) => relabel({ kind })} ontags={(tags) => relabel({ tags })} />
+    {/if}
     {#if mine && issuer}<p class="note">{t('signedLocked')}</p>{/if}
     {#if asSent}
       <p class="note">{t('asSent')}</p>
@@ -90,7 +92,7 @@
       <p class="note">{t('editedSince')} <button class="link" type="button" onclick={() => { asSent = true; }}>{t('showAsSent')}</button></p>
     {/if}
     <div class="actions">
-      <!-- sharing is what a card is for; the rest is in the menu -->
+      <!-- sharing is what a card is for; the rest is one tap away -->
       {#if mine}
         <button class="btn quiet" type="button" onclick={copyLink}>{t('copyLink')}</button>
       {:else if asSent}
@@ -98,6 +100,7 @@
       {:else}
         <button class="btn quiet" type="button" onclick={keep}>{t('addToMine')}</button>
       {/if}
+      <More {actions} />
     </div>
   </div>
   <Footer />

@@ -12,7 +12,7 @@
   const start = () => busy.run(async () => {
     wrong = await pair(code);
     if (wrong) return;
-    go('');
+    go('all');
     toast(t('sync.paired', { count: ui.collection.items.length }));
   });
 </script>
