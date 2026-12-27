@@ -111,6 +111,19 @@ export const putBack = (entry) => change((data) => {
   delete data.removed[entry.id];
 });
 
+// ---------- the first kudos ----------
+
+// The site gives a visitor one card, for the first kudos they make. Its id is always the same, so that it is given only
+// once: the collection remembers a removed one, and devices that sync share it.
+const FIRST = 'first-kudos';
+export const earnsFirst = ({ items, removed }) => !removed[FIRST] && !items.some((item) => item.id === FIRST || item.origin === 'mine');
+// Resolves with the entry, or null when the browser won't store it.
+export async function giveFirst(fields) {
+  const { link, read } = await make(fields);
+  const entry = { ...await entryOf(link, read, { origin: 'received' }), id: FIRST };
+  return change((data) => { data.items.push(entry); }) ? entry : null;
+}
+
 // ---------- mine, sent or received ----------
 
 export const KINDS = ['mine', 'sent', 'received'];

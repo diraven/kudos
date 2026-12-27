@@ -108,6 +108,4 @@
 
 <style>
   .note { margin: 1rem 0 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
-  .reveal { animation: pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-  @keyframes pop { from { opacity: 0; transform: scale(0.85) translateY(12px); } }
 </style>

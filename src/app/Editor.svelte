@@ -39,15 +39,16 @@
 <script>
   import { onDestroy, tick } from 'svelte';
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
-  import { add, amend, fieldsOf, kindOf, make, sameAs } from '../collection.js';
+  import { add, amend, earnsFirst, fieldsOf, giveFirst, kindOf, make, sameAs } from '../collection.js';
   import { errorText, t } from '../i18n.js';
   import { DEFAULT_ICON, formatDate, iconClass, SKY_TIERS } from '../render.js';
   import EmojiPicker from './EmojiPicker.svelte';
+  import FirstDialog from './FirstDialog.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
   import Labels from './Labels.svelte';
   import { stars } from './Sky.svelte';
-  import { copy, home, toast, ui } from './ui.svelte.js';
+  import { copy, home, openDialog, toast, ui } from './ui.svelte.js';
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
   const draft = drafts.get(id);
@@ -118,8 +119,12 @@
       toast(t('haveIt'));
       return;
     }
+    const isFirst = !entry && earnsFirst(ui.collection);
     if (!await (entry ? amend(entry, link, read, { tags, kind }) : add(link, read, { tags, kind, origin: 'mine' }))) { toast(t('saveFailed')); return; }
     drafts.drop(id);
+    // the example this card started as, now earned; shown once the page of the new card is there
+    const gift = isFirst && await giveFirst({ t: t('defaultTitle'), d: t('defaultDesc'), i: EMPTY.i, to: ui.collection.names[0], by: 'Kudos!', on: today() });
+    if (gift) addEventListener('hashchange', () => openDialog(FirstDialog, { gift }), { once: true });
     go(link);
     toast(t(entry ? 'saved' : 'added'));
   });

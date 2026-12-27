@@ -23,6 +23,10 @@ try {
   await c.fill('#new-tag', 'work');
   // a tag still being typed is not lost on save
   await make('Inbox Hiro', 'legendary');
+  // the first one earns one from the site
+  await c.waitForSelector('dialog .badge .title:text-is("First Steps")');
+  if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/first.png` }); }
+  await c.keyboard.press('Escape');
   const labels = (p) => p.locator('.labels > button.label:not(.new)').allTextContents();
   const kind = (p, value) => p.waitForFunction((want) => document.querySelector('.labels select')?.value === want, value);
   assert.deepEqual(await labels(c), ['work×']);
@@ -31,6 +35,13 @@ try {
   const old = c.url();
   assert.match(old, /#1\./);
   if (shots) await c.screenshot({ path: `${shots}/entry.png` });
+
+  // the site's one can go like any other, and no later kudos bring it back
+  await c.click('nav a.all');
+  await c.click('.cards .badge:has-text("First Steps")');
+  await kind(c, 'received');
+  await pick('Remove from collection');
+  await c.goto(old);
 
   // an edit keeps the entry: its old link opens the new version, and can still be seen as it came
   await pick('Edit');
@@ -183,6 +194,8 @@ try {
   await n.fill('.badge textarea.title', 'By hand');
   await n.click('.editor .actions .btn');
   await n.waitForSelector('.viewer .title:text-is("By hand")');
+  await n.waitForSelector('dialog .badge');
+  await n.keyboard.press('Escape');
   await kind(n, 'mine');
   // for kudos already here too, except the ones corrected by hand
   await n.goto(`${home}#${await encode({ t: 'Later', to: 'Basil', by: 'Marlow' })}`);
