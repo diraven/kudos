@@ -9,7 +9,8 @@ import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 // ---------- what this device knows ----------
 
 // { secret, base, version, bytes, at }: base is the copy both sides had after the last sync, at that version and
-// encrypted size. moving: { secret, mark } from the last unpairing this device began. { unpaired: true } once another device has cut this one off. {} while sync is off.
+// encrypted size. moving: { secret, mark }, from the last unpairing this device began.
+// { unpaired: true } once another device has cut this one off. {} while sync is off.
 const STORE = 'kudos-sync';
 export function state() {
   try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; }
