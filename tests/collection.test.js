@@ -142,6 +142,7 @@ test('the first kudos a visitor makes earn one from the site, once', async () =>
   await add(link, read, { origin: 'received' });
   assert.ok(earnsFirst(load()));
   const given = await giveFirst(gift);
+  assert.equal(await giveFirst(gift), null);
   assert.equal(kindOf(given, []), 'received');
   assert.ok(!earnsFirst(load()));
   remove(given.id);

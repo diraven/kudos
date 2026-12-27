@@ -1,7 +1,7 @@
 // Drives the collection in Chromium: keeping kudos, changing them, finding them, and taking them elsewhere.
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { encode, sign, toB64url } from '../src/codec.js';
+import { encode, open, sign, toB64url } from '../src/codec.js';
 import config from '../src/config.js';
 import { clipboard, errors, home, page, preview, shots, stop } from './chromium.js';
 
@@ -208,7 +208,7 @@ try {
   await n.click('.cards .badge:has-text("By hand")');
   await kind(n, 'mine');
 
-  // signed kudos can be kept, but not edited
+  // signed kudos can be kept, but only the owner can edit them, once their key is in the browser
   // a key of the test's own stands in for the owner's
   const { publicKey, privateKey } = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
   const owned = await sign(await encode({ t: 'One of a kind', r: 'unique', to: 'Me', k: config.keys[0].id }), privateKey);
@@ -223,7 +223,36 @@ try {
   assert.equal(await s.locator('button:text("Edit")').count(), 0);
   const id = await s.evaluate(() => JSON.parse(localStorage.getItem('kudos-collection')).items[0].id);
   await s.evaluate((entry) => { location.hash = `edit-${entry}`; }, id);
-  await s.waitForSelector('.hall .badge.signed');
+  await s.waitForSelector('.viewer .badge.signed');
+  const pem = async (key) => ({ name: 'key.pem', mimeType: 'text/plain', buffer: Buffer.from(`-----BEGIN PRIVATE KEY-----\n${Buffer.from(await crypto.subtle.exportKey('pkcs8', key)).toString('base64')}\n-----END PRIVATE KEY-----\n`) });
+  await s.setInputFiles('input.key', await pem((await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify'])).privateKey));
+  await s.waitForSelector('.toast:text("This isn’t the key")');
+  await s.setInputFiles('input.key', { name: 'cat.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('meow!') });
+  await s.waitForSelector('.toast:text("This isn’t the key")');
+  await s.setInputFiles('input.key', await pem(privateKey));
+  await s.waitForSelector('.note', { state: 'detached' });
+  await s.reload();
+  await s.click('.more > button');
+  await s.click('.more-list button:text-is("Edit")');
+  assert.equal(await s.inputValue('.tier-pick select'), 'unique');
+  await s.fill('.badge textarea.title', 'Two of a kind');
+  await s.click('.editor .actions .btn');
+  // the new link is signed: it opens as such where nothing is known of it
+  await s.waitForSelector('.viewer .badge.signed .title:text-is("Two of a kind")');
+  const again = await open(s.url().split('#')[1], [{ ...config.keys[0], publicKey: toB64url(new Uint8Array(await crypto.subtle.exportKey('raw', publicKey))) }]);
+  assert.deepEqual([again.badge.t, again.badge.r, again.issuer], ['Two of a kind', 'unique', config.keys[0].owner]);
+  // the key can't be read back, and is nowhere near the collection
+  const kept = await s.evaluate(() => new Promise((done) => {
+    indexedDB.open('kudos').onsuccess = ({ target: { result: db } }) => { db.transaction('keys').objectStore('keys').get('signer').onsuccess = (e) => { db.close(); done([e.target.result.privateKey.extractable, Object.keys(localStorage)]); }; };
+  }));
+  assert.deepEqual(kept, [false, ['kudos-collection']]);
+  await s.click('nav a.devices');
+  if (shots) await s.screenshot({ path: `${shots}/signer.png`, fullPage: true });
+  await s.click('button:text("Remove the key")');
+  await s.waitForSelector('button:text("Remove the key")', { state: 'detached' });
+  await s.goto(`${home}#edit-${id}`);
+  await s.waitForSelector('.note:text("Editing signed kudos needs the signing key.")');
+  if (shots) { await s.waitForTimeout(3000); await s.screenshot({ path: `${shots}/locked.png` }); }
 
   // an edit that is left is given up
   await n.click('.more > button');

@@ -1,8 +1,9 @@
-<!-- Where the collection is kept: syncing it between devices, and backups. -->
+<!-- Where the collection is kept: syncing it between devices, and backups. Also the owner's key, once it is here. -->
 <script>
   import { locale, t } from '../i18n.js';
   import { backup, restore } from '../collection.js';
   import { MAX_BYTES, toWords } from '../secret.js';
+  import { forgetSigner } from '../signing.js';
   import PairDialog from './PairDialog.svelte';
   import QrCode from './QrCode.svelte';
   import { note, problem, sync, syncNow, turnOff, turnOn } from './syncing.svelte.js';
@@ -35,6 +36,11 @@
   const showWords = () => busy.run(async () => {
     const { secret } = sync.here;
     words = { secret, list: await toWords(secret) };
+  });
+
+  const forget = () => busy.run(async () => {
+    await forgetSigner();
+    ui.signer = null;
   });
 
   let file;
@@ -99,6 +105,12 @@
   <button class="btn" type="button" onclick={() => file.click()}>{t('backupRestore')}</button>
 </div>
 <input type="file" accept=".json,application/json" hidden bind:this={file} onchange={bring}>
+
+{#if ui.signer}
+  <h2>{t('signer')}</h2>
+  <p>{t('signer.hint', { owner: ui.signer.owner })}</p>
+  <div class="row"><button class="btn danger" type="button" onclick={forget}>{t('signer.forget')}</button></div>
+{/if}
 
 <style>
   h3 { margin: 1.3rem 0 0.4rem; font-size: 1.05rem; }

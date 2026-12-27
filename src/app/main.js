@@ -3,11 +3,12 @@
 import { mount } from 'svelte';
 import { errorText, getLang } from '../i18n.js';
 import { card } from '../sdk.js';
+import { loadSigner } from '../signing.js';
 import '../style.css';
 import './site.css';
 import App from './App.svelte';
 import { startSyncing } from './syncing.svelte.js';
-import { home, onEmojiPage } from './ui.svelte.js';
+import { home, onEmojiPage, ui } from './ui.svelte.js';
 
 const target = document.getElementById('app');
 
@@ -29,5 +30,8 @@ if (new URLSearchParams(location.search).has('embed') && location.hash.length > 
   addEventListener('hashchange', embed);
 } else {
   mount(App, { target });
-  if (!onEmojiPage) startSyncing();
+  if (!onEmojiPage) {
+    startSyncing();
+    loadSigner().then((signer) => { ui.signer = signer; });
+  }
 }

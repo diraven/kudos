@@ -16,7 +16,7 @@
   import { forgetFilters } from './List.svelte';
   import PairDialog from './PairDialog.svelte';
   import Toast from './Toast.svelte';
-  import { openDialog, onEmojiPage, ui } from './ui.svelte.js';
+  import { canEdit, openDialog, onEmojiPage, ui } from './ui.svelte.js';
   import Viewer from './Viewer.svelte';
 
   // Decided once a visit, so that kudos coming in from another device don't take the editor away from someone typing.
@@ -34,8 +34,7 @@
     if (name === 'new' || name === 'copy') return { page: Editor, props: { draft: name } };
     if (name.startsWith('edit-')) {
       const entry = byId(name.slice(5));
-      // signed kudos can't be changed here: the signature would no longer fit
-      if (entry && !entry.issuer) return { page: Editor, props: { entry } };
+      if (entry) return canEdit(entry) ? { page: Editor, props: { entry } } : { page: Viewer, props: { link: entry.link } };
     } else if (name) {
       return { page: Viewer, props: { link: name } };
     }

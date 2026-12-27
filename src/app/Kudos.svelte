@@ -12,6 +12,7 @@
   import config from '../config.js';
   import { t } from '../i18n.js';
   import { celebrate, drawCard, SKY_TIERS } from '../render.js';
+  import { importSigner } from '../signing.js';
   import Card from './Card.svelte';
   import { startCopy } from './Editor.svelte';
   import Footer from './Footer.svelte';
@@ -19,7 +20,7 @@
   import Labels from './Labels.svelte';
   import More from './More.svelte';
   import { stars } from './Sky.svelte';
-  import { Busy, copy, download, go, home, toast, ui } from './ui.svelte.js';
+  import { Busy, canEdit, copy, download, go, home, toast, ui } from './ui.svelte.js';
 
   let { link, sent, hash } = $props();
 
@@ -45,6 +46,16 @@
     asSent = false;
     toast(t(stored ? 'added' : 'saveFailed'));
   };
+  let keyFile;
+  const bringKey = async () => {
+    try {
+      ui.signer = await importSigner(await keyFile.files[0].text());
+      toast(t('signer.imported'));
+    } catch {
+      toast(t('signer.wrong'));
+    }
+    keyFile.value = ''; // so that the same file can be tried again
+  };
   const relabel = (more) => { if (!label(mine.id, more)) toast(t('saveFailed')); };
   const drop = () => {
     const was = entry;
@@ -54,7 +65,7 @@
   };
 
   const actions = $derived([
-    mine && !issuer && { label: t('edit'), run: () => go(`edit-${mine.id}`) },
+    mine && canEdit(mine) && { label: t('edit'), run: () => go(`edit-${mine.id}`) },
     !mine && { label: t('copyLink'), run: copyLink },
     { label: t('copyEmbed'), run: copyEmbed },
     { label: t('download'), run: downloadPng },
@@ -85,7 +96,9 @@
     {#if mine}
       <Labels tier={badge.r} tags={mine.tags} kind={kindOf(mine, ui.collection.names)} onkind={(kind) => relabel({ kind })} ontags={(tags) => relabel({ tags })} />
     {/if}
-    {#if mine && issuer}<p class="note">{t('signedLocked')}</p>{/if}
+    {#if mine && !canEdit(mine)}
+      <p class="note">{t('signedLocked')} <button class="link" type="button" onclick={() => keyFile.click()}>{t('signer.import')}</button></p>
+    {/if}
     {#if asSent}
       <p class="note">{t('asSent')}</p>
     {:else if mine && mine.link !== link}
@@ -103,6 +116,7 @@
       <More {actions} />
     </div>
   </div>
+  <input type="file" class="key" hidden bind:this={keyFile} onchange={bringKey}>
   <Footer />
 </section>
 

@@ -5,7 +5,7 @@
 // old link still finds it after edits. `origin` and `kind` say whether it is mine, sent or received (kindOf). `removed` tells other devices what was taken out (sync.js).
 
 import config from './config.js';
-import { encode, open } from './codec.js';
+import { encode, open, sign } from './codec.js';
 import { strings, LANGS } from './i18n.js';
 
 const STORE = 'kudos-collection';
@@ -117,11 +117,16 @@ export const putBack = (entry) => change((data) => {
 // once: the collection remembers a removed one, and devices that sync share it.
 const FIRST = 'first-kudos';
 export const earnsFirst = ({ items, removed }) => !removed[FIRST] && !items.some((item) => item.id === FIRST || item.origin === 'mine');
-// Resolves with the entry, or null when the browser won't store it.
+// Resolves with the entry, or null when another tab was quicker or the browser won't store it.
 export async function giveFirst(fields) {
   const { link, read } = await make(fields);
   const entry = { ...await entryOf(link, read, { origin: 'received' }), id: FIRST };
-  return change((data) => { data.items.push(entry); }) ? entry : null;
+  let given = false;
+  const stored = change((data) => {
+    given = !data.removed[FIRST] && !data.items.some((item) => item.id === FIRST) && !current(data.items, link);
+    if (given) data.items.push(entry);
+  });
+  return stored && given ? entry : null;
 }
 
 // ---------- mine, sent or received ----------
@@ -217,7 +222,9 @@ export async function restore(text) {
 // ---------- making a link ----------
 
 // Resolves with { link, read } for the fields of a card, read being what open() finds in it, or rejects with a BadgeError.
-export async function make(fields) {
-  const link = await encode(fieldsOf(fields));
-  return { link, read: await open(link, []) };
+// signer: who signs it (signing.js), if anyone.
+export async function make(fields, signer) {
+  const plain = await encode({ ...fieldsOf(fields), k: signer?.id });
+  const link = signer ? await sign(plain, signer.privateKey) : plain;
+  return { link, read: await open(link, config.keys) };
 }

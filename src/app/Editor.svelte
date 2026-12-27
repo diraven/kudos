@@ -48,10 +48,11 @@
   import Header from './Header.svelte';
   import Labels from './Labels.svelte';
   import { stars } from './Sky.svelte';
-  import { copy, home, openDialog, toast, ui } from './ui.svelte.js';
+  import { Busy, copy, home, openDialog, toast, ui } from './ui.svelte.js';
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
   const draft = drafts.get(id);
+  const signer = entry?.issuer ? ui.signer : undefined; // signed kudos stay signed
   // an edit that is left is given up: by the next one, the kudos may have changed. New kudos wait for their maker.
   // (noted now, as the next page's props are in place by then)
   const { route } = ui, given = entry?.id;
@@ -85,7 +86,7 @@
     let made = null;
     try {
       // checked as if titled, so a bad icon shows while the title is still empty
-      made = await make({ ...card, t: card.t.trim() || '-' });
+      made = await make({ ...card, t: card.t.trim() || '-' }, signer);
     } catch (e) {
       now[FIELD_OF[e.code] ?? e.params?.field ?? 't'] = e;
     }
@@ -96,16 +97,17 @@
 
   // A button does its job on a finished card; on an unfinished one it shows what's left and goes to the first of it.
   let form;
-  const act = (run) => async () => {
+  const busy = new Busy();
+  const act = (run) => () => busy.run(async () => {
     if (!entry) on = today();
     const made = await check();
-    if (made) { run(made); return; }
+    if (made) { await run(made); return; }
     tried = true;
     await tick();
     const first = form.querySelector('.badge [aria-invalid="true"]');
     first?.focus();
     first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  };
+  });
 
   // ---------- saving ----------
 
@@ -122,10 +124,10 @@
     const isFirst = !entry && earnsFirst(ui.collection);
     if (!await (entry ? amend(entry, link, read, { tags, kind }) : add(link, read, { tags, kind, origin: 'mine' }))) { toast(t('saveFailed')); return; }
     drafts.drop(id);
-    // the example this card started as, now earned; shown once the page of the new card is there
+    // the example this card started as, now earned
     const gift = isFirst && await giveFirst({ t: t('defaultTitle'), d: t('defaultDesc'), i: EMPTY.i, to: ui.collection.names[0], by: 'Kudos!', on: today() });
-    if (gift) addEventListener('hashchange', () => openDialog(FirstDialog, { gift }), { once: true });
     go(link);
+    if (gift) openDialog(FirstDialog, { gift });
     toast(t(entry ? 'saved' : 'added'));
   });
   const copyLink = act(({ link }) => copy(`${home}#${link}`, t('linkCopied')));
@@ -156,10 +158,10 @@
     <div>
       <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && night}>
         <p class="tier-label band">
-          <!-- the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here -->
+          <!-- the tier is the band's own label, as a menu; unique ones have to be signed -->
           <span class="tier-pick">
             <select aria-label={t('field.r')} bind:value={fields.r}>
-              {#each TIERS.filter((tier) => !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
+              {#each TIERS.filter((tier) => signer || !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
             </select><span aria-hidden="true">▾</span>
           </span>
           <input class="to" type="text" name="to" maxlength="40" placeholder={t('field.to')} title={t('field.to')} aria-label={t('field.to')} aria-invalid={isWrong('to')} size={widthOf(fields.to, t('field.to'))} bind:value={fields.to}>

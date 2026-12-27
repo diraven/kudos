@@ -29,6 +29,10 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 - **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or under Profile (at the bottom of the page while you have no collection); `?lang=cs` forces one, e.g. in an embed. The text on a card stays as written.
 - **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique kudos carry an Ed25519 signature and can only come from the site owner.
 
+## Changing signed kudos
+
+The owner can edit signed kudos in the collection: open one, choose "Use my key", and pick the private key file. It is asked for once in every browser, which then signs with the key but can't give it out again. The key is never synced or put in a backup, and Devices has a button to remove it.
+
 ## SDK
 
 `src/sdk.js` draws badge cards in another page, the same cards the embed shows (the embed view uses it too).

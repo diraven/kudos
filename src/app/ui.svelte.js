@@ -16,12 +16,16 @@ class Ui {
   dialog = $state.raw(null); // { view, props }
   toast = $state.raw(null); // { text, action }
   collection = $state.raw(load());
+  signer = $state.raw(null); // the owner's key, in the owner's browser (signing.js)
 }
 export const ui = new Ui();
 
 const reread = () => { ui.collection = load(); };
 onChange(reread);
 onOtherTab(reread);
+
+// Changing signed kudos takes a new signature.
+export const canEdit = (entry) => !entry.issuer || entry.issuer === ui.signer?.owner;
 
 // ---------- moving between pages ----------
 
@@ -31,8 +35,8 @@ addEventListener('hashchange', arrive);
 
 // Goes to a page of the site by its fragment, drawing it afresh even when it's the one already open.
 export function go(fragment) {
-  if (location.hash.slice(1) === fragment) arrive();
-  else location.hash = fragment;
+  if (location.hash.slice(1) !== fragment) history.pushState(null, '', `#${fragment}`);
+  arrive();
 }
 
 export function speak(lang) {
@@ -68,10 +72,11 @@ export function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// Work that takes a while: its buttons are disabled while `now` is true.
+// Work that takes a while: another click does nothing until it is through, and `now` can disable its buttons.
 export class Busy {
   now = $state(false);
   async run(work) {
+    if (this.now) return;
     this.now = true;
     try {
       await work();
