@@ -1,18 +1,14 @@
 <!-- The visitor's own area, by section (Header.svelte). -->
 <script module>
-  import Devices from './Devices.svelte';
   import Hall from './Hall.svelte';
   import List from './List.svelte';
   import Profile from './Profile.svelte';
-  import Tags from './Tags.svelte';
 
   // By fragment: the section and its look: as wide as the page, or as a card, or under a night sky.
   export const PAGES = {
     '': [Hall, 'sky'],
     all: [List, 'wide'],
-    tags: [Tags, 'narrow'],
     profile: [Profile, 'narrow'],
-    devices: [Devices, 'narrow'],
   };
 </script>
 

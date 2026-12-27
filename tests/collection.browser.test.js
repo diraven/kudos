@@ -128,6 +128,10 @@ try {
   await c.click('.toast button:text("Undo")');
   await c.waitForSelector('input[aria-label="Rename: office"]');
   if (shots) await c.screenshot({ path: `${shots}/tags.png` });
+  // the parts of the profile have addresses of their own
+  await c.goto(`${home}#devices`);
+  await c.waitForFunction(() => scrollY > 0);
+  assert.deepEqual(await c.locator('header nav a').allTextContents(), ['Hall', 'Kudos', 'Profile']);
   await c.click('nav a:text-is("Kudos")');
 
   // removing asks nothing, and can be undone
@@ -152,11 +156,11 @@ try {
   await c.click('nav a.all');
 
   // a backup file goes out and comes back in another browser
-  await c.goto(`${home}#devices`);
+  await c.goto(`${home}#profile`);
   if (shots) await c.screenshot({ path: `${shots}/backup.png` });
   const [file] = await Promise.all([c.waitForEvent('download'), c.click('button:text("Save a backup")')]);
   const other = await page(home);
-  await other.click('nav a:text-is("Devices")');
+  await other.click('nav a:text-is("Profile")');
   await other.setInputFiles('input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
   await other.waitForSelector('.count span:text("Showing 2 of 2")');
 
@@ -247,10 +251,14 @@ try {
     indexedDB.open('kudos').onsuccess = ({ target: { result: db } }) => { db.transaction('keys').objectStore('keys').get('signer').onsuccess = (e) => { db.close(); done([e.target.result.privateKey.extractable, Object.keys(localStorage)]); }; };
   }));
   assert.deepEqual(kept, [false, ['kudos-collection']]);
-  await s.click('nav a.devices');
+  await s.click('nav a.profile');
   if (shots) await s.screenshot({ path: `${shots}/signer.png`, fullPage: true });
   await s.click('button:text("Remove the key")');
-  await s.waitForSelector('button:text("Remove the key")', { state: 'detached' });
+  // and can come back right there
+  if (shots) { await s.waitForSelector('button:text("Use my key")'); await s.screenshot({ path: `${shots}/profile.png`, fullPage: true }); }
+  await s.setInputFiles('input.key', await pem(privateKey));
+  await s.click('button:text("Remove the key")');
+  await s.waitForSelector('button:text("Use my key")');
   await s.goto(`${home}#edit-${id}`);
   await s.waitForSelector('.note:text("Editing signed kudos needs the signing key.")');
   if (shots) { await s.waitForTimeout(3000); await s.screenshot({ path: `${shots}/locked.png` }); }

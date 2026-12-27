@@ -25,8 +25,8 @@ const total = async (p, n) => {
   await p.evaluate(() => { location.hash = 'all'; });
   await p.waitForSelector(`.count span:text("of ${n}")`);
 };
-const mood = (p, label) => p.waitForSelector(`.devices[title="${label}"]`, { state: 'attached' });
-const openSync = async (p) => { await p.click('.devices'); };
+const mood = (p, label) => p.waitForSelector(`.profile[title="${label}"]`, { state: 'attached' });
+const openSync = async (p) => { await p.click('.profile'); };
 const syncNow = async (p) => { await openSync(p); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); };
 const secretOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kudos-sync')).secret);
 
@@ -117,7 +117,7 @@ try {
   await laptop.click('button:text("Sync now")');
   await laptop.waitForSelector('.toast:text("This device was unpaired")');
   await mood(laptop, 'Unpaired');
-  assert.equal(await laptop.getAttribute('.devices', 'data-mood'), 'warn');
+  assert.equal(await laptop.getAttribute('.profile', 'data-mood'), 'warn');
   await openSync(laptop);
   await laptop.waitForSelector('.notice:text("Another device unpaired all the others")');
   await shot(laptop, 'unpaired');
@@ -152,7 +152,7 @@ try {
   errors.splice(0); // nothing was there yet: a 404
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
     await small.goto(`${home}?lang=${lang}`);
-    await small.waitForSelector('.devices[data-mood="ok"]', { state: 'attached' });
+    await small.waitForSelector('.profile[data-mood="ok"]', { state: 'attached' });
     if (shots) await small.screenshot({ path: `${shots}/small-${lang}.png` });
     await openSync(small);
     await small.waitForSelector('svg path');

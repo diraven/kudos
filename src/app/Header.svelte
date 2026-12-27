@@ -1,10 +1,10 @@
 <!--
   The top of every page: "Kudos!", and the row of sections, the site's only menu. here: the section the page belongs to.
-  A visitor who has nothing yet and only opened a link gets no row; on the other pages theirs leaves out what is empty.
+  A visitor who has nothing yet and only opened a link gets no row; on the other pages theirs leaves out the hall.
 -->
 <script module>
   // by fragment; the hall is the site's home
-  export const SECTIONS = { '': 'section.hall', all: 'section.kudos', tags: 'tags', profile: 'section.profile', devices: 'section.devices' };
+  export const SECTIONS = { '': 'section.hall', all: 'section.kudos', profile: 'section.profile' };
 </script>
 
 <script>
@@ -15,7 +15,7 @@
   let { here } = $props();
   const site = onEmojiPage ? home : '';
   const empty = $derived(!ui.collection.items.length);
-  const names = $derived(Object.keys(SECTIONS).filter((name) => !empty || !['', 'tags'].includes(name)));
+  const names = $derived(Object.keys(SECTIONS).filter((name) => !empty || name));
 </script>
 
 <header>
@@ -24,7 +24,7 @@
     <nav aria-label={t('pages')}>
       {#each names as name}
         <a href="{site}#{name}" class={name} aria-current={name === here ? 'page' : undefined}
-          data-mood={name === 'devices' ? sync.mood : undefined} title={name === 'devices' ? t(`sync.${sync.label}`) : undefined}>{t(SECTIONS[name])}</a>
+          data-mood={name === 'profile' ? sync.mood : undefined} title={name === 'profile' ? t(`sync.${sync.label}`) : undefined}>{t(SECTIONS[name])}</a>
       {/each}
     </nav>
   {/if}

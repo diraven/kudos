@@ -1,13 +1,11 @@
-<!-- Where the collection is kept: syncing it between devices, and backups. Also the owner's key, once it is here. -->
+<!-- Syncing the collection between devices, on the profile. -->
 <script>
   import { locale, t } from '../i18n.js';
-  import { backup, restore } from '../collection.js';
   import { MAX_BYTES, toWords } from '../secret.js';
-  import { forgetSigner } from '../signing.js';
   import PairDialog from './PairDialog.svelte';
   import QrCode from './QrCode.svelte';
   import { note, problem, sync, syncNow, turnOff, turnOn } from './syncing.svelte.js';
-  import { Busy, copy, download, go, home, openDialog, toast, ui } from './ui.svelte.js';
+  import { Busy, copy, home, openDialog, toast } from './ui.svelte.js';
   import UnpairDialog from './UnpairDialog.svelte';
 
   const busy = new Busy();
@@ -37,20 +35,6 @@
     const { secret } = sync.here;
     words = { secret, list: await toWords(secret) };
   });
-
-  const forget = () => busy.run(async () => {
-    await forgetSigner();
-    ui.signer = null;
-  });
-
-  let file;
-  const save = () => download(new Blob([backup()], { type: 'application/json' }), `kudos-${new Date().toISOString().slice(0, 10)}.json`);
-  const bring = async () => {
-    const result = await restore(await file.files[0].text());
-    if (!result) { toast(t('badBackup')); return; }
-    go('all');
-    toast(t('restored', result));
-  };
 </script>
 
 {#if sync.isOn && !turningOn}
@@ -92,24 +76,6 @@
     <button class="btn primary" type="button" disabled={busy.now} onclick={start}>{t('sync.turnOn')}</button>
     <button class="btn" type="button" disabled={busy.now} onclick={() => openDialog(PairDialog)}>{t('sync.haveCode')}</button>
   </div>
-  <p>{t('sync.without')}</p>
-{/if}
-
-<h2>{t('backup')}</h2>
-<p>{t('backupHint')}</p>
-<div class="row">
-  {#if ui.collection.items.length}
-    <button class="btn primary" type="button" onclick={save}>{t('backupSave')}</button>
-    <button class="btn" type="button" onclick={() => copy(backup(), t('backupCopied'))}>{t('backupCopy')}</button>
-  {/if}
-  <button class="btn" type="button" onclick={() => file.click()}>{t('backupRestore')}</button>
-</div>
-<input type="file" accept=".json,application/json" hidden bind:this={file} onchange={bring}>
-
-{#if ui.signer}
-  <h2>{t('signer')}</h2>
-  <p>{t('signer.hint', { owner: ui.signer.owner })}</p>
-  <div class="row"><button class="btn danger" type="button" disabled={busy.now} onclick={forget}>{t('signer.forget')}</button></div>
 {/if}
 
 <style>

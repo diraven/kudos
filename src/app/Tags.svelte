@@ -1,3 +1,4 @@
+<!-- Renaming and deleting tags, on the profile. -->
 <script>
   import { giveTag, replaceTag, TAG_LENGTH } from '../collection.js';
   import { t } from '../i18n.js';
@@ -21,6 +22,7 @@
   };
 </script>
 
+<h2>{t('tags')}</h2>
 <p>{t(ui.collection.tags.length ? 'editTagsHint' : 'noTags')}</p>
 {#each ui.collection.tags as tag (tag)}
   <form onsubmit={(e) => rename(e, tag)}>
