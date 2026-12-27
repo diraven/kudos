@@ -6,6 +6,8 @@
   // the workers.dev address, and preview links for branches
   "workers_dev": true,
   "preview_urls": true,
+  // `wrangler preview`, which builds the branches, needs this block even when it's empty
+  "previews": {},
   "assets": {
     // the repo root; .assetsignore lists the parts that are the site
     "directory": ".",
