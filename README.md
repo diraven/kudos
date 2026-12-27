@@ -61,6 +61,8 @@ If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/do
 
 No build step: serve the folder and open `index.html`. `npm test` runs the format tests and a browser check (needs Playwright).
 
+The repo is set up to be served by a Cloudflare Worker (`wrangler.jsonc`); `npx wrangler dev` runs it locally the same way. Only what `.assetsignore` lets in is served, so a new top-level folder of the site needs a line there. `worker/index.js` answers `/api/*`.
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): free to use, change and share for any noncommercial purpose.
