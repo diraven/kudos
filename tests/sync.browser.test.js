@@ -38,8 +38,24 @@ try {
   await mood(phone, 'Sync off');
   await openSync(phone);
   await shot(phone, 'sync-off');
+  // the server is slow, and then fails: a page drawn anew meanwhile, in another language, still says so
+  let refuse;
+  const asked = new Promise((ask) => { phone.route('**/api/**', (route) => { refuse = () => route.abort(); ask(); }); });
+  await phone.click('button:text("Turn on sync")');
+  await asked;
+  await phone.selectOption('select.lang', 'de');
+  await phone.waitForSelector('#devices button.primary[disabled]');
+  assert.equal(await phone.locator('#sync-line').count(), 0);
+  refuse();
+  await phone.waitForSelector('#devices .notice[role="alert"]');
+  await phone.unroute('**/api/**');
+  await phone.selectOption('select.lang', 'en');
+  errors.splice(0); // the refused request
   await phone.click('button:text("Turn on sync")');
   await phone.waitForSelector('#sync-line:text("Up to date")');
+  // the code is a secret, so it shows only when asked for
+  assert.equal(await phone.locator('svg path').count(), 0);
+  await phone.click('summary');
   await phone.waitForSelector('svg path');
   await shot(phone, 'sync-on');
   await phone.click('button:text("I’ve saved it")');
@@ -148,6 +164,7 @@ try {
   await make(small, 'Small', true);
   await openSync(small);
   await small.click('button:text("Turn on sync")');
+  await small.click('summary');
   await small.waitForSelector('svg path');
   errors.splice(0); // nothing was there yet: a 404
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
@@ -155,6 +172,7 @@ try {
     await small.waitForSelector('.profile[data-mood="ok"]', { state: 'attached' });
     if (shots) await small.screenshot({ path: `${shots}/small-${lang}.png` });
     await openSync(small);
+    await small.click('summary');
     await small.waitForSelector('svg path');
     assert.deepEqual(await small.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, lang);
     if (shots) { await small.setViewportSize({ width: 320, height: 1700 }); await small.screenshot({ path: `${shots}/small-sync-${lang}.png` }); await small.setViewportSize({ width: 320, height: 640 }); }

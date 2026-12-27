@@ -1,15 +1,23 @@
 <!-- Syncing the collection between devices, on the profile. -->
+<script module>
+  import { Busy } from './ui.svelte.js';
+
+  // turning sync on goes on, and says how it went, even when the page is drawn anew meanwhile, as in another language
+  const busy = new Busy();
+  let turningOn = $state(false);
+  let why = $state.raw(null); // what went wrong just now
+</script>
+
 <script>
   import { locale, t } from '../i18n.js';
   import { MAX_BYTES, toWords } from '../secret.js';
   import PairDialog from './PairDialog.svelte';
   import QrCode from './QrCode.svelte';
   import { note, problem, sync, syncNow, turnOff, turnOn } from './syncing.svelte.js';
-  import { Busy, copy, home, openDialog, toast } from './ui.svelte.js';
+  import { copy, home, openDialog, toast } from './ui.svelte.js';
   import UnpairDialog from './UnpairDialog.svelte';
 
-  const busy = new Busy();
-  let why = $state.raw(null); // what went wrong just now
+  let showQr = $state(false);
   let words = $state.raw({}); // { secret, list }
   const link = $derived(`${home}#pair.${sync.here.secret}`);
   const full = $derived((sync.here.bytes ?? 0) / MAX_BYTES);
@@ -21,13 +29,12 @@
   });
 
   // on only once the first sync is through: until then it is still being turned on
-  let turningOn = $state(false);
   const start = () => busy.run(async () => {
     turningOn = true;
-    why = await turnOn();
-    turningOn = false;
+    try { why = await turnOn(); } finally { turningOn = false; }
   });
   const stop = () => {
+    why = null;
     turnOff();
     toast(t('sync.turnedOff'));
   };
@@ -50,7 +57,11 @@
   {/if}
   <h3>{t('sync.pairOther')}</h3>
   <p>{t('sync.pairOtherHint')}</p>
-  <QrCode text={link} label={t('sync.qr')} />
+  <!-- whoever sees it can scan it, so not shown unasked -->
+  <details bind:open={showQr}>
+    <summary>{t('sync.qr')}</summary>
+    {#if showQr}<QrCode text={link} label={t('sync.qr')} />{/if}
+  </details>
   <div class="row">
     <button class="btn primary" type="button" onclick={() => copy(link, t('sync.pairCopied'))}>{t('sync.copyPair')}</button>
     <button class="btn" type="button" onclick={showWords}>{t('sync.words')}</button>
@@ -79,6 +90,8 @@
 {/if}
 
 <style>
+  details { margin: 0 0 0.9rem; }
+  summary { padding: 0.5rem 0; cursor: pointer; }
   h3 { margin: 1.3rem 0 0.4rem; font-size: 1.05rem; }
   .words { columns: 6.5rem; margin: 0.9rem 0; padding: 0.8rem 0.8rem 0.8rem 2.4rem; border: 1px solid var(--line); border-radius: 10px; font-size: 0.9rem; }
 </style>
