@@ -1,7 +1,7 @@
 // Makes new kudos, or changes ones in the collection, on the card itself: every part of it is a field, edited where it shows.
 
 import { TIERS, SIGNED_ONLY } from './codec.js';
-import { byLink, edited, entryOf, fieldsOf, load, make, put, TAG_LENGTH } from './collection.js';
+import { add, amend, fieldsOf, load, make, sameAs, TAG_LENGTH } from './collection.js';
 import { h, badgeView, starSky, formatDate, SKY_TIERS, DEFAULT_ICON, iconClass } from './render.js';
 import { t } from './i18n.js';
 import { backupDialog } from './list.js';
@@ -15,11 +15,12 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 // ---------- drafts ----------
 
 // What was typed survives a language switch and a reload of the tab. Where the browser blocks storage, only the switch.
+// There is one for new kudos, one for a copy, and one for each entry being changed.
 const drafts = {
-  name: (id) => `kudos-draft-${id ?? 'new'}`,
+  name: (id) => `kudos-draft-${id}`,
   kept: {},
   get(id) {
-    try { return JSON.parse(sessionStorage.getItem(this.name(id))); } catch { return this.kept[this.name(id)]; }
+    try { return this.kept[this.name(id)] ?? JSON.parse(sessionStorage.getItem(this.name(id))); } catch { return null; }
   },
   set(id, draft) {
     this.kept[this.name(id)] = draft;
@@ -31,9 +32,9 @@ const drafts = {
   },
 };
 
-export function startNew(fields, tags) {
-  drafts.set(null, { fields, tags });
-  go('new');
+export function startCopy(fields, tags) {
+  drafts.set('copy', { fields, tags });
+  go('copy');
 }
 
 // ---------- the page ----------
@@ -48,15 +49,14 @@ function fit(field) {
   }
 }
 
-// entry: the one to change, or nothing for new kudos.
-export function editor(entry) {
-  const draft = drafts.get(entry?.id);
+// entry: the one to change, or nothing for new kudos. draft: which draft holds what was typed.
+export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
+  const draft = drafts.get(id);
   const mine = t('tag.mine');
   const { tags: known, items } = load();
   let tags = draft?.tags ?? entry?.tags ?? (known.includes(mine) ? [mine] : []);
-  // new kudos are dated the day they're made, never by hand
-  const state = { ...EMPTY, ...(entry && fieldsOf(entry)), ...draft?.fields, on: entry ? entry.on : today() };
-  const keep = () => drafts.set(entry?.id, { fields: state, tags });
+  const state = { ...EMPTY, ...(entry && fieldsOf(entry)), ...draft?.fields, on: entry?.on };
+  const keep = () => drafts.set(id, { fields: state, tags });
 
   document.body.className = '';
   document.title = entry ? `${t('edit')}: ${entry.t} · Kudos` : t('builderTitle');
@@ -78,6 +78,8 @@ export function editor(entry) {
   let checks = 0;
   async function check() {
     const ticket = ++checks;
+    // new kudos are dated the day they're made, never by hand, even if the page was opened the day before
+    if (!entry) { state.on = today(); when.textContent = formatDate(state.on); }
     const now = new Set(['t', 'to'].filter((key) => !state[key].trim()));
     let made = null;
     try {
@@ -103,16 +105,17 @@ export function editor(entry) {
     node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   };
 
-  const save = async ({ link, badge }) => {
-    const twin = await byLink(link);
+  const save = async ({ link, read }) => {
+    tagPick.finish();
+    const twin = sameAs(link);
     if (twin && twin.id !== entry?.id) {
-      drafts.drop(entry?.id);
+      drafts.drop(id);
       toast(t('haveIt'));
       go(twin.link);
       return;
     }
-    if (!put(entry ? await edited(entry, link, badge, tags) : await entryOf(link, badge, tags))) { toast(t('saveFailed')); return; }
-    drafts.drop(entry?.id);
+    if (!await (entry ? amend(entry, link, read, tags) : add(link, read, tags))) { toast(t('saveFailed')); return; }
+    drafts.drop(id);
     toast(t(entry ? 'saved' : 'added'));
     go(link);
   };
@@ -143,6 +146,8 @@ export function editor(entry) {
   const toField = field('to', 'input', { type: 'text', class: 'to', maxlength: 40, required: true, placeholder: t('field.to') });
   const byField = field('by', 'input', { type: 'text', class: 'by', maxlength: 40, placeholder: t('field.by') });
 
+  const when = h('span', { class: 'when' }, formatDate(state.on));
+
   // the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here
   const tierSelect = h('select', {
     'aria-label': t('field.r'),
@@ -157,7 +162,7 @@ export function editor(entry) {
       emblem: { type: 'button', 'aria-label': t('field.i'), title: t('pickIcon') },
       title: titleField,
       desc: descField,
-      foot: h('p', { class: 'meta foot' }, '— ', byField, state.on && [', ', h('span', { class: 'when' }, formatDate(state.on))]),
+      foot: h('p', { class: 'meta foot' }, '— ', byField, (!entry || entry.on) && ', ', when),
     },
   });
   card.classList.add('editing');
@@ -186,16 +191,18 @@ export function editor(entry) {
     if (sky) card.prepend(starSky({ stars: 60, meteors: [[12, 95, 2]] }));
   }
 
+  const tagPick = tagPicker(known, tags, (next) => { tags = next; keep(); });
+
   app.replaceChildren(
     h('div', { class: 'builder' },
       items.length
-        ? h('a', { class: 'back', href: entry ? `#${entry.link}` : home, onclick: () => drafts.drop(entry?.id) }, `← ${t(entry ? 'cancel' : 'myKudos')}`)
+        ? h('a', { class: 'back', href: `#${entry?.link ?? ''}`, onclick: () => drafts.drop(id) }, `← ${t(entry ? 'cancel' : 'myKudos')}`)
         : h('header', {}, h('h1', {}, 'Kudos'), h('p', {}, t('tagline'))),
       h('form', { class: 'editor', onsubmit: (e) => e.preventDefault() },
         h('p', { class: 'edit-hint' }, t('editHint')),
         card,
         picker.panel,
-        tagPicker(known, tags, (next) => { tags = next; keep(); }),
+        tagPick.panel,
         h('div', { class: 'actions' },
           button(t(entry ? 'save' : 'addToMine'), act(save), 'primary'),
           !entry && button(t('copyLink'), act(({ link }) => copy(`${home}#${link}`, t('linkCopied'))))),
@@ -209,12 +216,13 @@ export function editor(entry) {
 
 // ---------- tags ----------
 
-// Every tag as a chip to put on or take off, and one to make a new tag.
+// Every tag as a chip to put on or take off, and one to make a new tag. finish() takes in a new one still being typed.
 function tagPicker(known, chosen, onChange) {
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': t('tags') });
   const pick = (next) => { chosen = next; onChange(next); };
   const all = new Set([...known, ...chosen]);
 
+  let finish = () => {};
   const draw = (adding = false) => {
     const name = h('input', { type: 'text', id: 'new-tag', maxlength: TAG_LENGTH, placeholder: t('tagName'), 'aria-label': t('tagName') });
     const add = () => {
@@ -222,6 +230,7 @@ function tagPicker(known, chosen, onChange) {
       if (tag) { all.add(tag); pick([...new Set([...chosen, tag])]); }
       draw();
     };
+    finish = adding ? add : () => {};
     // inside the editor's own form, so Enter is caught here
     name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     chips.replaceChildren(
@@ -238,5 +247,5 @@ function tagPicker(known, chosen, onChange) {
     if (adding) name.focus();
   };
   draw();
-  return h('div', {}, h('p', { class: 'edit-hint' }, t('tagsHint')), chips);
+  return { panel: h('div', {}, h('p', { class: 'edit-hint' }, t('tagsHint')), chips), finish: () => finish() };
 }

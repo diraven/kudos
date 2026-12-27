@@ -20,7 +20,7 @@ try {
   const pick = async (label) => { await c.click('.menu > .btn'); await c.click(`.menu-list button:text-is("${label}")`); };
   await c.click('.chip.new');
   await c.fill('#new-tag', 'work');
-  await c.keyboard.press('Enter');
+  // a tag still being typed is not lost on save
   await make('Inbox Hiro', 'legendary');
   assert.equal(await c.textContent('.viewer .note'), 'Tags: mine, work');
   // the address is the kudos' own link, so it can be shared as it is
@@ -61,6 +61,11 @@ try {
   assert.equal(await c.textContent('.cards .title'), 'Plant Parent');
   await c.click('#tag-work');
   await c.waitForSelector('.empty');
+  // and stay while a card is looked at
+  await c.click('#tag-work');
+  await c.click('.cards .badge');
+  await c.click('.back');
+  await shown('Showing 1 of 2');
   await c.click('button:text("Clear filters")');
   await shown('Showing 2 of 2');
   if (shots) await c.screenshot({ path: `${shots}/list.png`, fullPage: true });
@@ -83,6 +88,9 @@ try {
   await c.click('.menu > .btn');
   if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/menu.png` }); }
   await c.keyboard.press('Escape');
+  await c.click('.menu > .btn');
+  await c.click('.kicker');
+  assert.ok(await c.isHidden('.menu-list'));
   await pick('Remove from collection');
   await shown('Showing 1 of 1');
   await c.click('.toast button:text("Undo")');

@@ -1,6 +1,6 @@
 // The collection: every kudos in it, newest first, a page at a time, with filters and tags.
 
-import { load, signerOf, replaceTag, backup, restore, put, TAG_LENGTH } from './collection.js';
+import { load, replaceTag, giveTag, backup, restore, TAG_LENGTH } from './collection.js';
 import { h, badgeView } from './render.js';
 import { t, locale } from './i18n.js';
 import { app, button, copy, dialog, download, go, siteFooter, toast } from './ui.js';
@@ -59,7 +59,7 @@ export function list() {
       (active > 0 || filters.tags.length > 0) && h('button', { class: 'link', type: 'button', onclick: () => narrow(NO_FILTERS) }, t('clearFilters'))),
     h('div', {},
       shown.length
-        ? h('div', { class: 'cards' }, shown.slice(page * PAGE, (page + 1) * PAGE).map((item) => badgeView(item, { issuer: signerOf(item), tag: 'a', href: `#${item.link}`, target: null })))
+        ? h('div', { class: 'cards' }, shown.slice(page * PAGE, (page + 1) * PAGE).map((item) => badgeView(item, { issuer: item.issuer, tag: 'a', href: `#${item.link}`, target: null })))
         : h('p', { class: 'empty' }, t('noMatch')),
       pages > 1 && h('nav', { class: 'pager', 'aria-label': t('pages') },
         h('button', { class: 'btn', type: 'button', disabled: page === 0, onclick: () => turn(-1) }, t('previous')),
@@ -74,15 +74,15 @@ export function list() {
 function tagsDialog() {
   const { tags } = load();
   const swap = (tag, next) => {
-    if (!replaceTag(tag, next)) { toast(t('saveFailed')); return; }
-    list();
-    tagsDialog();
+    const stored = replaceTag(tag, next);
+    if (stored) { list(); tagsDialog(); } else toast(t('saveFailed'));
+    return stored;
   };
   const drop = (tag) => {
     const had = load().items.filter((item) => item.tags.includes(tag)).map((item) => item.id);
-    swap(tag, null);
+    if (!swap(tag, null)) return;
     toast(t('tagDeleted', { tag }), { label: t('undo'), run: () => {
-      load().items.filter((item) => had.includes(item.id)).forEach((item) => put({ ...item, tags: [...item.tags, tag] }));
+      giveTag(tag, had);
       list();
       tagsDialog();
     } });

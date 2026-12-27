@@ -2,8 +2,8 @@
 
 import config from './config.js';
 import { open } from './codec.js';
-import { byLink, entryOf, fieldsOf, load, put, remove } from './collection.js';
-import { startNew } from './editor.js';
+import { add, byLink, fieldsOf, load, putBack, remove } from './collection.js';
+import { startCopy } from './editor.js';
 import { h, badgeView, drawCard, celebrate, starSky, SKY_TIERS } from './render.js';
 import { t, errorText } from './i18n.js';
 import { app, button, copy, download, go, home, siteFooter, toast } from './ui.js';
@@ -18,7 +18,7 @@ const embedCode = (link, title) =>
   `<iframe src="${home}?embed#${link}" width="440" height="176" style="border:0;max-width:100%" title="Kudos: ${title.replace(/[<>&"]/g, '')}" loading="lazy"></iframe>`;
 
 // The way back: to the collection, or to making the first one.
-const back = () => h('a', { class: 'back', href: home }, load().items.length ? `← ${t('myKudos')}` : t('makeOne'));
+const back = () => h('a', { class: 'back', href: '#' }, load().items.length ? `← ${t('myKudos')}` : t('makeOne'));
 
 // The "⋯" button and its list of [label, run, kind].
 function menu(actions) {
@@ -28,13 +28,16 @@ function menu(actions) {
   const toggle = (shown) => {
     items.hidden = !shown;
     more.setAttribute('aria-expanded', String(shown));
-    if (shown) items.firstChild.focus();
+    if (shown) { items.firstChild.focus(); addEventListener('pointerdown', outside); } else removeEventListener('pointerdown', outside);
   };
-  return h('div', {
+  const node = h('div', {
     class: 'menu',
     onkeydown: (e) => { if (e.key === 'Escape' && !items.hidden) { toggle(false); more.focus(); } },
-    onfocusout: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) toggle(false); },
+    // Safari doesn't focus a button that is pressed, so focus going nowhere may be a press inside
+    onfocusout: (e) => { if (e.relatedTarget && !node.contains(e.relatedTarget)) toggle(false); },
   }, more, items);
+  const outside = (e) => { if (!node.contains(e.target)) toggle(false); };
+  return node;
 }
 
 // Opens a link. One the collection knows, in any form it ever had, shows the entry as it is now.
@@ -44,7 +47,8 @@ export async function viewer(link, { asSent = false, again = false } = {}) {
   let opened, entry;
   try {
     opened = await open(link, config.keys);
-    entry = await byLink(link);
+    // a card still opens where the browser can't look it up, such as over plain http
+    entry = await byLink(link).catch(() => null);
     if (entry && !asSent) opened = await open(entry.link, config.keys);
   } catch (e) {
     if (location.hash === at) cantOpen(e);
@@ -58,29 +62,28 @@ export async function viewer(link, { asSent = false, again = false } = {}) {
   const current = entry && !asSent ? entry.link : link;
   const changed = entry && entry.link !== link;
 
-  const add = async () => {
+  const keep = async () => {
     const received = t('tag.received');
-    const fresh = await entryOf(link, badge, load().tags.includes(received) ? [received] : []);
-    if (!put(fresh)) { toast(t('saveFailed')); return; }
+    if (!await add(link, opened, load().tags.includes(received) ? [received] : [])) { toast(t('saveFailed')); return; }
     toast(t('added'));
     viewer(link, { again: true });
   };
   const drop = () => {
     if (!remove(entry.id)) { toast(t('saveFailed')); return; }
     go('');
-    toast(t('removed'), { label: t('undo'), run: () => { put(entry); go(entry.link); } });
+    toast(t('removed'), { label: t('undo'), run: () => { putBack(entry); go(entry.link); } });
   };
   const copyLink = () => copy(`${home}#${current}`, t('linkCopied'));
 
   let main = button(`✎ ${t('edit')}`, () => go(`edit-${entry?.id}`), 'primary');
-  if (!entry) main = button(`★ ${t('addToMine')}`, add, 'primary');
+  if (!entry) main = button(`★ ${t('addToMine')}`, keep, 'primary');
   else if (asSent) main = button(t('showMine'), () => viewer(link, { again: true }), 'primary');
   else if (issuer) main = button(t('copyLink'), copyLink, 'primary');
 
   document.title = `${badge.t} · Kudos`;
   const sky = SKY_TIERS.includes(badge.r);
   app.replaceChildren(
-    h('section', { class: sky ? `viewer sky sky-${badge.r}` : 'viewer' },
+    h('section', { class: `viewer${sky ? ` sky sky-${badge.r}` : ''}${asSent ? ' as-sent' : ''}` },
       sky && starSky(),
       back(),
       h('div', { class: 'viewer-inner' },
@@ -95,8 +98,9 @@ export async function viewer(link, { asSent = false, again = false } = {}) {
           [t('copyEmbed'), () => copy(embedCode(current, badge.t), t('embedCopied'))],
           [t('download'), () => downloadPng(badge, issuer)],
           // a unique one needs the owner's signature, which a copy can't have
-          [t('makeCopy'), () => startNew({ ...fieldsOf(badge), r: badge.r === 'unique' ? 'legendary' : badge.r }, entry?.tags)],
-          ...(entry ? [[t('remove'), drop, 'danger']] : []),
+          [t('makeCopy'), () => startCopy({ ...fieldsOf(badge), r: badge.r === 'unique' ? 'legendary' : badge.r }, entry?.tags)],
+          ...(asSent ? [[t('addToMine'), keep]] : []),
+          ...(entry && !asSent ? [[t('remove'), drop, 'danger']] : []),
         ]))),
       siteFooter()),
   );
@@ -112,7 +116,7 @@ function cantOpen(error) {
         h('div', { class: 'error' },
           h('h1', {}, t('cantOpen')),
           h('p', {}, error?.code ? errorText(error) : t('readFailed'))),
-        h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: home }, load().items.length ? t('myKudos') : t('makeOne')))),
+        h('div', { class: 'actions' }, h('a', { class: 'btn primary', href: '#' }, load().items.length ? t('myKudos') : t('makeOne')))),
       siteFooter()),
   );
 }

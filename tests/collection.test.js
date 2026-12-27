@@ -1,7 +1,7 @@
 // The collection without a page: entries, tags, and backups that come from anyone.
 import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encode, open } from '../src/codec.js';
+import { encode } from '../src/codec.js';
 
 const kept = new Map();
 let full = false;
@@ -9,14 +9,18 @@ globalThis.localStorage = {
   getItem: (key) => kept.get(key) ?? null,
   setItem: (key, value) => { if (full) throw new Error('full'); kept.set(key, value); },
 };
-const { backup, byLink, edited, entryOf, load, make, put, remove, replaceTag, restore, signerOf } = await import('../src/collection.js');
+const { add, amend, backup, byLink, giveTag, load, make, remove, replaceTag, restore } = await import('../src/collection.js');
 
 beforeEach(() => { kept.clear(); full = false; });
-const add = async (fields, tags = ['mine']) => {
-  const { link, badge } = await make({ to: 'Me', ...fields });
-  const entry = await entryOf(link, badge, tags);
-  assert.ok(put(entry));
-  return entry;
+const keep = async (fields, tags = ['mine']) => {
+  const { link, read } = await make({ to: 'Me', ...fields });
+  assert.ok(await add(link, read, tags));
+  return byLink(link);
+};
+const edit = async (entry, fields, tags = entry.tags) => {
+  const { link, read } = await make({ to: 'Me', ...fields });
+  assert.ok(await amend(entry, link, read, tags));
+  return byLink(link);
 };
 
 test('starts empty, with the usual tags', () => {
@@ -24,9 +28,8 @@ test('starts empty, with the usual tags', () => {
 });
 
 test('every link an entry ever had finds it', async () => {
-  const first = await add({ t: 'Inbox Hiro' });
-  const { link, badge } = await make({ t: 'Inbox Hero', to: 'Me' });
-  put(await edited(first, link, badge, ['mine', 'work']));
+  const first = await keep({ t: 'Inbox Hiro' });
+  const { link } = await edit(first, { t: 'Inbox Hero' }, ['mine', 'work']);
   assert.equal(load().items.length, 1);
   assert.equal((await byLink(first.link)).t, 'Inbox Hero');
   assert.equal((await byLink(link)).id, first.id);
@@ -34,28 +37,56 @@ test('every link an entry ever had finds it', async () => {
   assert.equal(await byLink(await encode({ t: 'Other' })), undefined);
 });
 
-test('a key id in an unsigned link does not make it signed', async () => {
+test('the same kudos go in once, but can be made again after an edit', async () => {
+  const first = await keep({ t: 'Great work' });
+  await keep({ t: 'Great work' });
+  assert.equal(load().items.length, 1);
+  await edit(first, { t: 'Great work, Bob' });
+  const again = await keep({ t: 'Great work' });
+  assert.equal(load().items.length, 2);
+  assert.notEqual(again.id, first.id);
+  // and a backup of the two brings both back
+  const text = backup();
+  kept.clear();
+  assert.deepEqual(await restore(text), { added: 2, skipped: 0 });
+});
+
+test('an edit keeps what another tab did meanwhile', async () => {
+  const opened = await keep({ t: 'One' }, ['mine', 'work']);
+  const elsewhere = await edit(opened, { t: 'Two' });
+  replaceTag('work', 'office');
+  await edit(opened, { t: 'Three' }, ['work', 'new']);
+  const [only] = load().items;
+  assert.deepEqual([only.t, only.tags], ['Three', ['office', 'new']]);
+  assert.equal((await byLink(elsewhere.link)).id, opened.id);
+});
+
+test('only a checked signature makes kudos signed', async () => {
   const link = await encode({ t: 'Fake', k: 'diraven-1' });
-  const { badge } = await open(link, []);
-  assert.equal(signerOf(await entryOf(link, badge, [])), null);
-  assert.equal(signerOf({ link: `${link}.sig`, k: 'diraven-1' }), 'DiRaven');
+  const result = await restore(JSON.stringify({ kudos: 1, items: [{ link: `${link}.`, issuer: 'DiRaven' }, { link: `${link}.c2ln` }] }));
+  assert.deepEqual(result, { added: 1, skipped: 1 });
+  assert.equal(load().items[0].issuer, null);
 });
 
 test('a tag is renamed, merged into another, or deleted everywhere', async () => {
-  await add({ t: 'One' }, ['mine', 'work']);
-  await add({ t: 'Two' }, ['work']);
+  await keep({ t: 'One' }, ['mine', 'work']);
+  await keep({ t: 'Two' }, ['work']);
   replaceTag('work', 'mine');
   assert.deepEqual(load().items.map((item) => item.tags), [['mine'], ['mine']]);
   assert.ok(!load().tags.includes('work'));
   replaceTag('mine', null);
   assert.deepEqual(load().items.map((item) => item.tags), [[], []]);
+  // undone, also for a tag nothing had
+  giveTag('mine', [load().items[0].id]);
+  assert.deepEqual(load().items.map((item) => item.tags), [['mine'], []]);
+  giveTag('empty', []);
+  assert.ok(load().tags.includes('empty'));
 });
 
 test('a backup brings everything back once, old links included', async () => {
-  const first = await add({ t: 'One' }, ['work']);
-  const { link, badge } = await make({ t: 'One, edited', to: 'Me' });
-  put(await edited(first, link, badge, ['work']));
-  const gone = await add({ t: 'Two' });
+  const first = await keep({ t: 'One' }, ['work']);
+  await edit(first, { t: 'One, edited' });
+  const gone = await keep({ t: 'Two' });
   const text = backup();
   remove(gone.id);
   assert.deepEqual(await restore(text), { added: 1, skipped: 1 });
@@ -78,7 +109,7 @@ test('a made-up backup adds nothing its links do not say', async () => {
 });
 
 test('says so when the browser will not store it', async () => {
-  const entry = await add({ t: 'One' });
+  const entry = await keep({ t: 'One' });
   const text = backup();
   full = true;
   assert.equal(remove(entry.id), false);

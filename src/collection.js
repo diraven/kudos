@@ -1,7 +1,7 @@
 // The visitor's own collection of kudos, kept in this browser. No page code in here.
 //
 // Stored as { tags: [name], items: [{ id, ...the card's fields, tags, link, hashes, added, edited }] }.
-// `link` is the current link fragment. `hashes` names every link the entry has had, the one it came from included, so an
+// `issuer` is who signed the link, checked when it came in, or null. `link` is the current link fragment. `hashes` names every link the entry has had, the one it came from included, so an
 // old link still finds it after edits.
 
 import config from './config.js';
@@ -13,8 +13,6 @@ const FIELDS = ['t', 'd', 'i', 'r', 'to', 'by', 'on'];
 export const TAG_LENGTH = 24;
 
 export const fieldsOf = (kudos) => Object.fromEntries(FIELDS.filter((key) => kudos[key]).map((key) => [key, kudos[key]]));
-// Who signed a link that was already checked. The key id alone proves nothing: anyone can write one into an unsigned link.
-export const signerOf = (item) => (item.link.split('.').length === 3 ? config.keys.find((key) => key.id === item.k)?.owner : null);
 
 // ---------- storage ----------
 
@@ -46,37 +44,55 @@ const unique = (list) => [...new Set(list)];
 // ---------- entries ----------
 
 // The signature is left out: signing the same card again gives the same kudos.
+const payloadOf = (link) => link.split('.').slice(0, 2).join('.');
+const current = (items, link) => items.find((item) => payloadOf(item.link) === payloadOf(link));
+
 async function hashOf(link) {
-  const payload = link.split('.').slice(0, 2).join('.');
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payloadOf(link))));
   return [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export const byId = (id) => load().items.find((item) => item.id === id);
+// The entry that says exactly this.
+export const sameAs = (link) => current(load().items, link);
+// That one, or else an entry that said it before it was edited.
 export async function byLink(link) {
   const hash = await hashOf(link);
-  return load().items.find((item) => item.hashes.includes(hash));
+  const { items } = load();
+  return current(items, link) ?? items.find((item) => item.hashes.includes(hash));
 }
 
-// badge: what open() read from the link, so an entry never says anything its link doesn't.
-export async function entryOf(link, badge, tags, added = Date.now()) {
-  return { id: crypto.randomUUID(), ...badge, tags, link, hashes: [await hashOf(link)], added, edited: added };
+// read: what open() found in the link, so an entry never claims more than its link proves.
+async function entryOf(link, { badge, issuer }, tags, added = Date.now()) {
+  return { id: crypto.randomUUID(), ...badge, issuer, tags, link, hashes: [await hashOf(link)], added, edited: added };
 }
 
-export async function edited(entry, link, badge, tags) {
-  const { id, added, hashes } = entry;
-  return { id, ...badge, tags, link, hashes: unique([...hashes, await hashOf(link)]), added, edited: Date.now() };
+// A link that is already here, from a second click or another tab, doesn't go in twice.
+export async function add(link, read, tags) {
+  const entry = await entryOf(link, read, tags);
+  return change((data) => { if (!current(data.items, link)) data.items.push(entry); });
 }
 
-// Puts an entry in, in place of the one with its id if there is one. A link that is already here, from a second click or
-// another tab, doesn't go in twice.
-export const put = (entry) => change((data) => {
-  const at = data.items.findIndex((item) => item.id === entry.id);
-  if (at >= 0) data.items[at] = entry;
-  else if (!data.items.some((item) => item.hashes.includes(entry.hashes[0]))) data.items.push(entry);
-});
+// Saves an edit of `was`, the entry as the editor opened it, over what is stored by now: another tab may have changed it.
+export async function amend(was, link, read, tags) {
+  const next = await entryOf(link, read, tags);
+  return change((data) => {
+    const at = data.items.findIndex((item) => item.id === was.id);
+    const now = data.items[at] ?? was;
+    const merged = {
+      ...next,
+      id: was.id,
+      added: was.added,
+      hashes: unique([...now.hashes, ...next.hashes]),
+      tags: unique([...now.tags.filter((tag) => tags.includes(tag) || !was.tags.includes(tag)), ...tags.filter((tag) => !was.tags.includes(tag))]),
+    };
+    if (at < 0) data.items.push({ ...merged, tags });
+    else data.items[at] = merged;
+  });
+}
 
 export const remove = (id) => change((data) => { data.items = data.items.filter((item) => item.id !== id); });
+export const putBack = (entry) => change((data) => { if (!data.items.some((item) => item.id === entry.id)) data.items.push(entry); });
 
 // ---------- tags ----------
 
@@ -87,11 +103,17 @@ export const replaceTag = (tag, next) => change((data) => {
   data.items = data.items.map((item) => (item.tags.includes(tag) ? { ...item, tags: swap(item.tags), edited: Date.now() } : item));
 });
 
+// Undoes a deletion: the tag is back, on the entries that had it.
+export const giveTag = (tag, ids) => change((data) => {
+  data.tags = unique([...data.tags, tag]);
+  data.items = data.items.map((item) => (ids.includes(item.id) ? { ...item, tags: unique([...item.tags, tag]), edited: Date.now() } : item));
+});
+
 // ---------- backup ----------
 
 export const backup = () => {
   const { tags, items } = load();
-  return JSON.stringify({ kudos: 1, tags, items: items.map(({ id, edited: _, ...item }) => item) }, null, 1);
+  return JSON.stringify({ kudos: 1, tags, items: items.map(({ id, issuer, edited, ...item }) => item) }, null, 1);
 };
 
 const strings = (list, fits) => (Array.isArray(list) ? unique(list.filter((value) => typeof value === 'string' && fits(value))) : []);
@@ -104,17 +126,16 @@ export async function restore(text) {
   try { file = JSON.parse(text); } catch { return null; }
   if (file?.kudos !== 1 || !Array.isArray(file.items)) return null;
   const read = await Promise.allSettled(file.items.map(async (item) => {
-    const { badge } = await open(item.link, config.keys);
-    const entry = await entryOf(item.link, badge, tagsIn(item.tags), Number.isFinite(item.added) ? item.added : undefined);
+    const entry = await entryOf(item.link, await open(item.link, config.keys), tagsIn(item.tags), Number.isFinite(item.added) ? item.added : undefined);
     return { ...entry, hashes: unique([...entry.hashes, ...strings(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
   }));
   let added = 0;
   const stored = change((data) => {
+    // what is here, in any form it ever had, stays as it is
     const known = new Set(data.items.flatMap((item) => item.hashes));
     for (const { value } of read) {
-      if (!value || value.hashes.some((hash) => known.has(hash))) continue;
+      if (!value || value.hashes.some((hash) => known.has(hash)) || current(data.items, value.link)) continue;
       data.items.push(value);
-      value.hashes.forEach((hash) => known.add(hash));
       added++;
     }
     data.tags = unique([...data.tags, ...tagsIn(file.tags)]);
@@ -124,8 +145,8 @@ export async function restore(text) {
 
 // ---------- making a link ----------
 
-// Resolves with { link, badge } for the fields of a card, or rejects with a BadgeError.
+// Resolves with { link, read } for the fields of a card, read being what open() finds in it, or rejects with a BadgeError.
 export async function make(fields) {
   const link = await encode(fieldsOf(fields));
-  return { link, badge: (await open(link, [])).badge };
+  return { link, read: await open(link, []) };
 }

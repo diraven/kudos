@@ -86,7 +86,7 @@ function languagePicker() {
 // pages, the story behind it, where its source and the donation go, and the language.
 export const siteFooter = () => h('footer', { class: 'site-foot' },
   h('nav', { class: 'site-links', 'aria-label': 'Kudos' },
-    h('a', { href: home, 'aria-current': !onEmojiPage && !location.hash.slice(1) ? 'page' : undefined }, 'Kudos'),
+    h('a', { href: onEmojiPage ? home : '#', 'aria-current': !onEmojiPage && !location.hash.slice(1) ? 'page' : undefined }, 'Kudos'),
     h('a', { href: `${home}emoji/`, 'aria-current': onEmojiPage ? 'page' : undefined }, t('emojiHeading')),
     h('button', { class: 'why-link', type: 'button', onclick: showWhy }, t('whyLink')),
     h('a', { href: config.source, target: '_blank', rel: 'noopener' }, t('source')),

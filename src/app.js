@@ -1,10 +1,10 @@
 // Decides which page of the site the address asks for, and draws it.
 //   /#1.<data>    one kudos (viewer.js); with ?embed, just its card
-//   /#new         the editor (editor.js); /#edit-<id> changes one in the collection
+//   /#new         the editor (editor.js), /#copy with a copy in it; /#edit-<id> changes one in the collection
 //   /             the collection (list.js), or the editor while there is nothing in it
 //   /emoji/       every emoji, to copy
 
-import { byId, load, onOtherTab, signerOf } from './collection.js';
+import { byId, load, onOtherTab } from './collection.js';
 import { editor } from './editor.js';
 import { list, forgetFilters } from './list.js';
 import { viewer } from './viewer.js';
@@ -48,11 +48,11 @@ function route({ again = false } = {}) {
   const name = location.hash.slice(1);
   if (new URLSearchParams(location.search).has('embed') && name) return embed(name);
   if (!again) scrollTo(0, 0);
-  if (name === 'new') return editor();
+  if (name === 'new' || name === 'copy') return editor({ draft: name });
   if (name.startsWith('edit-')) {
     const entry = byId(name.slice(5));
     // signed kudos can't be changed here: the signature would no longer fit
-    if (entry && !signerOf(entry)) return editor(entry);
+    if (entry && !entry.issuer) return editor({ entry });
   } else if (name) {
     return viewer(name, { again });
   }
@@ -61,10 +61,8 @@ function route({ again = false } = {}) {
   return editor();
 }
 
-const editing = () => document.querySelector('.editor');
-
 addEventListener('hashchange', () => { document.querySelector('dialog.why')?.close(); route(); });
 addEventListener('languagechange', () => route({ again: true }));
-// Never under someone who is typing or choosing something.
-onOtherTab(() => { if (!editing() && !document.querySelector('dialog.why, .menu-list:not([hidden])')) route({ again: true }); });
+// Never under someone who is typing or choosing something, or looking at a link as it came.
+onOtherTab(() => { if (!document.querySelector('.editor, .emoji-page, .as-sent, dialog.why, .menu-list:not([hidden])')) route({ again: true }); });
 route();
