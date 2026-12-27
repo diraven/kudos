@@ -3,6 +3,7 @@
 import { load, replaceTag, giveTag, backup, restore, TAG_LENGTH } from './collection.js';
 import { h, badgeView } from './render.js';
 import { t, locale } from './i18n.js';
+import { syncButton } from './devices.js';
 import { app, button, copy, dialog, download, go, siteFooter, toast } from './ui.js';
 
 const PAGE = 12;
@@ -46,6 +47,7 @@ export function list() {
   app.replaceChildren(h('div', { class: 'builder' },
     h('header', { class: 'top' },
       h('h1', {}, t('myKudos')),
+      syncButton(),
       button(t('backup'), backupDialog),
       button(`+ ${t('newKudos')}`, () => go('new'), 'primary')),
     h('div', { class: 'chips', role: 'group', 'aria-label': t('tags') },

@@ -1,8 +1,8 @@
 // The visitor's own collection of kudos, kept in this browser. No page code in here.
 //
-// Stored as { tags: [name], items: [{ id, ...the card's fields, tags, link, hashes, added, edited }] }.
+// Stored as { tags: [name], items: [{ id, ...the card's fields, tags, link, hashes, added, edited }], removed: { id: when } }.
 // `issuer` is who signed the link, checked when it came in, or null. `link` is the current link fragment. `hashes` names every link the entry has had, the one it came from included, so an
-// old link still finds it after edits.
+// old link still finds it after edits. `removed` tells other devices what was taken out (sync.js).
 
 import config from './config.js';
 import { encode, open } from './codec.js';
@@ -19,9 +19,9 @@ export const fieldsOf = (kudos) => Object.fromEntries(FIELDS.filter((key) => kud
 export function load() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE));
-    if (data) return data;
+    if (data) return { removed: {}, ...data };
   } catch { /* storage blocked: nothing is kept */ }
-  return { tags: [t('tag.mine'), t('tag.sent'), t('tag.received')], items: [] };
+  return { tags: [t('tag.mine'), t('tag.sent'), t('tag.received')], items: [], removed: {} };
 }
 
 // Edits what is stored right now, so a change from another tab is never written over. False when the browser won't store it.
@@ -31,11 +31,16 @@ export function change(edit) {
   data.tags = unique([...data.tags, ...data.items.flatMap((item) => item.tags)]);
   try {
     localStorage.setItem(STORE, JSON.stringify(data));
-    return true;
   } catch {
     return false;
   }
+  changed();
+  return true;
 }
+
+// Runs after every change made in this tab.
+let changed = () => {};
+export const onChange = (run) => { changed = run; };
 
 export const onOtherTab = (run) => addEventListener('storage', (e) => { if (e.key === STORE || e.key === null) run(); });
 
@@ -44,7 +49,7 @@ const unique = (list) => [...new Set(list)];
 // ---------- entries ----------
 
 // The signature is left out: signing the same card again gives the same kudos.
-const payloadOf = (link) => link.split('.').slice(0, 2).join('.');
+export const payloadOf = (link) => link.split('.').slice(0, 2).join('.');
 const current = (items, link) => items.find((item) => payloadOf(item.link) === payloadOf(link));
 
 async function hashOf(link) {
@@ -91,8 +96,15 @@ export async function amend(was, link, read, tags) {
   });
 }
 
-export const remove = (id) => change((data) => { data.items = data.items.filter((item) => item.id !== id); });
-export const putBack = (entry) => change((data) => { if (!data.items.some((item) => item.id === entry.id)) data.items.push(entry); });
+export const remove = (id) => change((data) => {
+  data.items = data.items.filter((item) => item.id !== id);
+  data.removed[id] = Date.now();
+});
+// Counts as an edit after the removal, which another device may have heard of by now.
+export const putBack = (entry) => change((data) => {
+  if (!data.items.some((item) => item.id === entry.id)) data.items.push({ ...entry, edited: Math.max(Date.now(), (data.removed[entry.id] ?? 0) + 1) });
+  delete data.removed[entry.id];
+});
 
 // ---------- tags ----------
 

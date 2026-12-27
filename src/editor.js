@@ -5,6 +5,7 @@ import { add, amend, fieldsOf, load, make, sameAs, TAG_LENGTH } from './collecti
 import { h, badgeView, starSky, formatDate, SKY_TIERS, DEFAULT_ICON, iconClass } from './render.js';
 import { t } from './i18n.js';
 import { backupDialog } from './list.js';
+import { syncDialog } from './devices.js';
 import { emojiPicker } from './picker.js';
 import { app, button, copy, go, home, siteFooter, toast } from './ui.js';
 
@@ -206,8 +207,10 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
         h('div', { class: 'actions' },
           button(t(entry ? 'save' : 'addToMine'), act(save), 'primary'),
           !entry && button(t('copyLink'), act(({ link }) => copy(`${home}#${link}`, t('linkCopied'))))),
-        // the only way in for someone moving to a new browser
-        !items.length && h('button', { class: 'link', type: 'button', onclick: backupDialog }, t('backupRestore'))),
+        // the only ways in for someone moving to a new browser
+        !items.length && h('div', {},
+          h('button', { class: 'link', type: 'button', onclick: () => syncDialog() }, t('sync.title')),
+          h('button', { class: 'link', type: 'button', onclick: backupDialog }, t('backupRestore')))),
       siteFooter()),
   );
   for (const node of [titleField, descField, toField, byField]) fit(node);
