@@ -166,7 +166,7 @@ try {
 
   // a page of the list holds twelve
   await c.goto(`${home}#all`);
-  for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`); await c.click('nav a.all'); }
+  for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`, n === 1 ? 'epic' : 'common'); await c.click('nav a.all'); }
   await shown('Showing 13 of 13');
   assert.equal(await c.locator('.cards .badge').count(), 12);
   await c.click('.pager button:text("Next")');
@@ -317,7 +317,7 @@ try {
   assert.equal(await c.locator('main img').count(), 0);
   assert.equal(await c.evaluate(() => window.pwned), undefined);
 
-  // the hall is what a visitor with a collection sees first, and it changes when asked
+  // the hall is what a visitor with a collection sees first, and it changes when asked: one of the two epics, then commons
   await c.goto(`${home}?lang=en`);
   const hung = () => c.locator('.hall .title').allTextContents();
   const before = await hung();

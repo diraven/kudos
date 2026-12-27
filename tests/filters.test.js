@@ -63,6 +63,9 @@ test('the hall’s first place goes to the rarest, or the rarity below when ther
       const next = pick(all, [], hung.map((item) => item.link));
       assert.equal(new Set(next).size, next.length);
       assert.ok(all.length === 1 || next[0] !== hung[0]);
+      // no other shares its rarity, and the rest fill the places left
+      assert.equal(next.length, 1 + Math.min(4, all.filter((item) => item.r !== next[0].r).length));
+      assert.ok(next.slice(1).every((item) => item.r !== next[0].r));
       hung = next;
       return next[0].r;
     });
@@ -72,4 +75,5 @@ test('the hall’s first place goes to the rarest, or the rarity below when ther
   assert.deepEqual(firsts(of('unique', 'epic', 'epic', 'rare', 'common')), ['epic', 'unique']);
   assert.deepEqual(firsts(of('epic', 'common')), ['common', 'epic']);
   assert.deepEqual(firsts(of('rare')), ['rare']);
+  assert.deepEqual(firsts(of('rare', 'rare')), ['rare']);
 });
