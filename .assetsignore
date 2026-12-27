@@ -4,3 +4,6 @@
 !/assets/
 !/emoji/
 !/src/
+# Not even there: private keys and dotfiles, which a deploy from a working copy would upload.
+*.pem
+.*
