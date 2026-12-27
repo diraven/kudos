@@ -116,14 +116,15 @@ export const putBack = (entry) => change((data) => {
 // The site gives a visitor one card, for the first kudos they make. Its id is always the same, so that it is given only
 // once: the collection remembers a removed one, and devices that sync share it.
 const FIRST = 'first-kudos';
-export const earnsFirst = ({ items, removed }) => !removed[FIRST] && !items.some((item) => item.id === FIRST || item.origin === 'mine');
+const hadFirst = ({ items, removed }) => FIRST in removed || items.some((item) => item.id === FIRST);
+export const earnsFirst = (data) => !hadFirst(data) && !data.items.some((item) => item.origin === 'mine');
 // Resolves with the entry, or null when another tab was quicker or the browser won't store it.
 export async function giveFirst(fields) {
   const { link, read } = await make(fields);
-  const entry = { ...await entryOf(link, read, { origin: 'received' }), id: FIRST };
+  const entry = { ...await entryOf(link, read, { origin: 'received' }), id: FIRST, edited: 0 }; // anything another device did to its own counts for more
   let given = false;
   const stored = change((data) => {
-    given = !data.removed[FIRST] && !data.items.some((item) => item.id === FIRST) && !current(data.items, link);
+    given = !hadFirst(data) && !current(data.items, link);
     if (given) data.items.push(entry);
   });
   return stored && given ? entry : null;
@@ -173,7 +174,7 @@ export const giveTag = (tag, ids) => change((data) => {
 
 export const backup = () => {
   const { names, tags, items } = load();
-  return JSON.stringify({ kudos: 1, names, tags, items: items.map(({ id, issuer, edited, ...item }) => item) }, null, 1);
+  return JSON.stringify({ kudos: 1, names, tags, items: items.map(({ id, issuer, edited, ...item }) => (id === FIRST ? { id, ...item } : item)) }, null, 1);
 };
 
 const texts = (list, fits) => (Array.isArray(list) ? unique(list.filter((value) => typeof value === 'string' && fits(value))) : []);
@@ -185,7 +186,7 @@ async function entryFrom(item) {
   const known = (kind) => (KINDS.includes(kind) ? kind : undefined);
   const more = { tags: tagsIn(item.tags), origin: known(item.origin), kind: known(item.kind) };
   const entry = withOrigin(await entryOf(item.link, await open(item.link, config.keys), more, Number.isFinite(item.added) ? item.added : undefined));
-  return { ...entry, hashes: unique([...entry.hashes, ...texts(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
+  return { ...entry, ...(item.id === FIRST && { id: FIRST }), hashes: unique([...entry.hashes, ...texts(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
 }
 
 // A whole collection from outside, such as a synced one: whoever made its code could have put anything in.
@@ -210,6 +211,7 @@ export async function restore(text) {
     const known = new Set(data.items.flatMap((item) => item.hashes));
     for (const { value } of read) {
       if (!value || value.hashes.some((hash) => known.has(hash)) || current(data.items, value.link)) continue;
+      if (value.id === FIRST && hadFirst(data)) continue;
       data.items.push(value);
       added++;
     }

@@ -1,7 +1,8 @@
 // The owner's private key in this browser, for changing kudos they signed. It is kept so that the browser signs with
 // it but never gives it out again, and only here: not in the collection, so neither in a backup nor on other devices.
 
-import { fromB64url, importPublicKey, sign } from './codec.js';
+import { fromB64url } from './codec.js';
+import { make } from './collection.js';
 import config from './config.js';
 
 const NAME = 'signer';
@@ -34,12 +35,12 @@ export async function loadSigner() {
 export async function importSigner(pem) {
   const der = fromB64url(pem.replace(/-----[^-]+-----|[\s=]/g, '').replace(/\+/g, '-').replace(/\//g, '_'));
   const privateKey = await crypto.subtle.importKey('pkcs8', der, { name: 'Ed25519' }, false, ['sign']);
-  const probe = 'which key is it?';
-  const signature = fromB64url((await sign(probe, privateKey)).split('.').pop());
-  for (const { id, publicKey } of config.keys) {
-    if (!await crypto.subtle.verify({ name: 'Ed25519' }, await importPublicKey(publicKey), signature, new TextEncoder().encode(probe))) continue;
+  for (const { id } of config.keys) {
+    const signer = signerOf(id, privateKey);
+    // only what the right key signed opens again
+    if (!await make({ t: '-' }, signer).catch(() => null)) continue;
     await store('readwrite', (keys) => keys.put({ id, privateKey }, NAME));
-    return signerOf(id, privateKey);
+    return signer;
   }
   throw new Error('Not a known key');
 }

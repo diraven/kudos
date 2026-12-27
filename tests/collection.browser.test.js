@@ -231,11 +231,12 @@ try {
   await s.waitForSelector('.toast:text("This isn’t the key")');
   await s.setInputFiles('input.key', await pem(privateKey));
   await s.waitForSelector('.note', { state: 'detached' });
+  // the address is still that of the edit
   await s.reload();
-  await s.click('.more > button');
-  await s.click('.more-list button:text-is("Edit")');
   assert.equal(await s.inputValue('.tier-pick select'), 'unique');
   await s.fill('.badge textarea.title', 'Two of a kind');
+  await s.reload();
+  assert.equal(await s.inputValue('.badge textarea.title'), 'Two of a kind');
   await s.click('.editor .actions .btn');
   // the new link is signed: it opens as such where nothing is known of it
   await s.waitForSelector('.viewer .badge.signed .title:text-is("Two of a kind")');

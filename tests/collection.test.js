@@ -147,6 +147,13 @@ test('the first kudos a visitor makes earn one from the site, once', async () =>
   assert.ok(!earnsFirst(load()));
   remove(given.id);
   assert.ok(!earnsFirst(load()));
+  // a backup with one from before doesn't add a second
+  kept.clear();
+  await giveFirst({ ...gift, on: '2026-01-01' });
+  const text = backup();
+  kept.clear();
+  await giveFirst(gift);
+  assert.deepEqual(await restore(text), { added: 0, skipped: 1 });
   // nor does it come to a collection that already has some
   kept.clear();
   await keep({ t: 'One' });

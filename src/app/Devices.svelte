@@ -109,7 +109,7 @@
 {#if ui.signer}
   <h2>{t('signer')}</h2>
   <p>{t('signer.hint', { owner: ui.signer.owner })}</p>
-  <div class="row"><button class="btn danger" type="button" onclick={forget}>{t('signer.forget')}</button></div>
+  <div class="row"><button class="btn danger" type="button" disabled={busy.now} onclick={forget}>{t('signer.forget')}</button></div>
 {/if}
 
 <style>

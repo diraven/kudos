@@ -29,9 +29,8 @@ if (new URLSearchParams(location.search).has('embed') && location.hash.length > 
   embed();
   addEventListener('hashchange', embed);
 } else {
+  // first, as signed kudos may be open in the editor
+  if (!onEmojiPage) ui.signer = await loadSigner();
   mount(App, { target });
-  if (!onEmojiPage) {
-    startSyncing();
-    loadSigner().then((signer) => { ui.signer = signer; });
-  }
+  if (!onEmojiPage) startSyncing();
 }
