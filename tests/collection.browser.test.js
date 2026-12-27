@@ -136,6 +136,13 @@ try {
   await n.fill('.badge input.by', 'Lena');
   await n.fill('.badge input.to', 'rob');
   await tagged('received');
+  // no recipient: made by the visitor for nobody in particular
+  await n.fill('.badge input.to', '');
+  await n.fill('.badge input.by', 'Rob');
+  await tagged('mine');
+  await n.fill('.badge input.by', 'Lena');
+  await n.fill('.badge input.to', 'rob');
+  await tagged('received');
   await n.click('.chip:text-is("mine")');
   await n.fill('.badge input.by', 'Robin');
   assert.deepEqual(await n.locator('.chip[aria-pressed="true"]').allTextContents(), ['mine', 'received']);
@@ -156,12 +163,26 @@ try {
   await s.evaluate((entry) => { location.hash = `edit-${entry}`; }, id);
   await s.waitForSelector('.cards .badge.signed');
 
-  // another tab's change shows up by itself
+  // a giver taken off while editing stays off
+  await n.fill('.badge textarea.title', 'Edited');
+  await n.click('.editor .actions .btn');
+  await n.waitForSelector('.viewer');
+  await n.click('.menu-button');
+  await n.click('.menu-list button:text-is("Edit")');
+  await n.fill('.badge input.by', '');
+  await n.reload();
+  assert.equal(await n.inputValue('.badge input.by'), '');
+
+  // another tab's change shows up by itself, once an open menu closes
+  await c.click('.menu-button');
   const tab = await c.context().newPage();
   await tab.goto(home);
   await tab.click('.cards .badge:has-text("Number 11")');
   await tab.click('.menu-button');
   await tab.click('button:text("Remove from collection")');
+  await tab.waitForSelector('.cards');
+  assert.equal(await c.locator('.count:text("of 12")').count(), 0);
+  await c.keyboard.press('Escape');
   await shown('Showing 12 of 12');
 
   // no page is wider than a small phone, in any language

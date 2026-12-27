@@ -175,6 +175,7 @@ test('merging gives the same result on both sides, and keeps a signed link over 
   const named = (...names) => ({ ...data([]), names });
   assert.deepEqual(merge(named('A', 'B'), named('A', 'B'), named('B', 'A')).names, ['B', 'A']);
   assert.deepEqual(merge(named('A'), named('A', 'B'), named('A')).names, ['A', 'B']);
+  assert.deepEqual(merge(named('A'), named('A'), data([])).names, ['A']);
   assert.deepEqual(merge(null, named('A'), named('B')).names, ['A', 'B']);
   const signed = merge(null, data([item('p', { link: '1.k.sig', issuer: 'Me' })]), data([item('q', { link: '1.k', added: 0, edited: 9 })]));
   assert.deepEqual(signed.items.map(({ id, link, issuer }) => [id, link, issuer]), [['q', '1.k.sig', 'Me']]);

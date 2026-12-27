@@ -119,7 +119,7 @@ export function tagsFor({ to = '', by = '' }, otherwise) {
   const isMe = (name) => names.some((mine) => mine.toLowerCase() === name.trim().toLowerCase());
   let kind = otherwise;
   if (isMe(to)) kind = by.trim() && !isMe(by) ? 'received' : 'mine';
-  else if (isMe(by) && to.trim()) kind = 'sent';
+  else if (isMe(by)) kind = to.trim() ? 'sent' : 'mine';
   return [readyTag(kind, tags)].filter(Boolean);
 }
 
@@ -158,7 +158,7 @@ async function entryFrom(item) {
 export async function readData({ items, names, tags, removed }) {
   const fits = (id, when) => /^[\w-]{1,64}$/.test(id) && Number.isFinite(when);
   if (!items.every((item) => fits(item.id, item.edited)) || !Object.entries(removed).every((entry) => fits(...entry))) throw new Error('Not a collection');
-  return { items: await Promise.all(items.map(async (item) => ({ ...await entryFrom(item), id: item.id, edited: item.edited }))), names: namesIn(names), tags: tagsIn(tags), removed };
+  return { items: await Promise.all(items.map(async (item) => ({ ...await entryFrom(item), id: item.id, edited: item.edited }))), names: names && namesIn(names), tags: tagsIn(tags), removed };
 }
 
 // Adds what a backup holds to what is here. The file may come from anyone, so every card is read from its link again.

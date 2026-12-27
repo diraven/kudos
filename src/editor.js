@@ -60,7 +60,7 @@ export function editor({ entry, draft: id = entry?.id ?? 'new' } = {}) {
   // a giver left as it came isn't kept, so it follows the visitor's name when that changes
   const keep = () => {
     const { by, ...rest } = state;
-    drafts.set(id, { fields: by === (names[0] ?? '') ? rest : state, tags: picked });
+    drafts.set(id, { fields: !entry && by === (names[0] ?? '') ? rest : state, tags: picked });
   };
 
   document.body.className = '';

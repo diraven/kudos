@@ -20,7 +20,7 @@ function menu(actions) {
     actions.length > 0 && h('div', {}, actions.map(item)),
     h('nav', { 'aria-label': t('pages') },
       !onEmojiPage && load().items.length > 0 && link('#', t('myKudos')),
-      link(`${home}#new`, t('newKudos')),
+      link(onEmojiPage ? `${home}#new` : '#new', t('newKudos')),
       link(`${home}emoji/`, t('emojiHeading'))),
     // the emoji page has nothing to do with the collection
     !onEmojiPage && h('div', {}, item([t('names'), namesDialog]), syncItem(), item([t('backup'), backupDialog])),
@@ -30,7 +30,8 @@ function menu(actions) {
   const toggle = (shown) => {
     list.hidden = !shown;
     more.setAttribute('aria-expanded', String(shown));
-    if (shown) addEventListener('pointerdown', outside); else removeEventListener('pointerdown', outside);
+    if (shown) addEventListener('pointerdown', outside);
+    else { removeEventListener('pointerdown', outside); list.dispatchEvent(new Event('close')); }
   };
   // closed before the item does its job, so that a dialog gives the focus back to the menu's button
   list.addEventListener('click', (e) => { if (e.target.closest('a, button')) { more.focus(); toggle(false); } }, true);

@@ -73,11 +73,11 @@ function route({ again = false } = {}) {
 addEventListener('hashchange', () => { document.querySelector('dialog.why')?.close(); route(); });
 addEventListener('languagechange', () => route({ again: true }));
 // Draws what another tab or device changed, but never under someone who is typing or choosing something, or looking
-// at a link as it came. A dialog is waited for.
+// at a link as it came. An open dialog or menu is waited for.
 function refresh() {
-  const open = document.querySelector('dialog.why');
+  const open = document.querySelector('dialog.why, .menu-list:not([hidden])');
   if (open) open.addEventListener('close', refresh, { once: true });
-  else if (!document.querySelector('.editor, .emoji-page, .as-sent, .menu-list:not([hidden])')) route({ again: true });
+  else if (!document.querySelector('.editor, .emoji-page, .as-sent')) route({ again: true });
 }
 onOtherTab(refresh);
 route();

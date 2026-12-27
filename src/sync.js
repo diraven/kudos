@@ -25,7 +25,7 @@ export const pending = () => { const { base } = state(); return !base || fingerp
 // ---------- merging ----------
 
 // Names go by whoever changed them, and add up when both did.
-function mergeNames(base, mine = [], theirs = []) {
+function mergeNames(base, mine = [], theirs = mine) {
   const same = (names) => names.join() === base?.join();
   if (same(mine)) return theirs;
   return same(theirs) ? mine : [...new Set([...mine, ...theirs])];
