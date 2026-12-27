@@ -37,6 +37,12 @@ test('values of a group add up, and groups narrow each other down', () => {
   assert.equal(narrow.counts.year['2026'], run({ tag: ['work', 'home'], year: ['2026'] }).shown.length);
 });
 
+test('a picked value that is gone doesn’t count', () => {
+  const { shown, picked } = filter(items, names, { ...NONE, tag: ['renamed since'], year: ['2025'] });
+  assert.deepEqual([picked.tag, picked.year], [[], ['2025']]);
+  assert.equal(shown.length, run({ year: ['2025'] }).shown.length);
+});
+
 test('the hall shows what is the visitor’s own, and others the next time', () => {
   const first = pick(items, names);
   assert.equal(first.length, 5);

@@ -20,7 +20,7 @@ export const fieldsOf = (kudos) => Object.fromEntries(FIELDS.filter((key) => kud
 export function load() {
   try {
     const data = JSON.parse(localStorage.getItem(STORE));
-    if (data) return { names: [], removed: {}, ...data, items: data.items.map(withOrigin), tags: withoutKinds(data.tags, data.items) };
+    if (data) return { names: [], removed: {}, ...upToDate(data) };
   } catch { /* storage blocked: nothing is kept */ }
   return { names: [], tags: [], items: [], removed: {} };
 }
@@ -134,6 +134,7 @@ function withOrigin(item) {
   const origin = ['received', 'sent', 'mine'].find((kind) => kinds.includes(kind)) ?? (item.by && item.by !== item.to ? 'received' : 'mine');
   return { ...item, origin, tags: withoutKinds(item.tags, []) };
 }
+export const upToDate = (data) => ({ ...data, items: data.items.map(withOrigin), tags: withoutKinds(data.tags, data.items) });
 
 // ---------- tags ----------
 

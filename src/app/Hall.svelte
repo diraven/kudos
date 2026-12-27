@@ -1,7 +1,7 @@
 <!-- The first thing a visitor with a collection sees: a few of their kudos, to admire. What hangs here is up to hall.js. -->
 <script>
   import { untrack } from 'svelte';
-  import { pick } from '../hall.js';
+  import { choice, pick } from '../hall.js';
   import { t } from '../i18n.js';
   import Card from './Card.svelte';
   import { ui } from './ui.svelte.js';
@@ -19,7 +19,7 @@
     {/each}
   </div>
 {/key}
-{#if ui.collection.items.length > hung.length}
+{#if choice(ui.collection.items, ui.collection.names).length > hung.length}
   <div class="actions"><button class="btn quiet" type="button" onclick={others}>{t('hallMore')}</button></div>
 {/if}
 

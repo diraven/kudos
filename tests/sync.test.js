@@ -18,7 +18,7 @@ use('phone');
 const { add, amend, entryFor, hashOf, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
 const byLink = async (link) => entryFor(load().items, link, await hashOf(link));
 const { MAX_BYTES, derive, newSecret, readPairing, seal, toWords } = await import('../src/secret.js');
-const { fingerprint, known, merge, pending, start, state, syncOnce, unpairAll } = await import('../src/sync.js');
+const { fingerprint, known, merge, pending, setState, start, state, syncOnce, unpairAll } = await import('../src/sync.js');
 
 let site;
 const realFetch = fetch;
@@ -126,6 +126,17 @@ test('changes made on both sides at once are all kept, though one save is refuse
   assert.equal(await on('laptop', () => fingerprint(load())), phone);
 });
 
+test('a copy from before kinds were kept doesn’t undo them', async () => {
+  await pair('One');
+  const { base, ...rest } = state();
+  const old = ({ origin, ...item }) => ({ ...item, by: 'Robin', to: 'Juniper', tags: ['mine'] });
+  setState({ ...rest, base: { ...base, tags: ['mine'], items: base.items.map(old) } });
+  const stored = load();
+  localStorage.setItem('kudos-collection', JSON.stringify({ ...stored, tags: ['mine'], items: stored.items.map(old) }));
+  await syncOnce();
+  assert.deepEqual(load().items.map(({ origin, tags }) => [origin, tags]), [['mine', []]]);
+});
+
 test('a removal reaches the other device, and so does taking it back', async () => {
   await pair('One');
   const [one] = load().items;
@@ -175,6 +186,10 @@ test('merging gives the same result on both sides, and keeps a signed link over 
   // so does a correction of mine, sent or received, next to an edit on the other side
   const fixed = merge(base, data([item('a', { kind: 'sent', edited: 5 })]), data([item('a', { link: '1.new', edited: 9 })])).items[0];
   assert.deepEqual([fixed.kind, fixed.link], ['sent', '1.new']);
+  // a device that knows nothing of kinds doesn't take them away, and what was made on either is mine
+  const kept = merge(data([item('a', { kind: 'sent' })]), data([item('a', { kind: 'sent' })]), data([item('a', { edited: 9 })])).items[0];
+  assert.equal(kept.kind, 'sent');
+  assert.equal(merge(null, data([item('a', { origin: 'mine' })]), data([item('b', { link: item('a').link, origin: 'received', edited: 9 })])).items[0].origin, 'mine');
   // names go by whoever changed them, order included, and add up when both did
   const named = (...names) => ({ ...data([]), names });
   assert.deepEqual(merge(named('A', 'B'), named('A', 'B'), named('B', 'A')).names, ['B', 'A']);

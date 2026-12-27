@@ -3,7 +3,7 @@
 // The server holds one encrypted copy with a version number. A device downloads it, merges it with its own, and
 // uploads the result, which the server refuses if another device got there first.
 
-import { change, load, payloadOf, readData } from './collection.js';
+import { change, KINDS, load, payloadOf, readData, upToDate } from './collection.js';
 import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 
 // ---------- what this device knows ----------
@@ -13,7 +13,12 @@ import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 // { unpaired: true } once another device has cut this one off. {} while sync is off.
 const STORE = 'kudos-sync';
 export function state() {
-  try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; }
+  try {
+    const known = JSON.parse(localStorage.getItem(STORE)) ?? {};
+    return known.base ? { ...known, base: upToDate(known.base) } : known;
+  } catch {
+    return {};
+  }
 }
 export const setState = (next) => localStorage.setItem(STORE, JSON.stringify(next));
 export const onOtherTabState = (run) => addEventListener('storage', (e) => { if (e.key === STORE) run(); });
@@ -46,7 +51,11 @@ const older = (a, b) => (a.added !== b.added ? a.added < b.added : a.id < b.id);
 
 function mergeItem(base, a, b) {
   const hashes = [...new Set([...a.hashes, ...b.hashes])];
-  return { ...later(base, a, b), kind: later(base, a, b, 'kind').kind, added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
+  // nobody takes a kind off, so one that is missing is only unknown to that device
+  const kind = later(base, a, b, 'kind').kind ?? a.kind ?? b.kind;
+  // when it was made on one device and its link opened on another, it is the visitor's own
+  const origin = KINDS.find((one) => [a.origin, b.origin].includes(one));
+  return { ...later(base, a, b), kind, origin, added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
 }
 
 // base: what both sides had when this device last synced, or null for a first meeting.

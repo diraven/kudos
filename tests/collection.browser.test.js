@@ -150,6 +150,9 @@ try {
   assert.equal(await c.locator('.cards .badge').count(), 1);
 
   // the visitor's names sign new kudos and tell sent from received, until one is picked by hand
+  const e = await page(`${home}#profile`);
+  await e.click('nav a:text-is("Kudos")');
+  await e.waitForSelector('.editor');
   const n = await page(`${home}#new`, { viewport: { width: 390, height: 844 } });
   const name = async (names) => {
     await n.click('.menu-button');

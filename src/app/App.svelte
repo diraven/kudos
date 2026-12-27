@@ -28,7 +28,9 @@
       return pageFor('');
     }
     const empty = !ui.collection.items.length;
-    if (Object.hasOwn(SECTIONS, name) && !(empty && ['', 'all'].includes(name))) return { page: Area, props: { section: name } };
+    // nothing to show in these two yet
+    if (empty && name === 'all') name = '';
+    if (Object.hasOwn(SECTIONS, name) && !(empty && !name)) return { page: Area, props: { section: name } };
     if (name === 'new' || name === 'copy') return { page: Editor, props: { draft: name } };
     if (name.startsWith('edit-')) {
       const entry = byId(name.slice(5));

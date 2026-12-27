@@ -6,11 +6,11 @@
   const MANY = 6; // values of a group shown at once
 
   // Kept while the site is open, so coming back from a card finds the list as it was.
-  let picked = $state.raw(NONE);
+  let wanted = $state.raw(NONE);
   let page = $state(0);
   const folded = $state({ by: true, to: true });
 
-  export const forgetFilters = () => { picked = NONE; page = 0; };
+  export const forgetFilters = () => { wanted = NONE; page = 0; };
 </script>
 
 <script>
@@ -23,7 +23,8 @@
   const nameOf = (key, value) => ({ kind: () => t(`tag.${value}`), tier: () => t(`label.${value}`) }[key]?.() ?? value);
 
   const items = $derived(ui.collection.items);
-  const found = $derived(filter(items, ui.collection.names, picked));
+  const found = $derived(filter(items, ui.collection.names, wanted));
+  const picked = $derived(found.picked);
   const shown = $derived(found.shown.toSorted((a, b) => (b.on ?? '').localeCompare(a.on ?? '') || b.added - a.added));
   const chosen = $derived(Object.entries(picked).flatMap(([key, values]) => values.map((value) => ({ key, value }))));
   const pages = $derived(Math.max(1, Math.ceil(shown.length / PAGE)));
@@ -32,7 +33,7 @@
   let open = $state(false); // on a phone, the filters wait behind a button
   const whole = $state({}); // groups showing all their values
 
-  const pick = (key, values) => { picked = { ...picked, [key]: values }; page = 0; };
+  const pick = (key, values) => { wanted = { ...picked, [key]: values }; page = 0; };
   const flip = (key, value) => pick(key, picked[key].includes(value) ? picked[key].filter((other) => other !== value) : [...picked[key], value]);
   const turn = (by) => { page = at + by; scrollTo(0, 0); };
 </script>
