@@ -1,48 +1,20 @@
 // Drives the real page in Chromium: builder, viewer, embed, and hostile links.
-import { createServer } from 'node:http';
+// SHOTS=<folder> saves pictures of it.
 import { readFile, writeFile } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
-import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { encode } from '../src/codec.js';
-
-const { chromium } = createRequire(import.meta.url)('playwright');
-const root = new URL('..', import.meta.url).pathname;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const shots = process.env.SHOTS;
-
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
-  try {
-    const body = await readFile(join(root, path.endsWith('/') ? `${path}index.html` : path));
-    res.writeHead(200, { 'content-type': types[extname(path) || '.html'] ?? 'application/octet-stream' }).end(body);
-  } catch {
-    res.writeHead(404).end();
-  }
-}).listen(0);
-const home = `http://localhost:${server.address().port}/`;
-
-const browser = await chromium.launch();
-const errors = [];
-async function page(url, options = {}) {
-  const p = await browser.newPage({ deviceScaleFactor: 2, ...options });
-  p.on('pageerror', (e) => errors.push(`${url}: ${e.message}`));
-  p.on('console', (m) => m.type() === 'error' && errors.push(`${url}: ${m.text()}`));
-  await p.goto(url);
-  return p;
-}
+import { clipboard, errors, home, page, shots, stop } from './chromium.js';
 
 try {
   // builder
-  const b = await page(home, { viewport: { width: 1100, height: 900 } });
+  const pasted = (p) => p.evaluate(() => navigator.clipboard.readText());
+  const b = await page(home, { viewport: { width: 1100, height: 900 }, ...clipboard });
   // the card starts as a calm, faded example: nothing is red before anyone has tried
   const red = (sel) => b.waitForSelector(`${sel}[aria-invalid="true"]`);
   const fine = (sel) => b.waitForSelector(`${sel}[aria-invalid="false"]`);
   await fine('.badge textarea.title');
   assert.equal(await b.inputValue('.badge textarea.title'), '');
   assert.equal(await b.inputValue('.tier-pick select'), 'common');
-  assert.equal(await b.inputValue('.output input'), '');
-  assert.equal(await b.locator('.problem').count(), 0);
   // a button on an unfinished badge shows what's missing in red and goes to the first of it
   await b.click('.actions button.primary');
   await red('.badge textarea.title');
@@ -57,14 +29,12 @@ try {
   await fine('.badge textarea.title');
   await b.fill('.badge input.to', 'DiRaven');
   await fine('.badge input.to');
-  await b.waitForFunction(() => document.querySelector('.output input').value.includes('#1.'));
   // an icon longer than one emoji or two letters is wrong, even while the title is empty
   await b.fill('.badge textarea.title', '');
   await b.click('.badge .emblem');
   await b.fill('.own-icon input', 'abc');
   await red('.badge .emblem');
   await red('.badge textarea.title');
-  assert.equal(await b.inputValue('.output input'), '');
   await b.fill('.own-icon input', 'DR');
   await fine('.badge .emblem');
   await b.click('.badge .emblem');
@@ -82,12 +52,15 @@ try {
   assert.ok(await b.isHidden('.emoji-picker'));
   // unique badges only come signed, so the menu doesn't offer them
   assert.equal(await b.locator('option[value="unique"]').count(), 0);
-  const link = await b.inputValue('.output input');
+  // a link can be copied without keeping the kudos
+  await b.click('.actions button:text("Copy link")');
+  await b.waitForSelector('.toast');
+  const link = await pasted(b);
+  assert.equal(await b.evaluate(() => localStorage.getItem('kudos-collection')), null);
   assert.match(link, /#1\.[A-Za-z0-9_-]+$/);
   if (shots) await b.screenshot({ path: `${shots}/builder.png`, fullPage: true });
   await b.fill('.badge textarea.title', '');
   await red('.badge textarea.title');
-  assert.equal(await b.inputValue('.output input'), '');
 
   // viewer
   const v = await page(link, { viewport: { width: 420, height: 800 } });
@@ -96,7 +69,7 @@ try {
   if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/viewer.png` }); }
 
   // the share image is the same card drawn into a 1200×630 PNG
-  const [download] = await Promise.all([v.waitForEvent('download'), v.click('button:text("Download image")')]);
+  const [download] = await Promise.all([v.waitForEvent('download'), v.click('.menu > .btn').then(() => v.click('button:text("Download image")'))]);
   const png = await readFile(await download.path());
   assert.equal(png.subarray(1, 4).toString(), 'PNG');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
@@ -230,6 +203,5 @@ try {
   assert.deepEqual(errors, []);
   console.log('browser tests passed');
 } finally {
-  await browser.close();
-  server.close();
+  await stop();
 }

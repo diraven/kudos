@@ -2,7 +2,7 @@
 
 Game-style kudos you make for yourself or someone who earned them, shared as a link: <https://kudos.diraven.com>.
 
-Kudos live entirely in their links. The site is a static page that reads them from the URL fragment, which browsers never send to the server, so nothing is stored or tracked.
+Kudos live entirely in their links. The site is a static page that reads them from the URL fragment, which browsers never send to the server, so nothing is stored on it or tracked. Your collection stays in your browser.
 
 ## Why
 
@@ -16,7 +16,9 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 
 ## Using it
 
-- **Make one** by editing the card itself: tap any part of it, then copy the link, copy an embed code, or download an image. The date is the day you make it.
+- **Make one** by editing the card itself: tap any part of it, then add it to your collection or just copy the link. The date is the day you make it.
+- **Keep a collection** of what you made and what you were sent: tag it, filter it, edit it. A link you edited still finds its kudos. The collection lives in your browser's storage only, so save a backup now and then; restoring one adds to what is there.
+- **Share a card** from its "⋯" menu: copy its link or an embed code, or download an image.
 - **Copy an emoji** from <https://kudos.diraven.com/emoji/>, the builder's picker on a page of its own, for places with no emoji picker, like a Discord form on a computer. `?lang=` works there too.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<kudos>`. Clicking the card opens the full page.
 - **Draw cards in your own page** with the SDK (below).
@@ -60,6 +62,8 @@ If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/do
 ## Development
 
 No build step: serve the folder and open `index.html`. `npm test` runs the format tests and a browser check (needs Playwright).
+
+`src/app.js` picks the page for the address; `list.js`, `editor.js` and `viewer.js` draw one each, from the shared parts in `ui.js` and `render.js`. `collection.js` keeps the kudos and knows nothing about pages.
 
 The site is served by a Cloudflare Worker (`wrangler.jsonc`), deployed from `main`; `npx wrangler dev` runs it locally the same way. Only what `.assetsignore` lets in is served, so a new top-level folder of the site needs a line there. `worker/index.js` answers `/api/*`.
 

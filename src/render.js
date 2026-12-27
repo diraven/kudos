@@ -60,13 +60,13 @@ export const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(ic
 
 // edit: the builder's own fields in place of the card's text (tier, to, title, desc, foot), and attributes
 // that make the emblem a button (emblem), so the card it edits is this very card.
-export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href, edit } = {}) {
+export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href, target = '_blank', edit } = {}) {
   // One layout at every size: `big` (the viewer page) only scales it up.
   const icon = badge.i || DEFAULT_ICON;
   const sky = SKY_TIERS.includes(badge.r);
   return h(
     tag,
-    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? '_blank' : undefined, rel: href ? 'noopener' : undefined },
+    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
     sky && starSky({ stars: size === 'big' ? 60 : 30, meteors: [[12, 95, 2]] }),
     // the tier is a band of its colour across the top, with the achiever beside it
     h('p', { class: 'tier-label band' }, edit?.tier ?? t(`label.${badge.r}`),
