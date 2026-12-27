@@ -12,14 +12,14 @@ export function choice(items, names) {
 }
 
 // The first is one of the rarest: of the highest rarity there is and, while that leaves nothing to choose from, the
-// next ones down. The others are any. What hung there last (their links, the first one first) comes back only when
-// there is nothing else.
+// next ones down. Its rarity stays its alone: the others are any of the other rarities, even if that leaves fewer. What
+// hung there last (their links, the first one first) comes back only when there is nothing else.
 export function pick(items, names, last = []) {
   const own = choice(items, names);
   const rarest = [];
   for (const tier of [...TIERS].reverse()) if (rarest.length < 2) rarest.push(...own.filter((item) => item.r === tier));
   const [first] = draw(rarest, last.slice(0, 1));
-  return [first, ...draw(own.filter((item) => item !== first), last)].slice(0, COUNT);
+  return [first, ...draw(own.filter((item) => item.r !== first.r), last)].slice(0, COUNT);
 }
 
 // Shuffled, with the ones to avoid at the end.
