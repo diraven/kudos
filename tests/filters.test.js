@@ -48,9 +48,28 @@ test('the hall shows what is the visitor’s own, and others the next time', () 
   assert.equal(first.length, 5);
   for (let i = 0; i < 50; i++) for (const item of pick(items, names)) assert.notEqual(kindOf(item, names), 'sent');
   const last = first.map((item) => item.link);
-  assert.ok(pick(items, names, last).every((item) => !last.includes(item.link)));
+  assert.ok(pick(items, names, last).slice(1).every((item) => !last.includes(item.link)));
   // a small collection shows all it has
   assert.equal(pick(items.slice(0, 2), names, last).length, 2);
   const sent = items.filter((item) => kindOf(item, names) === 'sent');
   assert.ok(pick(sent, names).length > 0);
+});
+
+test('the hall’s first place goes to the rarest, or the rarity below when there is only one', () => {
+  const of = (...tiers) => tiers.map((r, i) => ({ r, link: `${r} ${i}`, origin: 'mine' }));
+  const firsts = (all) => {
+    let hung = [];
+    const seen = Array.from({ length: 60 }, () => {
+      const next = pick(all, [], hung.map((item) => item.link));
+      assert.equal(new Set(next).size, next.length);
+      assert.ok(all.length === 1 || next[0] !== hung[0]);
+      hung = next;
+      return next[0].r;
+    });
+    return [...new Set(seen)].sort();
+  };
+  assert.deepEqual(firsts(of('epic', 'epic', 'rare', 'common', 'common', 'common')), ['epic']);
+  assert.deepEqual(firsts(of('unique', 'epic', 'epic', 'rare', 'common')), ['epic', 'unique']);
+  assert.deepEqual(firsts(of('epic', 'common')), ['common', 'epic']);
+  assert.deepEqual(firsts(of('rare')), ['rare']);
 });

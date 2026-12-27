@@ -154,8 +154,10 @@ try {
   await csBuilder.waitForSelector('dialog[lang="en"] h2:text("Why")');
   assert.ok(await csBuilder.isVisible('dialog .foot[lang="cs"] a[href="https://github.com/diraven/kudos"]'));
   assert.ok(await csBuilder.isVisible('dialog .foot a[href="https://savelife.in.ua/en/donate-en/"]:text("Vrať se živý")'));
-  await csBuilder.keyboard.press('Escape');
+  await csBuilder.click('dialog .close');
   await csBuilder.waitForSelector('dialog', { state: 'detached' });
+  // the focus is back on what opened it
+  assert.equal(await csBuilder.evaluate(() => Boolean(document.activeElement.closest('footer'))), true);
 
   // the emoji page: the picker shown open, in the asked language; a click copies the emoji and keeps it open
   const em = await page(`${home}emoji/?lang=uk`, { viewport: { width: 1100, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });

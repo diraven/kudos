@@ -30,8 +30,11 @@ export default defineConfig({
     modulePreload: { polyfill: false },
     rolldownOptions: {
       input: ['index.html', 'emoji/index.html'],
-      // parts loaded later keep their names, so a page opened before an update still finds them
-      output: { chunkFileNames: 'app/[name].js' },
+      // what is loaded later keeps its name, so a page opened before an update still finds it
+      output: {
+        chunkFileNames: 'app/[name].js',
+        assetFileNames: ({ names }) => (names.includes('style.css') ? 'app/[name][extname]' : 'app/[name]-[hash][extname]'),
+      },
     },
   },
 });

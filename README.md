@@ -17,7 +17,7 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 ## Using it
 
 - **Make one** by editing the card itself: tap any part of it, then add it to your collection or just copy the link. The date is the day you make it.
-- **Visit your hall:** with a collection, the site opens on a random few of your own and received kudos, to look back at.
+- **Visit your hall:** with a collection, the site opens on a random few of your own and received kudos, one of the rarest first, to look back at.
 - **Keep a collection** of what you made and what you were sent: hang tags on it, filter it, edit it. A link you edited still finds its kudos. Without sync, the collection lives in your browser's storage only, so save a backup now and then; restoring one adds to what is there.
 - **Sync your devices** without an account: turn it on, then scan the code on the other device. Whoever has the code can read and change the collection, and without it nobody can, the site included.
 - **Share a card** with its link, or from the ☰ menu with an embed code or an image.

@@ -35,7 +35,9 @@ try {
   // an edit keeps the entry: its old link opens the new version, and can still be seen as it came
   await pick('Edit');
   await c.fill('.badge textarea.title', 'Inbox Hero');
+  await c.selectOption('.tier-pick select', 'epic');
   await c.reload();
+  assert.equal(await c.inputValue('.tier-pick select'), 'epic');
   assert.equal(await c.inputValue('.badge textarea.title'), 'Inbox Hero');
   await c.click('.editor .actions .btn');
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
@@ -51,8 +53,12 @@ try {
   await shown('Showing 1 of 1');
   const sent = await encode({ t: 'Plant Parent', r: 'epic', to: 'Me', by: 'Lena', on: '2025-03-04' });
   await c.goto(`${home}#${sent}`);
+  // the confetti of the first look doesn't come back when the card is added
+  await c.waitForSelector('.confetti', { state: 'attached' });
+  await c.waitForSelector('.confetti', { state: 'detached' });
   await c.click('button:text("Add to my collection")');
   await kind(c, 'received');
+  assert.equal(await c.locator('.confetti').count(), 0);
   await c.reload();
   await c.waitForSelector('.actions .btn:text("Copy link")');
   await c.click('.back');
@@ -257,7 +263,7 @@ try {
   assert.equal(before.length, 5);
   await c.click('button:text("Show me others")');
   await c.waitForFunction((title) => document.querySelector('.hall .title')?.textContent !== title, before[0]);
-  assert.ok((await hung()).every((title) => !before.includes(title)));
+  assert.ok((await hung()).slice(1).every((title) => !before.includes(title)));
 
   // a preview starts with made-up kudos, once
   const v = await page(preview, { viewport: { width: 1280, height: 900 } });

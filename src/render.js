@@ -114,7 +114,7 @@ async function shareStyles() {
   let list = [...document.styleSheets].find((sheet) => sheet.href === STYLE_URL)?.cssRules;
   if (!list) {
     const sheet = new CSSStyleSheet();
-    sheet.replaceSync(await fetch(STYLE_URL).then((response) => response.text()));
+    sheet.replaceSync(await fetch(STYLE_URL).then((response) => { if (!response.ok) throw new Error('No styles'); return response.text(); }));
     list = sheet.cssRules;
   }
   const rules = [];

@@ -32,10 +32,10 @@
     turnOff();
     toast(t('sync.turnedOff'));
   };
-  const showWords = async () => {
+  const showWords = () => busy.run(async () => {
     const { secret } = sync.here;
     words = { secret, list: await toWords(secret) };
-  };
+  });
 
   let file;
   const save = () => download(new Blob([backup()], { type: 'application/json' }), `kudos-${new Date().toISOString().slice(0, 10)}.json`);
