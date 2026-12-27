@@ -212,6 +212,17 @@ try {
   await s.evaluate((entry) => { location.hash = `edit-${entry}`; }, id);
   await s.waitForSelector('.hall .badge.signed');
 
+  // an edit that is left is given up
+  await n.click('.more > button');
+  await n.click('.more-list button:text-is("Edit")');
+  await n.fill('.badge textarea.title', 'Never mind');
+  await n.click('nav a.all');
+  await n.click('.cards .badge:has-text("By hand")');
+  await n.click('.more > button');
+  await n.click('.more-list button:text-is("Edit")');
+  assert.equal(await n.inputValue('.badge textarea.title'), 'By hand');
+  await n.click('a:text-is("Cancel")');
+
   // a giver taken off while editing stays off
   await n.click('.more > button');
   await n.click('.more-list button:text-is("Edit")');

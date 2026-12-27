@@ -37,7 +37,7 @@
 </script>
 
 <script>
-  import { tick } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
   import { add, amend, fieldsOf, kindOf, make, sameAs } from '../collection.js';
   import { errorText, t } from '../i18n.js';
@@ -51,6 +51,10 @@
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
   const draft = drafts.get(id);
+  // an edit that is left is given up: by the next one, the kudos may have changed. New kudos wait for their maker.
+  // (noted now, as the next page's props are in place by then)
+  const { route } = ui, given = entry?.id;
+  onDestroy(() => { if (given && ui.route !== route) drafts.drop(given); });
 
   const fields = $state({ ...EMPTY, ...(entry && { by: '', ...fieldsOf(entry) }), ...draft?.fields });
   // until the visitor says otherwise, new kudos come from them
@@ -181,7 +185,7 @@
     </EmojiPicker>
     <div class="actions">
       <button class="btn quiet" type="button" onclick={save}>{t(entry ? 'save' : 'addToMine')}</button>
-      {#if entry}<a class="link" href="#{entry.link}" onclick={() => drafts.drop(id)}>{t('cancel')}</a>
+      {#if entry}<a class="link" href="#{entry.link}">{t('cancel')}</a>
       {:else}<button class="link" type="button" onclick={copyLink}>{t('copyLink')}</button>{/if}
     </div>
   </form>
