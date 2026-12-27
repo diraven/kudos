@@ -19,13 +19,13 @@
   <Kudos {link} {sent} {hash} />
 {:catch error}
     <section class="viewer">
-      <Header back={any && { href: '#', label: t('myKudos') }} />
+      <Header back={any && { href: '#all', label: t('myKudos') }} />
       <div class="viewer-inner">
         <div class="error">
           <h1>{t('cantOpen')}</h1>
           <p>{error?.code ? errorText(error) : t('readFailed')}</p>
         </div>
-        <div class="actions"><a class="btn quiet" href="#">{t(any ? 'myKudos' : 'makeOne')}</a></div>
+        <div class="actions"><a class="btn quiet" href={any ? '#all' : '#'}>{t(any ? 'myKudos' : 'makeOne')}</a></div>
       </div>
       <Footer />
     </section>

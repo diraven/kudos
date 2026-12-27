@@ -2,16 +2,18 @@
   Decides which page of the site the address asks for.
     /#1.<data>    one kudos (Viewer); with ?embed, just its card (main.js)
     /#new         the editor, /#copy with a copy in it; /#edit-<id> changes one in the collection
-    /             the collection (List), or the editor while there is nothing in it
+    /             the hall, or the editor while the collection is empty; /#all, /#tags, /#profile and /#devices are
+                  the other sections of the visitor's own area (Area)
     /#pair.<secret>  starts syncing with another device
     /emoji/       every emoji, to copy
 -->
 <script>
   import { untrack } from 'svelte';
   import { byId } from '../collection.js';
+  import Area, { SECTIONS } from './Area.svelte';
   import Editor from './Editor.svelte';
   import EmojiPage from './EmojiPage.svelte';
-  import List, { forgetFilters } from './List.svelte';
+  import { forgetFilters } from './List.svelte';
   import PairDialog from './PairDialog.svelte';
   import Toast from './Toast.svelte';
   import { openDialog, onEmojiPage, ui } from './ui.svelte.js';
@@ -25,6 +27,8 @@
       openDialog(PairDialog, { code: `#${name}` });
       return pageFor('');
     }
+    const empty = !ui.collection.items.length;
+    if (Object.hasOwn(SECTIONS, name) && !(empty && ['', 'all'].includes(name))) return { page: Area, props: { section: name } };
     if (name === 'new' || name === 'copy') return { page: Editor, props: { draft: name } };
     if (name.startsWith('edit-')) {
       const entry = byId(name.slice(5));
@@ -33,7 +37,7 @@
     } else if (name) {
       return { page: Viewer, props: { link: name } };
     }
-    if (ui.collection.items.length) return { page: List };
+    if (!empty) return { page: Area, props: { section: '' } };
     forgetFilters();
     return { page: Editor };
   }
@@ -43,8 +47,8 @@
     const { name } = ui.route;
     if (!onEmojiPage) untrack(() => { shown = pageFor(name); });
   });
-  // the last kudos in the list may be removed in another tab
-  $effect(() => { if (shown.page === List && !ui.collection.items.length) shown = pageFor(''); });
+  // the last kudos may be removed in another tab
+  $effect(() => { if (['', 'all'].includes(shown.props?.section) && !ui.collection.items.length) shown = pageFor(''); });
   $effect(() => { document.documentElement.lang = ui.lang; });
 </script>
 

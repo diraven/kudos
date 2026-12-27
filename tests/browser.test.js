@@ -114,8 +114,9 @@ try {
   assert.match(await cs.textContent('.badge.big .tier-label'), /^Epické kudos/);
   assert.equal(await cs.getAttribute('.badge.big .band .to', 'title'), 'Odemčeno: Iva');
   assert.match(await cs.textContent('.badge.big .foot'), /^— diraven, 8\. /);
-  await cs.click('.menu-button');
+  await cs.goto(`${home}#profile`);
   await cs.selectOption('select.lang', 'uk');
+  await cs.goBack();
   await cs.waitForSelector('.kicker:text("Кудос відкрито!")');
   await cs.reload();
   await cs.waitForSelector('.kicker:text("Кудос відкрито!")');
@@ -165,13 +166,13 @@ try {
   await em.waitForSelector('.toast:text("🦋 скопійовано")');
   assert.equal(await em.evaluate(() => navigator.clipboard.readText()), '🦋');
   assert.ok(await em.isVisible('.emoji-picker'));
-  assert.equal(await em.getAttribute('.logo', 'href'), home);
+  assert.equal(await em.getAttribute('.logo', 'href'), `${home}#`);
   // every page ends with the same footer, and starts with the same header
   for (const p of [b, v, em]) {
     assert.equal(await p.locator('header .logo').textContent(), 'Kudos!');
     assert.equal(await p.locator('footer').count(), 1);
     assert.equal(await p.locator('footer button').count(), 1);
-    assert.equal(await p.locator('.menu-list select.lang').count(), 1);
+    assert.equal(await p.locator('.menu-list a[href$="#profile"]').count(), 1);
   }
   if (shots) await em.screenshot({ path: `${shots}/emoji.png` });
   // a one-letter search matches thousands: the grid draws a page and adds more as it scrolls

@@ -21,6 +21,9 @@ async function embed() {
   }
 }
 
+// true only in a branch's build (vite.config.js), and left out of the real site's altogether
+if (__PREVIEW__) await (await import('./preview.js')).prefill();
+
 if (new URLSearchParams(location.search).has('embed') && location.hash.length > 1) {
   embed();
   addEventListener('hashchange', embed);

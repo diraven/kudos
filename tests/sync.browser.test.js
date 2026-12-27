@@ -17,10 +17,15 @@ const make = async (p, title) => {
   await p.click('.back');
   await p.waitForSelector('.count');
 };
-const total = (p, n) => p.waitForSelector(`.count:text("of ${n}")`);
-const mood = (p, label) => p.waitForSelector(`.sync-item small:text-is("${label}")`, { state: 'attached' });
-const openSync = async (p) => { await p.click('.menu-button'); await p.click('.sync-item'); };
-const syncNow = async (p) => { await openSync(p); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); await p.keyboard.press('Escape'); };
+const total = async (p, n) => {
+  // pairing ends on the list by itself
+  await p.waitForSelector('dialog', { state: 'detached' });
+  await p.evaluate(() => { location.hash = 'all'; });
+  await p.waitForSelector(`.count span:text("of ${n}")`);
+};
+const mood = (p, label) => p.waitForSelector(`.devices small:text-is("${label}")`, { state: 'attached' });
+const openSync = async (p) => { await p.click('.menu-button'); await p.click('.devices'); };
+const syncNow = async (p) => { await openSync(p); await p.click('button:text("Sync now")'); await p.waitForSelector('#sync-line:text("Up to date")'); };
 const secretOf = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('kudos-sync')).secret);
 
 try {
@@ -28,12 +33,12 @@ try {
   await make(phone, 'From the phone');
 
   // on, with a code to save
-  await mood(phone, 'Off');
+  await mood(phone, 'Sync off');
   await openSync(phone);
   await shot(phone, 'sync-off');
   await phone.click('button:text("Turn on sync")');
   await phone.waitForSelector('#sync-line:text("Up to date")');
-  await phone.waitForSelector('dialog svg path');
+  await phone.waitForSelector('svg path');
   await shot(phone, 'sync-on');
   await phone.click('button:text("I’ve saved it")');
   await phone.click('button:text("Show as words")');
@@ -44,7 +49,6 @@ try {
   await phone.click('button:text("Copy pairing link")');
   const link = await phone.evaluate(() => navigator.clipboard.readText());
   assert.ok(link.startsWith(`${home}#pair.`), link);
-  await phone.keyboard.press('Escape');
   await mood(phone, 'Synced');
 
   // a computer that already has kudos opens the link; the secret leaves its address bar
@@ -109,13 +113,11 @@ try {
   await openSync(laptop);
   await laptop.click('button:text("Sync now")');
   await laptop.waitForSelector('.toast:text("This device was unpaired")');
-  await laptop.keyboard.press('Escape');
   await mood(laptop, 'Unpaired');
   assert.equal(await laptop.getAttribute('.menu-button', 'data-warns'), 'true');
   await openSync(laptop);
   await laptop.waitForSelector('.notice:text("Another device unpaired all the others")');
   await shot(laptop, 'unpaired');
-  await laptop.keyboard.press('Escape');
   await total(laptop, 2);
 
   // when the site is at its limit: turning on says so and stays off, and changes on a synced device wait
@@ -123,9 +125,7 @@ try {
   await openSync(laptop);
   await laptop.click('button:text("Turn on sync")');
   await laptop.waitForSelector('.notice:text("Sync has reached its limit for today")');
-  await laptop.keyboard.press('Escape');
   await site.db.prepare('UPDATE days SET saves = 20000').run();
-  await phone.keyboard.press('Escape');
   await make(phone, 'At the limit');
   await mood(phone, 'Sync paused');
   await openSync(phone);
@@ -136,25 +136,24 @@ try {
   await phone.waitForSelector('#sync-line:text("Up to date")');
   // turned off, the kudos stay
   await phone.click('button:text("Turn off here")');
-  await phone.keyboard.press('Escape');
-  await mood(phone, 'Off');
+  await mood(phone, 'Sync off');
   await total(phone, 3);
   errors.splice(0); // the refused saves
 
-  // every dialog fits a small phone, in any language
+  // the page about it fits a small phone, in any language
   const small = await page(`${home}?lang=en`, { viewport: { width: 320, height: 640 } });
   await make(small, 'Small');
   await openSync(small);
   await small.click('button:text("Turn on sync")');
-  await small.waitForSelector('dialog svg');
+  await small.waitForSelector('svg path');
   errors.splice(0); // nothing was there yet: a 404
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
     await small.goto(`${home}?lang=${lang}`);
-    await small.waitForSelector('.sync-item[data-mood="ok"]', { state: 'attached' });
+    await small.waitForSelector('.devices[data-mood="ok"]', { state: 'attached' });
     if (shots) await small.screenshot({ path: `${shots}/small-${lang}.png` });
     await openSync(small);
-    await small.waitForSelector('dialog svg');
-    assert.deepEqual(await small.evaluate(() => [document.documentElement, document.querySelector('dialog')].map((node) => node.scrollWidth - node.clientWidth)), [0, 0], lang);
+    await small.waitForSelector('svg path');
+    assert.deepEqual(await small.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, lang);
     if (shots) { await small.setViewportSize({ width: 320, height: 1700 }); await small.screenshot({ path: `${shots}/small-sync-${lang}.png` }); await small.setViewportSize({ width: 320, height: 640 }); }
   }
 

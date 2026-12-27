@@ -39,13 +39,13 @@
 <script>
   import { tick } from 'svelte';
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
-  import { add, amend, fieldsOf, make, sameAs, tagsFor } from '../collection.js';
+  import { add, amend, fieldsOf, kindOf, make, sameAs } from '../collection.js';
   import { errorText, t } from '../i18n.js';
   import { DEFAULT_ICON, formatDate, iconClass, SKY_TIERS, starSky } from '../render.js';
   import EmojiPicker from './EmojiPicker.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
-  import TagPicker from './TagPicker.svelte';
+  import Labels from './Labels.svelte';
   import { copy, home, toast, ui } from './ui.svelte.js';
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
@@ -57,10 +57,9 @@
   // new kudos are dated the day they're made, never by hand, even if the page was opened the day before
   let on = $state(entry ? entry.on : today());
   const card = $derived({ ...fields, by, on });
-  // null until the visitor picks some: until then they follow what the card says
-  let picked = $state.raw(draft?.tags ?? entry?.tags ?? null);
-  const tags = $derived(picked ?? tagsFor(card, 'mine', ui.collection));
-  const keepDraft = () => drafts.set(id, { fields: $state.snapshot(fields), tags: picked });
+  let tags = $state.raw(draft?.tags ?? entry?.tags ?? []);
+  let kind = $state.raw(draft?.kind ?? entry?.kind); // only once the visitor picks one
+  const keepDraft = () => drafts.set(id, { fields: $state.snapshot(fields), tags, kind });
 
   // ---------- what's wrong ----------
 
@@ -104,9 +103,9 @@
 
   // ---------- saving ----------
 
-  let tagPicker;
+  let labels;
   const save = act(async ({ link, read }) => {
-    tagPicker.finish();
+    labels.finish();
     const twin = sameAs(link);
     if (twin && twin.id !== entry?.id) {
       drafts.drop(id);
@@ -114,7 +113,7 @@
       toast(t('haveIt'));
       return;
     }
-    if (!await (entry ? amend(entry, link, read, tags) : add(link, read, tags))) { toast(t('saveFailed')); return; }
+    if (!await (entry ? amend(entry, link, read, { tags, kind }) : add(link, read, { tags, kind, origin: 'mine' }))) { toast(t('saveFailed')); return; }
     drafts.drop(id);
     go(link);
     toast(t(entry ? 'saved' : 'added'));
@@ -146,32 +145,37 @@
 
 <div class="page">
   <Header
-    back={ui.collection.items.length > 0 && { href: `#${entry?.link ?? ''}`, label: t(entry ? 'cancel' : 'myKudos'), onclick: () => drafts.drop(id) }}
+    back={ui.collection.items.length > 0 && { href: `#${entry?.link ?? 'all'}`, label: t(entry ? 'cancel' : 'myKudos'), onclick: () => drafts.drop(id) }}
     actions={entry ? [] : [{ label: t('copyLink'), run: copyLink }]} />
   <form class="editor" bind:this={form} onsubmit={(e) => e.preventDefault()} oninput={keepDraft} onfocusout={(e) => { if (e.target.name) touched[e.target.name] = true; }}>
     <p class="hint">{t('editHint')}</p>
-    <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && stars}>
-      <p class="tier-label band">
-        <!-- the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here -->
-        <span class="tier-pick">
-          <select aria-label={t('field.r')} bind:value={fields.r}>
-            {#each TIERS.filter((tier) => !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
-          </select><span aria-hidden="true">▾</span>
-        </span>
-        <input class="to" type="text" name="to" maxlength="40" placeholder={t('field.to')} title={t('field.to')} aria-label={t('field.to')} aria-invalid={isWrong('to')} size={widthOf(fields.to, t('field.to'))} bind:value={fields.to}>
-      </p>
-      <button class="emblem" type="button" aria-label={t('field.i')} title={t('pickIcon')} aria-expanded={picking} aria-invalid={isWrong('i')} bind:this={emblem} onclick={() => { picking = !picking; }}>
-        <div class="hex"><div class="hex-inner"><span class={iconClass(icon)}>{icon}</span></div></div>
-      </button>
-      <div class="head">
-        <!-- the example shows faded until replaced; a title is one paragraph, however it wraps -->
-        <textarea class="title" name="t" rows="1" maxlength="60" required placeholder={t('defaultTitle')} title={t('field.t')} aria-label={t('field.t')} aria-invalid={isWrong('t')} onkeydown={oneLine} bind:value={() => fields.t, (text) => { fields.t = text.replace(/\n+/g, ' '); }} {@attach tall(fields.t)}></textarea>
-      </div>
-      <textarea class="desc" name="d" rows="1" maxlength="200" placeholder={t('defaultDesc')} title={t('descHint')} aria-label={t('field.d')} aria-invalid={isWrong('d')} bind:value={fields.d} {@attach tall(fields.d)}></textarea>
-      <p class="meta foot">
-        — <input class="by" type="text" name="by" maxlength="40" placeholder={t('field.by')} title={t('field.by')} aria-label={t('field.by')} aria-invalid={isWrong('by')} size={widthOf(by, t('field.by'))} bind:value={() => by, (name) => { fields.by = name; }}>{#if on}, <span class="when">{formatDate(on)}</span>{/if}
-      </p>
-    </article>
+    <div>
+      <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && stars}>
+        <p class="tier-label band">
+          <!-- the tier is the band's own label, as a menu; unique ones come signed from the site owner, never from here -->
+          <span class="tier-pick">
+            <select aria-label={t('field.r')} bind:value={fields.r}>
+              {#each TIERS.filter((tier) => !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
+            </select><span aria-hidden="true">▾</span>
+          </span>
+          <input class="to" type="text" name="to" maxlength="40" placeholder={t('field.to')} title={t('field.to')} aria-label={t('field.to')} aria-invalid={isWrong('to')} size={widthOf(fields.to, t('field.to'))} bind:value={fields.to}>
+        </p>
+        <button class="emblem" type="button" aria-label={t('field.i')} title={t('pickIcon')} aria-expanded={picking} aria-invalid={isWrong('i')} bind:this={emblem} onclick={() => { picking = !picking; }}>
+          <div class="hex"><div class="hex-inner"><span class={iconClass(icon)}>{icon}</span></div></div>
+        </button>
+        <div class="head">
+          <!-- the example shows faded until replaced; a title is one paragraph, however it wraps -->
+          <textarea class="title" name="t" rows="1" maxlength="60" required placeholder={t('defaultTitle')} title={t('field.t')} aria-label={t('field.t')} aria-invalid={isWrong('t')} onkeydown={oneLine} bind:value={() => fields.t, (text) => { fields.t = text.replace(/\n+/g, ' '); }} {@attach tall(fields.t)}></textarea>
+        </div>
+        <textarea class="desc" name="d" rows="1" maxlength="200" placeholder={t('defaultDesc')} title={t('descHint')} aria-label={t('field.d')} aria-invalid={isWrong('d')} bind:value={fields.d} {@attach tall(fields.d)}></textarea>
+        <p class="meta foot">
+          — <input class="by" type="text" name="by" maxlength="40" placeholder={t('field.by')} title={t('field.by')} aria-label={t('field.by')} aria-invalid={isWrong('by')} size={widthOf(by, t('field.by'))} bind:value={() => by, (name) => { fields.by = name; }}>{#if on}, <span class="when">{formatDate(on)}</span>{/if}
+        </p>
+      </article>
+      <Labels bind:this={labels} tier={fields.r} {tags} kind={kindOf({ ...card, kind, origin: entry?.origin ?? 'mine' }, ui.collection.names)}
+        onkind={(next) => { kind = next; keepDraft(); }} ontags={(next) => { tags = next; keepDraft(); }} />
+      <p class="hint">{t('tagsHint')}</p>
+    </div>
     {#if reason}<p class="problem" role="alert">{errorText(reason)}</p>{/if}
     <!-- the icon: any emoji from the picker, or up to two letters typed in above it -->
     <EmojiPicker open={picking} onpick={(emoji) => { fields.i = emoji; keepDraft(); }} onclose={() => { picking = false; emblem.focus(); }}>
@@ -180,7 +184,6 @@
         <input type="text" name="i" maxlength="16" aria-label={t('iconHint')} aria-invalid={isWrong('i')} bind:value={fields.i}>
       </label>
     </EmojiPicker>
-    <TagPicker bind:this={tagPicker} chosen={tags} onpick={(next) => { picked = next; keepDraft(); }} />
     <div class="actions"><button class="btn quiet" type="button" onclick={save}>{t(entry ? 'save' : 'addToMine')}</button></div>
   </form>
   <Footer />
@@ -191,6 +194,7 @@
   .editor > :global(*) { min-width: 0; }
   .problem { text-align: center; }
   .actions { margin-top: 0; }
+  div > .hint { margin-top: 0.6rem; }
   .own-icon { display: grid; gap: 0.3rem; font-size: 0.8rem; color: var(--muted); }
   .own-icon input[aria-invalid="true"] { border-color: #e03131; }
 

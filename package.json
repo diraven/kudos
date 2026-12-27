@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "npm run build && export BUILT=1 && node --test --test-timeout=60000 --test-force-exit tests/codec.test.js tests/i18n.test.js tests/hosting.test.js tests/collection.test.js tests/sync.test.js && node tests/browser.test.js && node tests/collection.browser.test.js && node tests/sync.browser.test.js"
+    "test": "npm run build && export BUILT=1 && node --test --test-timeout=60000 --test-force-exit tests/codec.test.js tests/i18n.test.js tests/hosting.test.js tests/collection.test.js tests/sync.test.js tests/filters.test.js && PREVIEW=1 npx vite build --outDir dist-preview --logLevel warn && node tests/browser.test.js && node tests/collection.browser.test.js && node tests/sync.browser.test.js"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.4.0",

@@ -12,7 +12,12 @@ const sdk = {
   },
 };
 
+// Cloudflare names the branch it builds. Anything but a named branch other than main is the real site.
+const { WORKERS_CI_BRANCH: branch, PREVIEW } = process.env;
+const isPreview = Boolean(PREVIEW || (branch && branch !== 'main'));
+
 export default defineConfig({
+  define: { __PREVIEW__: isPreview },
   // the site works in any folder
   base: './',
   plugins: [svelte({

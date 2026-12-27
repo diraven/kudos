@@ -44,13 +44,7 @@
 
   /* what the dialogs are made of */
   .dialog-body :global {
-    h3 { margin: 1.3rem 0 0.4rem; font-size: 1.05rem; }
     p { margin: 0 0 0.9rem; line-height: 1.6; }
     p:last-child { margin-bottom: 0; }
-    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.9rem; }
-    .row .btn { flex: 1 1 auto; }
-    .row input[type="text"] { flex: 1 1 100%; }
-    .notice { padding: 0.8rem 1rem; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, var(--surface)); }
-    div.notice { margin-bottom: 0.9rem; }
   }
 </style>

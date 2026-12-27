@@ -7,7 +7,7 @@
 </script>
 
 <script>
-  import { add, entryFor, fieldsOf, putBack, remove, tagsFor } from '../collection.js';
+  import { add, entryFor, fieldsOf, kindOf, label, putBack, remove } from '../collection.js';
   import config from '../config.js';
   import { t } from '../i18n.js';
   import { celebrate, drawCard, SKY_TIERS, starSky } from '../render.js';
@@ -15,6 +15,7 @@
   import { startCopy } from './Editor.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
+  import Labels from './Labels.svelte';
   import { copy, download, go, home, toast, ui } from './ui.svelte.js';
 
   let { link, sent, hash } = $props();
@@ -36,14 +37,15 @@
     canvas.toBlob((blob) => download(blob, `kudos-${slug}.png`), 'image/png');
   };
   const keep = async () => {
-    const stored = await add(link, sent, tagsFor(sent.badge, 'received'));
+    const stored = await add(link, sent, { origin: 'received' });
     asSent = false;
     toast(t(stored ? 'added' : 'saveFailed'));
   };
+  const relabel = (more) => { if (!label(mine.id, more)) toast(t('saveFailed')); };
   const drop = () => {
     const was = entry;
     if (!remove(was.id)) { toast(t('saveFailed')); return; }
-    go('');
+    go('all');
     toast(t('removed'), { label: t('undo'), run: () => { putBack(was); go(was.link); } });
   };
 
@@ -71,7 +73,7 @@
 <svelte:head><title>{badge.t} · Kudos</title></svelte:head>
 
 <section class={['viewer', sky && `sky sky-${badge.r}`]} {@attach sky && stars}>
-  <Header back={ui.collection.items.length > 0 && { href: '#', label: t('myKudos') }} {actions} />
+  <Header back={ui.collection.items.length > 0 && { href: '#all', label: t('myKudos') }} {actions} />
   <div class="viewer-inner">
     <p class="kicker">{t('kicker')}</p>
     <div class={{ reveal: first }} {@attach party}>
@@ -79,7 +81,9 @@
         <Card {badge} {issuer} issuerUrl={config.keys.find((key) => key.owner === issuer)?.url} size="big" />
       {/key}
     </div>
-    {#if mine?.tags.length}<p class="note">{t('tags')}: {mine.tags.join(', ')}</p>{/if}
+    {#if mine}
+      <Labels tier={badge.r} tags={mine.tags} kind={kindOf(mine, ui.collection.names)} onkind={(kind) => relabel({ kind })} ontags={(tags) => relabel({ tags })} />
+    {/if}
     {#if mine && issuer}<p class="note">{t('signedLocked')}</p>{/if}
     {#if asSent}
       <p class="note">{t('asSent')}</p>

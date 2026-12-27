@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { encode, sign, toB64url } from '../src/codec.js';
 import config from '../src/config.js';
-import { clipboard, errors, home, page, shots, stop } from './chromium.js';
+import { clipboard, errors, home, page, preview, shots, stop } from './chromium.js';
 
 const evil = '<img src=x onerror="window.pwned=1">';
 
@@ -17,13 +17,16 @@ try {
     await c.click('.editor .actions .btn');
     await c.waitForSelector(`.viewer .badge.big .title:text-is("${title}")`);
   };
-  const shown = (text) => c.waitForSelector(`.count:text("${text}")`);
+  const shown = (text) => c.waitForSelector(`.count span:text("${text}")`);
   const pick = async (label) => { await c.click('.menu-button'); await c.click(`.menu-list button:text-is("${label}")`); };
-  await c.click('.chip.new');
+  await c.click('.label.new');
   await c.fill('#new-tag', 'work');
   // a tag still being typed is not lost on save
   await make('Inbox Hiro', 'legendary');
-  assert.equal(await c.textContent('.viewer .note'), 'Tags: mine, work');
+  const labels = (p) => p.locator('.labels > button.label:not(.new)').allTextContents();
+  const kind = (p, value) => p.waitForFunction((want) => document.querySelector('.labels select')?.value === want, value);
+  assert.deepEqual(await labels(c), ['work×']);
+  await kind(c, 'mine');
   // the address is the kudos' own link, so it can be shared as it is
   const old = c.url();
   assert.match(old, /#1\./);
@@ -43,36 +46,60 @@ try {
   await c.click('button:text("Show my version")');
   await c.waitForSelector('.viewer .title:text-is("Inbox Hero")');
 
-  // home is the list now; a link from someone is added to it, once
+  // the list has it now; a link from someone is added to it, once
   await c.click('.back');
   await shown('Showing 1 of 1');
   const sent = await encode({ t: 'Plant Parent', r: 'epic', to: 'Me', by: 'Lena', on: '2025-03-04' });
   await c.goto(`${home}#${sent}`);
   await c.click('button:text("Add to my collection")');
-  await c.waitForSelector('.note:text("Tags: received")');
+  await kind(c, 'received');
   await c.reload();
   await c.waitForSelector('.actions .btn:text("Copy link")');
   await c.click('.back');
   await shown('Showing 2 of 2');
 
-  // filters and tags narrow it, and clear again
-  await c.click('.filters summary');
-  await c.selectOption('#filter-year', '2025');
+  // the filters narrow it, and clear again
+  const option = (name) => c.click(`.filters label:has(span:text-is("${name}"))`);
+  await c.click('.toggle');
+  await option('2025');
   await shown('Showing 1 of 2');
   assert.equal(await c.textContent('.cards .title'), 'Plant Parent');
-  await c.click('#tag-work');
+  await option('work');
   await c.waitForSelector('.empty');
+  await c.click('.count .label:text("work")');
   // and stay while a card is looked at
-  await c.click('#tag-work');
   await c.click('.cards .badge');
   await c.click('.back');
   await shown('Showing 1 of 2');
   await c.click('button:text("Clear filters")');
   await shown('Showing 2 of 2');
-  if (shots) await c.screenshot({ path: `${shots}/list.png`, fullPage: true });
+  // mine, sent or received is always just one of them
+  await c.click('.toggle');
+  await option('received');
+  await shown('Showing 1 of 2');
+  await option('mine');
+  await shown('Showing 1 of 2');
+  assert.equal(await c.textContent('.cards .title'), 'Inbox Hero');
+  await option('All');
+  await shown('Showing 2 of 2');
+
+  // on a card, its labels change at once
+  await c.click('.cards .badge:has-text("Plant Parent")');
+  await c.selectOption('.labels select', 'sent');
+  await c.click('.label.new');
+  await c.click('.label.new:text("+ work")');
+  await c.fill('#new-tag', 'home');
+  await c.keyboard.press('Enter');
+  await c.waitForSelector('.label:text("home")');
+  await c.click('.label:text("work")');
+  await c.waitForSelector('.label:text("work")', { state: 'detached' });
+  await c.reload();
+  await kind(c, 'sent');
+  assert.deepEqual(await labels(c), ['home×']);
+  if (shots) { await c.waitForTimeout(3000); await c.screenshot({ path: `${shots}/labels.png` }); }
 
   // tags are renamed for every kudos; a deleted one can be brought back
-  await pick('Edit tags');
+  await c.goto(`${home}#tags`);
   await c.fill('input[aria-label="Rename: work"]', 'office');
   await c.keyboard.press('Enter');
   await c.waitForSelector('input[aria-label="Rename: office"]');
@@ -81,7 +108,7 @@ try {
   await c.click('.toast button:text("Undo")');
   await c.waitForSelector('input[aria-label="Rename: office"]');
   if (shots) await c.screenshot({ path: `${shots}/tags.png` });
-  await c.keyboard.press('Escape');
+  await c.click('nav a:text-is("Kudos")');
 
   // removing asks nothing, and can be undone
   await c.click('.cards .badge:has-text("Plant Parent")');
@@ -105,48 +132,58 @@ try {
   await c.click('.back');
 
   // a backup file goes out and comes back in another browser
-  await pick('Backup');
+  await c.goto(`${home}#devices`);
   if (shots) await c.screenshot({ path: `${shots}/backup.png` });
   const [file] = await Promise.all([c.waitForEvent('download'), c.click('button:text("Save a backup")')]);
   const other = await page(home);
   await other.click('.menu-button');
-  await other.click('.menu-list button:text("Backup")');
-  await other.setInputFiles('dialog input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
-  await other.waitForSelector('.count:text("Showing 2 of 2")');
+  await other.click('.menu-list a:text("Devices")');
+  await other.setInputFiles('input[type="file"]', { name: 'kudos.json', mimeType: 'application/json', buffer: await readFile(await file.path()) });
+  await other.waitForSelector('.count span:text("Showing 2 of 2")');
 
   // a page of the list holds twelve
-  await c.keyboard.press('Escape');
+  await c.goto(`${home}#all`);
   for (let n = 1; n <= 11; n++) { await c.click('.new-card'); await make(`Number ${n}`); await c.click('.back'); }
   await shown('Showing 13 of 13');
   assert.equal(await c.locator('.cards .badge').count(), 12);
   await c.click('.pager button:text("Next")');
   assert.equal(await c.locator('.cards .badge').count(), 1);
 
-  // the visitor's names sign new kudos and tell sent from received, until tags are picked by hand
-  const n = await page(home, { viewport: { width: 390, height: 844 } });
-  await n.click('.menu-button');
-  await n.click('.menu-list button:text("Your names")');
-  await n.fill('#names', ' Robin, Rob ,');
-  if (shots) await n.screenshot({ path: `${shots}/names.png` });
-  await n.keyboard.press('Enter');
+  // the visitor's names sign new kudos and tell sent from received, until one is picked by hand
+  const n = await page(`${home}#new`, { viewport: { width: 390, height: 844 } });
+  const name = async (names) => {
+    await n.click('.menu-button');
+    await n.click('.menu-list a:text("Profile")');
+    await n.fill('#names', names);
+    await n.keyboard.press('Enter');
+    await n.waitForSelector('.toast:text("Saved")');
+  };
+  await n.fill('.badge textarea.title', 'Named');
+  await name(' Robin, Rob ,');
+  await n.goBack();
   await n.waitForFunction(() => document.querySelector('.badge input.by')?.value === 'Robin');
-  const tagged = (tag) => n.waitForSelector(`.chip[aria-pressed="true"]:text-is("${tag}")`);
-  await tagged('mine');
-  await n.fill('.badge input.to', 'Lena');
-  await tagged('sent');
-  await n.fill('.badge input.by', 'Lena');
+  assert.equal(await n.inputValue('.badge textarea.title'), 'Named');
+  await kind(n, 'mine');
+  await n.fill('.badge input.to', 'Juniper');
+  await kind(n, 'sent');
+  await n.fill('.badge input.by', 'Juniper');
   await n.fill('.badge input.to', 'rob');
-  await tagged('received');
-  // no recipient: made by the visitor for nobody in particular
-  await n.fill('.badge input.to', '');
-  await n.fill('.badge input.by', 'Rob');
-  await tagged('mine');
-  await n.fill('.badge input.by', 'Lena');
-  await n.fill('.badge input.to', 'rob');
-  await tagged('received');
-  await n.click('.chip:text-is("mine")');
-  await n.fill('.badge input.by', 'Robin');
-  assert.deepEqual(await n.locator('.chip[aria-pressed="true"]').allTextContents(), ['mine', 'received']);
+  await kind(n, 'received');
+  await n.selectOption('.labels select', 'mine');
+  await n.fill('.badge textarea.title', 'By hand');
+  await n.click('.editor .actions .btn');
+  await n.waitForSelector('.viewer .title:text-is("By hand")');
+  await kind(n, 'mine');
+  // for kudos already here too, except the ones corrected by hand
+  await n.goto(`${home}#${await encode({ t: 'Later', to: 'Basil', by: 'Marlow' })}`);
+  await n.click('button:text("Add to my collection")');
+  await kind(n, 'received');
+  await name('Marlow');
+  await n.goBack();
+  await kind(n, 'sent');
+  await n.goto(`${home}#all`);
+  await n.click('.cards .badge:has-text("By hand")');
+  await kind(n, 'mine');
 
   // signed kudos can be kept, but not edited
   // a key of the test's own stands in for the owner's
@@ -159,16 +196,13 @@ try {
   });
   await s.goto(`${home}#${owned}`);
   await s.click('button:text("Add to my collection")');
-  await s.waitForSelector('.note:text("Signed kudos can’t be edited.")');
+  await s.waitForSelector('.note:text("Editing signed kudos needs the signing key.")');
   assert.equal(await s.locator('button:text("Edit")').count(), 0);
   const id = await s.evaluate(() => JSON.parse(localStorage.getItem('kudos-collection')).items[0].id);
   await s.evaluate((entry) => { location.hash = `edit-${entry}`; }, id);
-  await s.waitForSelector('.cards .badge.signed');
+  await s.waitForSelector('.hall .badge.signed');
 
   // a giver taken off while editing stays off
-  await n.fill('.badge textarea.title', 'Edited');
-  await n.click('.editor .actions .btn');
-  await n.waitForSelector('.viewer');
   await n.click('.menu-button');
   await n.click('.menu-list button:text-is("Edit")');
   await n.fill('.badge input.by', '');
@@ -178,7 +212,7 @@ try {
   // another tab's change shows up by itself, under an open menu too
   await c.click('.menu-button');
   const tab = await c.context().newPage();
-  await tab.goto(home);
+  await tab.goto(`${home}#all`);
   await tab.click('.cards .badge:has-text("Number 11")');
   await tab.click('.menu-button');
   await tab.click('button:text("Remove from collection")');
@@ -188,7 +222,7 @@ try {
   // no page is wider than a small phone, in any language
   await c.setViewportSize({ width: 320, height: 640 });
   for (const lang of ['en', 'cs', 'de', 'pl', 'uk']) {
-    for (const at of ['', '#new', `#${sent}`]) {
+    for (const at of ['', '#all', '#tags', '#profile', '#devices', '#new', `#${sent}`]) {
       await c.goto(`${home}?lang=${lang}${at}`);
       await c.waitForSelector('footer');
       assert.equal(await c.evaluate(() => document.documentElement.scrollWidth), 320, `${lang} ${at || 'home'}`);
@@ -208,10 +242,35 @@ try {
     data.tags.push(bad);
     localStorage.setItem('kudos-collection', JSON.stringify(data));
   }, evil);
-  await c.goto(`${home}?lang=en`);
+  await c.goto(`${home}?lang=en#all`);
   await c.waitForSelector('.cards');
   assert.equal(await c.locator('main img').count(), 0);
   assert.equal(await c.evaluate(() => window.pwned), undefined);
+
+  // the hall is what a visitor with a collection sees first, and it changes when asked
+  await c.goto(`${home}?lang=en`);
+  const hung = () => c.locator('.hall .title').allTextContents();
+  const before = await hung();
+  assert.equal(before.length, 5);
+  await c.click('button:text("Show me others")');
+  await c.waitForFunction((title) => document.querySelector('.hall .title')?.textContent !== title, before[0]);
+  assert.ok((await hung()).every((title) => !before.includes(title)));
+
+  // a preview starts with made-up kudos, once
+  const v = await page(preview, { viewport: { width: 1280, height: 900 } });
+  await v.waitForSelector('.hall');
+  if (shots) { await v.waitForTimeout(1500); await v.screenshot({ path: `${shots}/hall.png`, fullPage: true }); }
+  await v.goto(`${preview}#all`);
+  await v.waitForSelector('.count span:text("Showing 26 of 26")');
+  assert.ok(await v.isVisible('.filters'));
+  await v.click('.filters label:has(span:text-is("Unique kudos"))');
+  await v.click('.cards .badge.signed');
+  await v.waitForSelector('.viewer .badge.signed');
+  if (shots) { await v.waitForTimeout(3000); await v.screenshot({ path: `${shots}/signed.png` }); }
+  await v.click('.menu-button');
+  await v.click('.menu-list button:text("Remove from collection")');
+  await v.reload();
+  await v.waitForSelector('.count span:text("of 25")');
 
   assert.deepEqual(errors, []);
   console.log('collection browser tests passed');

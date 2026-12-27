@@ -4,8 +4,7 @@ import { onChange } from '../collection.js';
 import { t } from '../i18n.js';
 import { newSecret, readPairing } from '../secret.js';
 import { known, onOtherTabState, pending, setState, start, state, syncOnce, unpairAll } from '../sync.js';
-import { openDialog, toast, ui } from './ui.svelte.js';
-import SyncDialog from './SyncDialog.svelte';
+import { go, toast, ui } from './ui.svelte.js';
 
 const SOON = 3; // seconds: changes made close together go up as one
 const OFTEN = 5 * 60; // seconds, while the page is in view
@@ -73,7 +72,7 @@ async function run() {
     }
   }
   setStatus(failed ?? 'idle');
-  if (sync.here.unpaired) toast(t('sync.cutOff'), { label: t('sync.details'), run: () => openDialog(SyncDialog) });
+  if (sync.here.unpaired) toast(t('sync.cutOff'), { label: t('sync.details'), run: () => go('devices') });
 }
 
 export async function syncNow() {

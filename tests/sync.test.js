@@ -40,12 +40,12 @@ before(async () => {
 after(() => site?.close());
 beforeEach(() => { devices.clear(); use('phone'); requests = []; onRequest = () => {}; address++; });
 
-const keep = async (fields, tags = ['mine']) => {
+const keep = async (fields, tags = []) => {
   const { link, read } = await make({ to: 'Me', ...fields });
-  await add(link, read, tags);
+  await add(link, read, { tags, origin: 'mine' });
   return byLink(link);
 };
-const edit = async (entry, title) => { const { link, read } = await make({ to: 'Me', t: title }); await amend(entry, link, read, entry.tags); };
+const edit = async (entry, title) => { const { link, read } = await make({ to: 'Me', t: title }); await amend(entry, link, read, entry); };
 const titles = () => load().items.map((item) => item.t).sort();
 const on = async (name, run) => { use(name); return run?.(); };
 const sync = (name) => on(name, syncOnce);
@@ -102,7 +102,7 @@ test('changes made on both sides at once are all kept, though one save is refuse
   await keep({ t: 'Three' });
   await edit(one, 'One, edited');
   use('laptop');
-  replaceTag('mine', 'work');
+  giveTag('work', [one.id]);
   remove(load().items.find((item) => item.t === 'Two').id);
   await keep({ t: 'Four' }, ['work']);
   use('phone');
@@ -172,6 +172,9 @@ test('merging gives the same result on both sides, and keeps a signed link over 
   assert.equal(fingerprint(merged), fingerprint(merge(base, theirs, mine)));
   assert.deepEqual(merged.items.map(({ id, link, tags }) => [id, link, tags]), [['a', '1.new', ['x']], ['c', '1.c', ['y']], ['d', '1.d', []]]);
   assert.deepEqual([merged.tags.sort(), merged.removed], [['x', 'z'], { b: 7 }]);
+  // so does a correction of mine, sent or received, next to an edit on the other side
+  const fixed = merge(base, data([item('a', { kind: 'sent', edited: 5 })]), data([item('a', { link: '1.new', edited: 9 })])).items[0];
+  assert.deepEqual([fixed.kind, fixed.link], ['sent', '1.new']);
   // names go by whoever changed them, order included, and add up when both did
   const named = (...names) => ({ ...data([]), names });
   assert.deepEqual(merge(named('A', 'B'), named('A', 'B'), named('B', 'A')).names, ['B', 'A']);

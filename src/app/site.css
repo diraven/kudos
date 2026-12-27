@@ -10,7 +10,7 @@
 
 /* ---------- page ---------- */
 
-.page { display: flex; flex-direction: column; max-width: 980px; min-height: 100dvh; margin: 0 auto; padding: 2rem 1rem 1.5rem; }
+.page { display: flex; flex-direction: column; max-width: 72rem; min-height: 100dvh; margin: 0 auto; padding: 2rem 1rem 1.5rem; }
 :is(.page, .viewer) > :nth-last-child(2) { margin-bottom: 3rem; }
 .page-title { margin: 0; text-align: center; font-size: 1.15rem; }
 .hint { margin: 0; text-align: center; color: var(--muted); font-size: 0.85rem; }
@@ -45,9 +45,15 @@
 .btn.quiet:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .link { padding: 0.6rem; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-top: 0.8rem; }
-.chip { min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem; cursor: pointer; }
-.chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+/* tags, and mine, sent or received: they hang from a card (Labels.svelte); picked filters look the same */
+.label { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 34px; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.label:hover { border-color: var(--accent); }
+
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.9rem; }
+.row .btn { flex: 1 1 auto; }
+.row input[type="text"] { flex: 1 1 100%; }
+.notice { padding: 0.8rem 1rem; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, var(--surface)); }
+div.notice { margin-bottom: 0.9rem; }
 
 :is(input[type="text"], input[type="search"], .field) { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
 .field { min-height: 44px; }

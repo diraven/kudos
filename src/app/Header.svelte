@@ -1,16 +1,15 @@
 <!--
-  The top of every page: the way back, "Kudos!", and one menu with everything there is to do.
-  back: { href, label, onclick }. actions: what this page can do, as { label, run, danger }; they come first in the menu.
+  The top of every page: the way back, "Kudos!", and one menu: what this page can do, then the way
+  to everything else.
+  back: { href, label, onclick }. actions: what this page can do, as { label, run, danger }; they come first.
 -->
 <script>
-  import { getLang, LANGS, t } from '../i18n.js';
-  import BackupDialog from './BackupDialog.svelte';
-  import NamesDialog from './NamesDialog.svelte';
-  import SyncDialog from './SyncDialog.svelte';
+  import { t } from '../i18n.js';
   import { sync } from './syncing.svelte.js';
-  import { home, onEmojiPage, openDialog, speak, ui } from './ui.svelte.js';
+  import { home, onEmojiPage, ui } from './ui.svelte.js';
 
   let { back, actions = [] } = $props();
+  const site = onEmojiPage ? home : '';
   let open = $state(false);
   let menu, more;
 
@@ -29,10 +28,10 @@
       <a class="back" href={back.href} onclick={back.onclick} aria-label={back.label}>←<span>{back.label}</span></a>
     {/if}
   </div>
-  <a class="logo" href={onEmojiPage ? home : '#'}>Kudos!</a>
+  <a class="logo" href="{site}#">Kudos!</a>
   <!-- svelte-ignore a11y_no_static_element_interactions (listens to what its buttons and links let through) -->
   <div class="menu" bind:this={menu} {onkeydown} {onfocusout}>
-    <button class="menu-button" type="button" aria-label={t('menu')} aria-expanded={open} data-warns={!onEmojiPage && sync.mood === 'warn'} bind:this={more} onclick={() => { open = !open; }}>
+    <button class="menu-button" type="button" aria-label={t('menu')} aria-expanded={open} data-warns={sync.mood === 'warn'} bind:this={more} onclick={() => { open = !open; }}>
       <i></i><i></i><i></i>
     </button>
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions (the same) -->
@@ -43,23 +42,12 @@
         </div>
       {/if}
       <nav aria-label={t('pages')}>
-        {#if !onEmojiPage && ui.collection.items.length}<a href="#">{t('myKudos')}</a>{/if}
-        <a href={onEmojiPage ? `${home}#new` : '#new'}>{t('newKudos')}</a>
+        <a href="{site}#new">{t('newKudos')}</a>
+        {#if ui.collection.items.length}<a href="{site}#all">{t('myKudos')}</a>{/if}
+        <a href="{site}#profile">{t('section.profile')}</a>
+        <a href="{site}#devices" class="devices" data-mood={sync.mood}>{t('section.devices')}<small>{t(`sync.${sync.label}`)}</small></a>
         <a href="{home}emoji/">{t('emojiHeading')}</a>
       </nav>
-      <!-- the emoji page has nothing to do with the collection -->
-      {#if !onEmojiPage}
-        <div>
-          <button type="button" onclick={() => openDialog(NamesDialog)}>{t('names')}</button>
-          <button class="sync-item" type="button" data-mood={sync.mood} onclick={() => openDialog(SyncDialog)}>{t('sync.menu')}<small>{t(`sync.${sync.label}`)}</small></button>
-          <button type="button" onclick={() => openDialog(BackupDialog)}>{t('backup')}</button>
-        </div>
-      {/if}
-      <div>
-        <select class="lang" aria-label={t('language')} value={getLang()} onchange={(e) => speak(e.currentTarget.value)}>
-          {#each Object.entries(LANGS) as [code, name]}<option value={code}>{name}</option>{/each}
-        </select>
-      </div>
     </div>
   </div>
 </header>
@@ -83,7 +71,6 @@
   .menu-list :is(button, a) { display: flex; align-items: center; min-height: 44px; padding: 0 0.8rem; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
   .menu-list :is(button, a):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 15%, transparent); }
   .menu-list .danger { color: var(--danger); }
-  .lang { min-height: 44px; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer; }
 
   small { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; color: var(--muted); }
   small::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--muted); }

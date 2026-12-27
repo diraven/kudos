@@ -17,14 +17,15 @@ Or send one to somebody. Your friend, your significant other, your boss or a cow
 ## Using it
 
 - **Make one** by editing the card itself: tap any part of it, then add it to your collection or just copy the link. The date is the day you make it.
-- **Keep a collection** of what you made and what you were sent: tag it, filter it, edit it. A link you edited still finds its kudos. Without sync, the collection lives in your browser's storage only, so save a backup now and then; restoring one adds to what is there.
+- **Visit your hall:** with a collection, the site opens on a random few of your own and received kudos, to look back at.
+- **Keep a collection** of what you made and what you were sent: hang tags on it, filter it, edit it. A link you edited still finds its kudos. Without sync, the collection lives in your browser's storage only, so save a backup now and then; restoring one adds to what is there.
 - **Sync your devices** without an account: turn it on, then scan the code on the other device. Whoever has the code can read and change the collection, and without it nobody can, the site included.
 - **Share a card** with its link, or from the ☰ menu with an embed code or an image.
-- **Say who you are** under "Your names" in the menu, and new kudos come signed and tagged as yours, sent or received.
+- **Say who you are** under Profile. The first name signs your new kudos, and all of them together sort the collection into mine, sent and received. Where that gets one wrong, change it on its card.
 - **Copy an emoji** from <https://kudos.diraven.com/emoji/>, the builder's picker on a page of its own, for places with no emoji picker, like a Discord form on a computer. `?lang=` works there too.
 - **Embed one** with an iframe: `https://kudos.diraven.com/?embed#<kudos>`. Clicking the card opens the full page.
 - **Draw cards in your own page** with the SDK (below).
-- **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or the language menu; `?lang=cs` forces one, e.g. in an embed. The text on a card stays as written.
+- **Languages:** English, Czech, German, Polish and Ukrainian, picked from the browser or under Profile; `?lang=cs` forces one, e.g. in an embed. The text on a card stays as written.
 - **Rarities:** common, uncommon, rare, epic, legendary, and unique. Unique kudos carry an Ed25519 signature and can only come from the site owner.
 
 ## SDK
@@ -67,6 +68,7 @@ If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/do
 
 - **`src/app/`** is the site's pages and dialogs, in [Svelte](https://svelte.dev). `App.svelte` picks the page for the address, `ui.svelte.js` holds what they share, and `syncing.svelte.js` decides when a sync runs.
 - **`src/`** is everything that isn't a page, in plain JavaScript. `render.js` and `style.css` draw a card, here and in other sites through the SDK. `collection.js` keeps the kudos, `sync.js` merges and uploads them, and `secret.js` makes the keys and encrypts.
+- **`tests/fixture.json`** is a made-up collection, from `tools/fixture.mjs`. The tests use it, and previews start with it (`PREVIEW=1 npm run build` makes one here). The site itself never holds it or trusts its key.
 - **`worker/`** answers `/api/*`.
 - **`public/`** is served as it is.
 

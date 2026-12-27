@@ -56,6 +56,13 @@ test('serves nothing else from the folder', async () => {
   }
 });
 
+test('trusts only the owner’s key', async () => {
+  const { key } = JSON.parse(await readFile(`${root}tests/fixture.json`, 'utf8'));
+  for (const path of (await built('dist/')).filter((path) => path.endsWith('.js'))) {
+    assert.ok(!(await readFile(`${root}dist/${path}`, 'utf8')).includes(key.id), path);
+  }
+});
+
 test('/emoji goes to /emoji/, and /api/ has nothing but sync', async () => {
   const emoji = await get('emoji');
   assert.equal(emoji.status, 307);

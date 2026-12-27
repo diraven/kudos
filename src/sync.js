@@ -37,16 +37,16 @@ function mergeTags(base, mine, theirs) {
 }
 
 // Changed on one side only: that side counts. On both: the newer edit.
-const later = (base, a, b) => {
-  if (base?.link === a.link) return b;
-  return base?.link === b.link || newer(a, b) ? a : b;
+const later = (base, a, b, key = 'link') => {
+  if (base?.[key] === a[key]) return b;
+  return base?.[key] === b[key] || newer(a, b) ? a : b;
 };
 const newer = (a, b) => (a.edited !== b.edited ? a.edited > b.edited : a.link >= b.link);
 const older = (a, b) => (a.added !== b.added ? a.added < b.added : a.id < b.id);
 
 function mergeItem(base, a, b) {
   const hashes = [...new Set([...a.hashes, ...b.hashes])];
-  return { ...later(base, a, b), added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
+  return { ...later(base, a, b), kind: later(base, a, b, 'kind').kind, added: Math.min(a.added, b.added), edited: Math.max(a.edited, b.edited), hashes, tags: mergeTags(base?.tags, a.tags, b.tags) };
 }
 
 // base: what both sides had when this device last synced, or null for a first meeting.
@@ -68,9 +68,7 @@ export function merge(base, mine, theirs) {
     if (twin) removed[item.id] = Math.max(removed[item.id] ?? 0, item.edited);
   }
   for (const { id } of items.values()) delete removed[id];
-  // a new device's ready-made tags, perhaps in another language, are nothing the visitor chose
-  const tags = base || mine.items.length ? mine.tags : [];
-  return { items: [...items.values()], names: mergeNames(base?.names, mine.names, theirs.names), tags: mergeTags(base?.tags, tags, theirs.tags), removed };
+  return { items: [...items.values()], names: mergeNames(base?.names, mine.names, theirs.names), tags: mergeTags(base?.tags, mine.tags, theirs.tags), removed };
 }
 
 // The same collection always gives the same text, whatever order things were added in.
