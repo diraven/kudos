@@ -1,6 +1,7 @@
 // Answers what isn't a file of the site: /api/v/<id> (sync) and unknown addresses.
 //   GET /api/v/<id>?have=<version>   200 with the encrypted collection, 204 if that version is still the latest, or 404
-//   PUT /api/v/<id>                  saves one over the version in X-Version (0 for a new collection), or answers 409
+//   PUT /api/v/<id>                  saves one over the version in X-Version (0 for a new collection), or answers 409.
+//                                    With X-Last, nothing can be saved there again
 // Both answer with the version in X-Version. A refusal says why in X-Why (new, busy, day, full) and when to ask again in Retry-After.
 
 import { cleanUp, read, save } from './store.js';
@@ -33,7 +34,7 @@ async function put(id, request, env) {
   // new collections are counted per network, saves per collection, so people who share an address don't slow each other down
   const { success } = await env.SAVES.limit({ key: expect === '0' ? `new ${from}` : id });
   if (!success) return refuse(429, 'busy', 60);
-  const result = await save(env.DB, { id, token, expect: Number(expect), data: await request.arrayBuffer(), from });
+  const result = await save(env.DB, { id, token, expect: Number(expect), data: await request.arrayBuffer(), from, last: request.headers.has('x-last') });
   return result.version ? found(result.version) : refuse(result.status, result.why, result.retryAfter);
 }
 

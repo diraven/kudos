@@ -1,4 +1,5 @@
--- One encrypted copy of a collection. The server can't read `data`, and keeps only a hash of the write token.
+-- One encrypted copy of a collection. The server can't read `data`, and keeps only a hash of the write token,
+-- or nothing where nobody may write any more.
 CREATE TABLE collections (
   id TEXT PRIMARY KEY,
   token TEXT NOT NULL,
@@ -16,13 +17,14 @@ CREATE TABLE days (
   salt TEXT NOT NULL,
   saves INTEGER NOT NULL DEFAULT 0,
   created INTEGER NOT NULL DEFAULT 0,
-  bytes INTEGER NOT NULL DEFAULT 0
+  bytes INTEGER NOT NULL DEFAULT 0  -- grown by, less what shrank
 ) WITHOUT ROWID;
 
--- How many collections each network started in a day.
-CREATE TABLE creators (
+-- What each network did in a day.
+CREATE TABLE networks (
   day TEXT NOT NULL,
   network TEXT NOT NULL,
   created INTEGER NOT NULL,
+  saves INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, network)
 ) WITHOUT ROWID;

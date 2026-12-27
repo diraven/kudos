@@ -16,13 +16,14 @@ const use = (name) => { device = name; if (!devices.has(name)) devices.set(name,
 use('phone');
 
 const { add, amend, byLink, giveTag, load, make, putBack, remove, replaceTag } = await import('../src/collection.js');
-const { MAX_BYTES, derive, newSecret, readPairing, toWords } = await import('../src/secret.js');
+const { MAX_BYTES, derive, newSecret, readPairing, seal, toWords } = await import('../src/secret.js');
 const { fingerprint, known, merge, pending, start, state, syncOnce, unpairAll } = await import('../src/sync.js');
 
 let site;
 const realFetch = fetch;
 let requests = [];
 let onRequest = () => {};
+let lose = () => false; // the server does it, but the answer never arrives
 let address = 0;
 before(async () => {
   site = await serve();
@@ -30,7 +31,9 @@ before(async () => {
     if (typeof path !== 'string' || !path.startsWith('/api/')) return realFetch(path, options);
     requests.push(options.method ?? 'GET');
     await onRequest(options.method ?? 'GET');
-    return site.worker.fetch(new URL(path, site.url).href, { ...options, headers: { ...options.headers, 'cf-connecting-ip': `10.0.0.${address}` } });
+    const answer = await site.worker.fetch(new URL(path, site.url).href, { ...options, headers: { ...options.headers, 'cf-connecting-ip': `10.0.0.${address}` } });
+    if (lose(options.method)) throw new Error('no network');
+    return answer;
   };
 });
 after(() => site?.close());
@@ -185,7 +188,73 @@ test('unpairing moves this device to a new secret and stops the others', async (
   assert.equal((await row(state().secret)).version, 2);
 });
 
-test('an unpairing that fails changes nothing', async () => {
+test('after an unpairing the old code can no longer save anything', async () => {
+  const secret = await pair('One');
+  await unpairAll();
+  const { id, token } = await derive(secret);
+  const { version } = await row(secret);
+  const answer = await site.worker.fetch(`${site.url}api/v/${id}`, { method: 'PUT', body: 'x', headers: { authorization: `Bearer ${token}`, 'x-version': String(version) } });
+  assert.equal(answer.status, 403);
+});
+
+test('an unpairing whose answer gets lost is finished by the next sync', async () => {
+  const secret = await pair('One');
+  let puts = 0;
+  lose = (method) => method === 'PUT' && ++puts === 2;
+  await assert.rejects(unpairAll(), refused('offline'));
+  lose = () => false;
+  await syncOnce();
+  assert.ok(state().secret && state().secret !== secret);
+  assert.ok(!pending());
+  await sync('laptop');
+  assert.deepEqual(state(), { unpaired: true });
+});
+
+test('turned off while an unpairing runs, sync stays off', async () => {
+  await pair('One');
+  let puts = 0;
+  onRequest = (method) => { if (method === 'PUT' && ++puts === 2) devices.get('phone').delete('kudos-sync'); };
+  await unpairAll();
+  assert.deepEqual(state(), {});
+});
+
+test('a made-up collection is refused, or says only what its links prove', async () => {
+  const plant = async (data) => {
+    const secret = newSecret();
+    const { id, token, key } = await derive(secret);
+    const { status } = await fetch(`/api/v/${id}`, { method: 'PUT', body: await seal(data, key), headers: { authorization: `Bearer ${token}`, 'x-version': '0' } });
+    assert.equal(status, 200);
+    start(secret);
+  };
+  const { link } = await make({ to: 'Me', t: 'Real' });
+  const item = { id: 'x', link, t: 'Lie', issuer: 'DiRaven', tags: ['ok', 7], hashes: ['no'], added: 1, edited: 1 };
+  await plant({ items: [item], tags: ['ok', {}], removed: {} });
+  await syncOnce();
+  const [only] = load().items;
+  assert.deepEqual([only.t, only.issuer, only.tags, load().tags], ['Real', null, ['ok'], ['ok']]);
+  for (const bad of [{}, { items: [{ ...item, link: 'x' }], tags: [], removed: {} }, { items: [{ ...item, edited: 'x' }], tags: [], removed: {} }, { items: [null], tags: [], removed: {} }]) {
+    await plant(bad);
+    await assert.rejects(syncOnce());
+    assert.equal(load().items.length, 1);
+  }
+});
+
+test('a removal counts even when the other device\'s clock is ahead', async () => {
+  const secret = await pair('One');
+  use('laptop');
+  const { now } = Date;
+  Date.now = () => now() + 600_000;
+  const { id } = await keep({ t: 'From the future' });
+  Date.now = now;
+  await syncOnce();
+  await sync('phone');
+  remove(id);
+  await syncOnce();
+  assert.deepEqual(titles(), ['One']);
+  assert.equal(state().secret, secret);
+});
+
+test('an unpairing that fails changes nothing for the other devices', async () => {
   const secret = await pair('One');
   let puts = 0;
   onRequest = (method) => { if (method === 'PUT' && ++puts === 2) throw new Error('no network'); };
@@ -246,7 +315,10 @@ test('every limit says which one it is, and costs no kudos', async () => {
   await setDay('created', limits.siteNew);
   await assert.rejects(syncOnce(), refused('day'));
   await setDay('created', wasDay.created);
-  await site.db.prepare('UPDATE creators SET created = ?').bind(limits.newPerNetwork).run();
+  await site.db.prepare('UPDATE networks SET saves = ?').bind(limits.savesPerNetwork).run();
+  await assert.rejects(syncOnce(), refused('busy'));
+  await site.db.prepare('UPDATE networks SET saves = 0').run();
+  await site.db.prepare('UPDATE networks SET created = ?').bind(limits.newPerNetwork).run();
   await assert.rejects(syncOnce(), refused('new'));
   address += 100;
   await syncOnce();
@@ -267,7 +339,7 @@ test('two saves of the same version: one wins, and only that one is counted', as
   const { id, token } = await derive(newSecret());
   const saves = async () => (await site.db.prepare('SELECT saves FROM days').first()).saves;
   const was = await saves();
-  const put = (version) => site.worker.fetch(`${site.url}api/v/${id}`, { method: 'PUT', body: 'x', headers: { authorization: `Bearer ${token}`, 'x-version': version } });
+  const put = (version) => fetch(`/api/v/${id}`, { method: 'PUT', body: 'x', headers: { authorization: `Bearer ${token}`, 'x-version': version } });
   for (const version of ['0', '1']) {
     const answers = await Promise.all([put(version), put(version), put(version)]);
     assert.deepEqual(answers.map((answer) => answer.status).sort(), [200, 409, 409]);
@@ -281,11 +353,11 @@ test('the nightly clean-up deletes old counts and collections nobody opens', asy
   const opened = (value) => site.db.prepare('UPDATE collections SET opened = ?').bind(value).run();
   await site.db.batch([
     site.db.prepare("INSERT INTO days (day, salt) VALUES ('2026-01-01', 'x')"),
-    site.db.prepare("INSERT INTO creators (day, network, created) VALUES ('2026-01-01', 'x', 1)"),
+    site.db.prepare("INSERT INTO networks (day, network, created) VALUES ('2026-01-01', 'x', 1)"),
   ]);
   await opened(month(limits.keepMonths));
   await site.worker.scheduled({ cron: '10 0 * * *' });
-  for (const table of ['days', 'creators']) assert.equal(await site.db.prepare(`SELECT count(*) AS n FROM ${table} WHERE day = '2026-01-01'`).first('n'), 0, table);
+  for (const table of ['days', 'networks']) assert.equal(await site.db.prepare(`SELECT count(*) AS n FROM ${table} WHERE day = '2026-01-01'`).first('n'), 0, table);
   // opening it counts, without a save
   assert.equal(await known(secret), true);
   assert.equal((await row(secret)).opened, month(0));
@@ -301,7 +373,7 @@ test('addresses are counted by home connection, and never stored', async () => {
   assert.equal(network('2001:db8::1'), '2001:db8:0:0');
   assert.equal(network('::1'), '0:0:0:0');
   await pair('One');
-  const { results } = await site.db.prepare('SELECT network FROM creators').all();
+  const { results } = await site.db.prepare('SELECT network FROM networks').all();
   for (const { network: stored } of results) assert.match(stored, /^[0-9a-f]{64}$/);
 });
 

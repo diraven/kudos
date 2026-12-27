@@ -25,37 +25,38 @@ async function startDay(db, day) {
 }
 
 // Resolves with the new { version }, or with why not: { status, why, retryAfter }.
-export async function save(db, { id, token, expect, data, from }) {
+// last: nobody can save there again, whatever token they have.
+export async function save(db, { id, token, expect, data, from, last }) {
   const day = today();
-  const [{ results: [now] }, { results: [total = await startDay(db, day)] }] = await db.batch([
+  const total = await db.prepare('SELECT * FROM days WHERE day = ?').bind(day).first() ?? await startDay(db, day);
+  // salted with a value that is deleted with the day, so nobody can work the address out later
+  const network = await hash(`${total.salt} ${from}`);
+  const [{ results: [now] }, { results: [near] }] = await db.batch([
     db.prepare('SELECT token, version, size, day, saves FROM collections WHERE id = ?').bind(id),
-    db.prepare('SELECT * FROM days WHERE day = ?').bind(day),
+    db.prepare('SELECT created, saves FROM networks WHERE day = ? AND network = ?').bind(day, network),
   ]);
   const tokenHash = await hash(token);
-  if (now && now.token !== tokenHash) return { status: 403 };
   if ((now?.version ?? 0) !== expect) return { status: 409 };
+  if (now && now.token !== tokenHash) return { status: 403 };
 
   const tomorrow = (status, why) => ({ status, why, retryAfter: untilTomorrow() });
-  const grown = Math.max(0, data.byteLength - (now?.size ?? 0));
-  if (now?.day === day && now.saves >= limits.saves) return tomorrow(429, 'busy');
-  if (total.saves >= limits.siteSaves || total.bytes + grown > limits.siteBytes || (!now && total.created >= limits.siteNew)) return tomorrow(503, 'day');
-  // salted with a value that is deleted with the day, so nobody can work the address out later
-  const who = now ? null : await hash(`${total.salt} ${from}`);
-  if (!now) {
-    const made = await db.prepare('SELECT created FROM creators WHERE day = ? AND network = ?').bind(day, who).first('created');
-    if (made >= limits.newPerNetwork) return tomorrow(429, 'new');
-  }
+  const grown = data.byteLength - (now?.size ?? 0);
+  if ((now?.day === day && now.saves >= limits.saves) || near?.saves >= limits.savesPerNetwork) return tomorrow(429, 'busy');
+  if (!now && near?.created >= limits.newPerNetwork) return tomorrow(429, 'new');
+  if (total.saves >= limits.siteSaves || (grown > 0 && total.bytes + grown > limits.siteBytes) || (!now && total.created >= limits.siteNew)) return tomorrow(503, 'day');
 
   // One transaction. The first statement does nothing if another device saved since the check above, and
   // each one after it only counts if the one before it changed something.
+  const kept = last ? '' : tokenHash;
+  const created = now ? 0 : 1;
   const [{ results: [saved] }] = await db.batch([
     now
-      ? db.prepare('UPDATE collections SET version = version + 1, day = ?1, saves = CASE day WHEN ?1 THEN saves + 1 ELSE 1 END, opened = ?2, size = ?3, data = ?4 WHERE id = ?5 AND version = ?6 RETURNING version')
-        .bind(day, day.slice(0, 7), data.byteLength, data, id, expect)
+      ? db.prepare('UPDATE collections SET token = ?7, version = version + 1, day = ?1, saves = CASE day WHEN ?1 THEN saves + 1 ELSE 1 END, opened = ?2, size = ?3, data = ?4 WHERE id = ?5 AND version = ?6 RETURNING version')
+        .bind(day, day.slice(0, 7), data.byteLength, data, id, expect, kept)
       : db.prepare('INSERT INTO collections (id, token, version, day, saves, opened, size, data) VALUES (?, ?, 1, ?, 1, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING version')
-        .bind(id, tokenHash, day, day.slice(0, 7), data.byteLength, data),
-    db.prepare('UPDATE days SET saves = saves + 1, created = created + ?, bytes = bytes + ? WHERE day = ? AND changes() > 0').bind(now ? 0 : 1, grown, day),
-    ...(now ? [] : [db.prepare('INSERT INTO creators (day, network, created) SELECT ?, ?, 1 WHERE changes() > 0 ON CONFLICT DO UPDATE SET created = created + 1').bind(day, who)]),
+        .bind(id, kept, day, day.slice(0, 7), data.byteLength, data),
+    db.prepare('UPDATE days SET saves = saves + 1, created = created + ?, bytes = bytes + ? WHERE day = ? AND changes() > 0').bind(created, grown, day),
+    db.prepare('INSERT INTO networks (day, network, created, saves) SELECT ?, ?, ?, 1 WHERE changes() > 0 ON CONFLICT DO UPDATE SET created = created + excluded.created, saves = saves + 1').bind(day, network, created),
   ]);
   return saved ?? { status: 409 };
 }
@@ -64,7 +65,7 @@ export async function save(db, { id, token, expect, data, from }) {
 export async function cleanUp(db) {
   await db.batch([
     db.prepare('DELETE FROM days WHERE day < ?').bind(today()),
-    db.prepare('DELETE FROM creators WHERE day < ?').bind(today()),
+    db.prepare('DELETE FROM networks WHERE day < ?').bind(today()),
     db.prepare('DELETE FROM collections WHERE opened < ?').bind(monthsAgo(limits.keepMonths)),
   ]);
 }

@@ -45,7 +45,10 @@ export function download(blob, name) {
 
 // One dialog at a time; a click outside closes it.
 export function dialog(title, { lang } = {}, ...body) {
-  document.querySelector('dialog.why')?.remove();
+  // closed too, for whoever waits for that (app.js)
+  const old = document.querySelector('dialog.why');
+  old?.close();
+  old?.remove();
   const node = h('dialog', { class: 'why', lang, 'aria-labelledby': 'why-title', onclose: () => node.remove(), onclick: (e) => { if (e.target === node) node.close(); } },
     h('div', { class: 'why-inner' },
       h('button', { class: 'why-close', type: 'button', 'aria-label': t('close'), onclick: () => node.close() }, '×'),

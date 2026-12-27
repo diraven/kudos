@@ -5,6 +5,7 @@ export default {
   saves: 300,
   // one network (an IPv4 address or an IPv6 /64), a day
   newPerNetwork: 20,
+  savesPerNetwork: 2_000,
   // the whole site, a day
   siteSaves: 20_000,
   siteNew: 500,

@@ -3,13 +3,13 @@
 // The server holds one encrypted copy with a version number. A device downloads it, merges it with its own, and
 // uploads the result, which the server refuses if another device got there first.
 
-import { change, load, payloadOf } from './collection.js';
+import { change, load, payloadOf, readData } from './collection.js';
 import { MAX_BYTES, derive, newSecret, seal, unseal } from './secret.js';
 
 // ---------- what this device knows ----------
 
 // { secret, base, version, bytes, at }: base is the copy both sides had after the last sync, at that version and
-// encrypted size. { unpaired: true } once another device has cut this one off. {} while sync is off.
+// encrypted size. moving: { secret, mark } from the last unpairing this device began. { unpaired: true } once another device has cut this one off. {} while sync is off.
 const STORE = 'kudos-sync';
 export function state() {
   try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; }
@@ -98,9 +98,9 @@ async function ask(path, options, fine) {
 }
 const get = (id, have) => ask(`${id}?have=${have}`, {}, [200, 204, 404]);
 // Resolves with the new version, or null when another device saved first.
-async function put({ id, token }, version, body) {
+async function put({ id, token }, version, body, headers = {}) {
   if (body.length > MAX_BYTES) throw new SyncError('full');
-  const answer = await ask(id, { method: 'PUT', body, headers: { authorization: `Bearer ${token}`, 'x-version': version } }, [200, 409]);
+  const answer = await ask(id, { method: 'PUT', body, headers: { authorization: `Bearer ${token}`, 'x-version': version, ...headers } }, [200, 409]);
   return answer.status === 200 ? answer.version : null;
 }
 
@@ -119,9 +119,14 @@ export async function syncOnce() {
   for (let tries = 0; tries < TRIES; tries++) {
     const { base: agreed, version: have } = state();
     const got = await get(place.id, agreed ? have : 0);
-    const theirs = got.status === 204 ? agreed : got.status === 200 ? await unseal(got.body, place.key) : null;
+    let theirs = got.status === 204 ? agreed : null;
+    if (got.status === 200) {
+      const content = await unseal(got.body, place.key);
+      if (stopped()) return;
+      if (content.unpaired) { await leave(content.unpaired); return; }
+      theirs = await readData(content);
+    }
     if (stopped()) return;
-    if (theirs?.unpaired) { setState({ unpaired: true }); return; }
     if (theirs) {
       const { base } = state();
       if (!change((data) => Object.assign(data, merge(base, data, theirs)))) throw new SyncError('error');
@@ -137,22 +142,36 @@ export async function syncOnce() {
   throw new SyncError('busy', 60);
 }
 
-// Moves the collection to a new secret, and leaves a note at the old place that tells the other devices to stop.
-// This device moves last, so if anything fails on the way, nothing has changed for it.
+// The note of an unpairing is at our place. If this device wrote it but never heard back, it finishes its move.
+async function leave(mark) {
+  const { moving } = state();
+  if (moving?.mark !== mark) { setState({ unpaired: true }); return; }
+  start(moving.secret);
+  await syncOnce();
+}
+
+// Moves the collection to a new secret, and leaves a note at the old place, for good, that tells the other devices to stop.
 export async function unpairAll() {
-  const secret = newSecret();
-  const next = await derive(secret);
+  // kept before the note is written: without it, a lost answer would cut off this device too
+  const moving = { secret: newSecret(), mark: crypto.randomUUID() };
+  const next = await derive(moving.secret);
   let version = 0;
   for (let tries = 0; tries < TRIES; tries++) {
     await syncOnce();
     const old = state();
     if (!old.secret) return;
+    const stopped = () => state().secret !== old.secret;
     const data = old.base;
     const body = await seal(data, next.key);
     version = await put(next, version, body);
     const was = await derive(old.secret);
-    if (await put(was, old.version, await seal({ unpaired: true }, was.key))) {
-      setState({ secret, base: data, version, bytes: body.length, at: Date.now() });
+    const note = await seal({ unpaired: moving.mark }, was.key);
+    if (stopped()) return;
+    setState({ ...state(), moving });
+    const left = await put(was, old.version, note, { 'x-last': '1' });
+    if (stopped()) return;
+    if (left) {
+      setState({ secret: moving.secret, base: data, version, bytes: body.length, at: Date.now() });
       return;
     }
   }

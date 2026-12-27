@@ -90,11 +90,10 @@ export function startSyncing(redraw) {
 async function turnOn(secret, codeSaved) {
   await running;
   const was = state();
-  start(secret);
+  try { start(secret); } catch { return 'storage'; }
   await syncNow();
   if (state().base) { setState({ ...state(), codeSaved }); return null; }
-  if (state().unpaired) return 'unpaired';
-  const why = status;
+  const why = state().unpaired ? 'unpaired' : status;
   turnOff(was);
   return why;
 }
@@ -108,7 +107,7 @@ function turnOff(to = {}) {
 
 // ---------- what it says ----------
 
-const problem = (why) => t(`sync.line.${why}`);
+const problem = (why) => t({ storage: 'saveFailed', unpaired: 'sync.wasUnpaired' }[why] ?? `sync.line.${why}`);
 const FINE = ['idle', 'waiting', 'syncing'];
 
 export function syncButton() {
@@ -130,11 +129,16 @@ function syncLine() {
 
 const row = (...buttons) => h('div', { class: 'row' }, buttons);
 const alert = (text) => h('p', { class: 'notice', role: 'alert' }, text);
-// A button that can't be pressed again while its work runs.
+// A button whose work takes a while: it and its neighbours can't be pressed until that ends.
 const busyButton = (label, run, kind) => button(label, async (e) => {
-  e.target.disabled = true;
-  await run();
-  e.target.disabled = false;
+  const buttons = [...e.target.parentNode.children];
+  buttons.forEach((node) => { node.disabled = true; });
+  try {
+    await run();
+  } catch {
+    toast(t('failed'));
+  }
+  buttons.forEach((node) => { node.disabled = false; });
 }, kind);
 
 export const syncDialog = (why) => (isOn() ? onDialog() : offDialog(why));
@@ -148,18 +152,20 @@ function offDialog(why) {
     h('p', {}, t('sync.without')));
 }
 
-async function onDialog() {
+function onDialog() {
   const { secret, bytes = 0, codeSaved } = state();
   const link = `${home}#pair.${secret}`;
-  const code = await qr(link);
+  const code = h('div', {});
+  // offline it may not load, and the rest still helps
+  qr(link).then((svg) => code.append(svg), () => {});
   const share = bytes / MAX_BYTES;
   const words = h('div', {});
   const save = h('div', { class: 'notice' },
     h('p', {}, h('b', {}, t('sync.saveCode')), ' ', t('sync.saveCodeWhy')),
     h('button', { class: 'link', type: 'button', onclick: () => { setState({ ...state(), codeSaved: true }); save.remove(); } }, t('sync.codeSaved')));
-  const showWords = async (e) => {
-    e.target.remove();
-    words.append(h('p', {}, t('sync.wordsHint')), h('ol', { class: 'words' }, (await toWords(secret)).map((word) => h('li', {}, word))));
+  const showWords = async () => {
+    const all = await toWords(secret);
+    words.replaceChildren(h('p', {}, t('sync.wordsHint')), h('ol', { class: 'words' }, all.map((word) => h('li', {}, word))));
   };
   dialog(t('sync.isOn'), {},
     syncLine(),
@@ -169,7 +175,7 @@ async function onDialog() {
     h('h3', {}, t('sync.pairOther')),
     h('p', {}, t('sync.pairOtherHint')),
     code,
-    row(button(t('sync.copyPair'), () => copy(link, t('sync.pairCopied')), 'primary'), button(t('sync.words'), showWords)),
+    row(button(t('sync.copyPair'), () => copy(link, t('sync.pairCopied')), 'primary'), busyButton(t('sync.words'), showWords)),
     words,
     h('h3', {}, t('sync.thisDevice')),
     row(button(t('sync.now'), syncNow), button(t('sync.turnOff'), () => { turnOff(); syncDialog(); toast(t('sync.turnedOff')); })),
@@ -189,7 +195,7 @@ function unpairDialog(why) {
       return;
     }
     setStatus('idle');
-    await syncDialog();
+    syncDialog();
     if (isOn()) toast(t('sync.othersOff'));
   };
   dialog(t('sync.unpairAsk'), {},
@@ -214,12 +220,13 @@ export function pairDialog(code = '') {
       return problem(e.why ?? 'error');
     }
     const why = await turnOn(secret, true);
-    return why && (why === 'unpaired' ? t('sync.wasUnpaired') : problem(why));
+    return why && problem(why);
   };
   dialog(t('sync.pairTitle'), {},
     h('p', {}, t('sync.pairHint')),
     field,
     wrong,
+    isOn() && alert(t('sync.pairLeaves')),
     load().items.length > 0 && h('p', {}, t('sync.pairMerge')),
     row(busyButton(t('sync.pair'), async () => {
       wrong.textContent = await pair() ?? '';

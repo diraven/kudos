@@ -97,8 +97,9 @@ export async function amend(was, link, read, tags) {
 }
 
 export const remove = (id) => change((data) => {
+  // never before the last edit, which may carry the time of a device whose clock is ahead
+  data.removed[id] = Math.max(Date.now(), byId(id)?.edited ?? 0);
   data.items = data.items.filter((item) => item.id !== id);
-  data.removed[id] = Date.now();
 });
 // Counts as an edit after the removal, which another device may have heard of by now.
 export const putBack = (entry) => change((data) => {
@@ -131,16 +132,28 @@ export const backup = () => {
 const strings = (list, fits) => (Array.isArray(list) ? unique(list.filter((value) => typeof value === 'string' && fits(value))) : []);
 const tagsIn = (list) => strings(list, (tag) => tag.trim() && tag.length <= TAG_LENGTH);
 
+// An entry from outside, with everything its link says read from the link again.
+async function entryFrom(item) {
+  const entry = await entryOf(item.link, await open(item.link, config.keys), tagsIn(item.tags), Number.isFinite(item.added) ? item.added : undefined);
+  return { ...entry, hashes: unique([...entry.hashes, ...strings(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
+}
+
+// A whole collection from outside, such as a synced one: whoever made its code could have put anything in.
+// Rejects if any part of it isn't right, so nothing is dropped quietly.
+export async function readData({ items, tags, removed }) {
+  const fits = (id, when) => /^[\w-]{1,64}$/.test(id) && Number.isFinite(when);
+  if (!items.every((item) => fits(item.id, item.edited)) || !Object.entries(removed).every((entry) => fits(...entry))) throw new Error('Not a collection');
+  return { items: await Promise.all(items.map(async (item) => ({ ...await entryFrom(item), id: item.id, edited: item.edited }))), tags: tagsIn(tags), removed };
+}
+
 // Adds what a backup holds to what is here. The file may come from anyone, so every card is read from its link again.
 // Resolves with { added, skipped }, or null for a file that isn't a backup or a browser that won't store it.
 export async function restore(text) {
   let file;
   try { file = JSON.parse(text); } catch { return null; }
   if (file?.kudos !== 1 || !Array.isArray(file.items)) return null;
-  const read = await Promise.allSettled(file.items.map(async (item) => {
-    const entry = await entryOf(item.link, await open(item.link, config.keys), tagsIn(item.tags), Number.isFinite(item.added) ? item.added : undefined);
-    return { ...entry, hashes: unique([...entry.hashes, ...strings(item.hashes, (hash) => /^[0-9a-f]{16}$/.test(hash))]) };
-  }));
+  // async, so an item that isn't even an object is a rejection too
+  const read = await Promise.allSettled(file.items.map(async (item) => entryFrom(item)));
   let added = 0;
   const stored = change((data) => {
     // what is here, in any form it ever had, stays as it is
