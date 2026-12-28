@@ -50,6 +50,7 @@ const measured = () => (measure ??= canvasMeasure());
 // The words of a badge that aren't in it: in the reader's language.
 export const wordsFor = (badge) => ({
   label: t(`label.${badge.r}`),
+  lang: locale(),
   date: formatDate(badge.on),
   tips: { to: badge.to && t('unlockedBy', { name: badge.to }), by: badge.by && t('fromStart', { name: badge.by }) },
 });
@@ -79,9 +80,13 @@ export function cardFace(options, { guess = 320, onlayout } = {}) {
   let width = guess, height = 0;
   const layout = (minHeight) => {
     const { badge, ...rest } = options();
-    return cardSvg(badge, { ...rest, width, minHeight, dark: isDark.matches, id, measure: measured() });
+    // people who set larger text in their browser get a larger card
+    const scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    return cardSvg(badge, { ...rest, scale, width, minHeight, dark: isDark.matches, id, measure: measured() });
   };
   const face = h('div', { class: 'card-face', 'aria-hidden': 'true' });
+  // set here, as the drawing would grow and grow if it had a height of its own until the stylesheet is there
+  Object.assign(face.style, { position: 'absolute', inset: '0', overflow: 'hidden' });
   const draw = () => {
     const made = layout(height);
     face.replaceChildren(parse(made.svg));
@@ -108,7 +113,7 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = 'medi
   const words = wordsFor(badge), big = size === 'big';
   const face = cardFace(() => ({ badge, ...words, size, signed: Boolean(issuer), lines: href ? 3 : undefined }), { guess: big ? 544 : 320 });
   const signedBy = issuer && t('signedBy', { name: issuer });
-  return h(
+  const card = h(
     tag,
     { class: `badge ${size} tier-${badge.r}${issuer ? ' signed' : ''}`, href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
     face.nodes,
@@ -124,6 +129,8 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = 'medi
       ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': signedBy, 'data-tip': signedBy })
       : h('span', { class: 'mark', role: 'img', 'aria-label': signedBy, 'data-tip': signedBy, tabindex: tag === 'a' ? undefined : '0' })),
   );
+  card.style.position = 'relative'; // for the face, stylesheet or not
+  return card;
 }
 
 // Resolves to a canvas holding the share image: the card on a page of its own, with the site's address.

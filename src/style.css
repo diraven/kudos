@@ -68,14 +68,12 @@ a { color: var(--accent); }
   display: grid;
   position: relative;
   min-width: 0;
-  border-radius: 14px;
+  border-radius: 0.875rem;
   box-shadow: var(--shadow);
   color: var(--text);
   text-decoration: none;
 }
-/* as high as the drawing needs, and the drawing fills it if the page makes it higher */
 .card-ruler { height: 0; }
-.card-face { position: absolute; inset: 0; overflow: clip; }
 .card-face svg { display: block; }
 .card-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); user-select: none; }
 
@@ -218,8 +216,8 @@ body.embed { background: transparent; }
 /* ---------- signed by the site owner: the logo in the corner, explained on hover ---------- */
 
 /* over the logo in the drawing */
-.mark { position: absolute; top: 3px; right: 10px; width: 20px; height: 20px; border-radius: 4px; outline: none; }
-.badge.big .mark { top: 5px; width: 26px; height: 26px; }
+.mark { position: absolute; top: 0.2rem; right: 0.65rem; width: 1.25rem; height: 1.25rem; border-radius: 4px; outline: none; }
+.badge.big .mark { top: 0.3rem; width: 1.6rem; height: 1.6rem; }
 .mark::after {
   content: attr(data-tip);
   position: absolute;

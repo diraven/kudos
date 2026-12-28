@@ -68,7 +68,7 @@
   const first = celebrated !== ui.route;
   celebrated = ui.route;
   // once, whatever becomes of the card afterwards
-  const party = (node) => { if (first) celebrate(untrack(() => badge.r), node.querySelector('.card-emblem')); };
+  const party = (node) => { if (first) celebrate(untrack(() => badge.r), node.querySelector('.card-icon')); };
   const night = stars();
 </script>
 

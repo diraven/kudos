@@ -203,6 +203,27 @@ try {
   assert.equal(drawn.fits, true);
   assert.match(drawn.label, /^Epické kudos/);
 
+  // and does so on a page that reads from right to left with larger text, and while its stylesheet is still on its way
+  const arrived = Promise.withResolvers();
+  await sdk.route('**/src/style.css', async (route) => { await arrived.promise; await route.continue(); });
+  const shape = () => sdk.evaluate(() => {
+    const card = document.body.firstChild.shadowRoot.querySelector('.badge'), box = card.getBoundingClientRect(), label = card.querySelector('.card-label').getBoundingClientRect();
+    return { height: card.offsetHeight, inside: label.left > box.left && label.right < box.right };
+  });
+  await sdk.evaluate(async (good) => {
+    document.documentElement.style.fontSize = '24px';
+    const host = document.createElement('div');
+    host.dir = 'rtl';
+    document.body.replaceChildren(host);
+    await (await import('/src/sdk.js')).shelf(host, [good], { lang: 'en' });
+  }, link);
+  const early = await shape();
+  await sdk.waitForTimeout(300);
+  assert.deepEqual(await shape(), early);
+  arrived.resolve();
+  await sdk.waitForFunction(() => getComputedStyle(document.body.firstChild.shadowRoot.querySelector('.badge')).borderRadius === '21px');
+  assert.equal((await shape()).inside, true);
+
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {
     const p = await page(`${home}#${bad}`);

@@ -9,6 +9,8 @@
 
 import { LOGO_PATHS } from './logo.js';
 
+// what a page around the card might have changed for its own text
+const PLAIN = { direction: 'ltr', 'letter-spacing': 0, 'word-spacing': 0 };
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export const DEFAULT_ICON = '🏆';
@@ -50,7 +52,6 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const tag = (name, attrs, ...children) => `<${name}${Object.entries(attrs).filter(([, v]) => v !== undefined).map(([k, v]) => ` ${k}="${typeof v === 'number' ? n(v) : esc(v)}"`).join('')}>${children.flat().filter(Boolean).join('')}</${name}>`;
 const mix = (a, share, b) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 
-const joined = (font) => ({ ...font, emoji: true });
 const graphemes = (text) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
 const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
 
@@ -93,19 +94,22 @@ function random(seed) {
 
 // ---- text ----
 
-// Emoji are drawn and measured apart from the letters around them: not everything that draws SVG finds their font by itself.
+// Browsers find a font for emoji by themselves. For what doesn't, emoji are drawn and measured apart from the letters
+// around them, in a font of their own.
 const isEmoji = (sign) => /\p{Emoji_Presentation}|\p{Emoji}\ufe0f|\u20e3/u.test(sign);
-function runs(text) {
+function runs(text, emojiFont) {
+  if (!emojiFont) return [{ text, emoji: false }];
   const all = [];
   for (const sign of graphemes(text)) {
     const emoji = isEmoji(sign), last = all.at(-1);
-    if (last?.emoji === emoji) { last.text += sign; last.count += 1; } else all.push({ text: sign, emoji, count: 1 });
+    if (last?.emoji === emoji) last.text += sign; else all.push({ text: sign, emoji });
   }
-  return all;
+  // from right to left, as a browser orders them itself
+  return /[\p{Script=Hebrew}\p{Script=Arabic}]/u.test(text) && !/[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(text) ? all.reverse() : all;
 }
 
-// How wide text is, line by line, with the font's letter spacing.
-const ruler = (measure) => (text, font) => runs(text).reduce((sum, run) => sum + measure(run.text, run.emoji ? joined(font) : font).width + (font.spacing ?? 0) * run.count, 0);
+// How wide a line of text is, with the font's letter spacing.
+const ruler = (measure, emojiFont) => (text, font) => runs(text, emojiFont).reduce((sum, run) => sum + measure(run.text, { ...font, emoji: run.emoji }).width, 0) + (font.spacing ?? 0) * graphemes(text).length;
 
 // Breaks text into lines no wider than `width`: between words, or inside one that doesn't fit a line by itself.
 function wrap(text, width, font, widthOf) {
@@ -144,6 +148,8 @@ function shorten(text, width, font, widthOf, cut = false) {
  * Lays the card out and draws it.
  *   badge      a validated badge; `label` and `date` are its rarity and date in the reader's language
  *   width      in pixels; the height follows from the text, but is at least `minHeight`
+ *   scale      makes everything on the card larger or smaller
+ *   lang       the language of `label`
  *   lines      how many lines of the description to show, all of them by default
  *   tips       { to, by }: what pointing at the two names says
  *   edit       leaves out what the editor has fields for; { t, d } are heights those fields need at least
@@ -152,18 +158,19 @@ function shorten(text, width, font, widthOf, cut = false) {
  * Returns { svg, width, height, natural, boxes }: `natural` is the height without `minHeight`, in whole pixels, and boxes says where
  * each part is, as { x, y, w, h }, with the `size` and `fill` of its text.
  */
-export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 'medium', lines = Infinity, dark = false, signed = false, tips = {}, edit, font = FONT, emojiFont, id = 'kudos', measure }) {
+export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight = 0, scale = 1, lang, size = 'medium', lines = Infinity, dark = false, signed = false, tips = {}, edit, font = FONT, emojiFont, id = 'kudos', measure }) {
+  const width = fullWidth / scale; // everything below is in the card's own units
   const s = SIZES[size], [tier, tier2] = TIERS[badge.r], night = SKIES[badge.r];
   const { surface, text, muted } = night ? NIGHT : dark ? DARK : LIGHT;
   const left = SIDE + s.padX, right = width - BORDER - s.padX, inner = right - left;
-  const widthOf = ruler(measure);
+  const widthOf = ruler(measure, emojiFont);
   const boxes = {};
 
   // Where the letters stand in a line of the given height.
   const baseline = (f, line) => { const { ascent, descent } = measure('x', f); return (line - ascent - descent) / 2 + ascent; };
   const write = (content, x, y, f, fill, more = {}) => {
     let at = x;
-    return runs(content).map((run) => {
+    return runs(content, emojiFont).map((run) => {
       // a space that starts a text isn't drawn, so the rest begins after it
       const words = run.text.trimStart(), here = at + widthOf(run.text, f) - widthOf(words, f);
       at += widthOf(run.text, f);
@@ -175,7 +182,7 @@ export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 
 
   // the band: the rarity, and who earned it
   const labelFont = { size: s.label, weight: 600, spacing: s.label * 0.08 }, toFont = { size: s.to, weight: 600, spacing: s.to * 0.02 };
-  const caps = label.toLocaleUpperCase(), bandInk = badge.r === 'legendary' ? '#2a1606' : '#ffffff';
+  const caps = label.toLocaleUpperCase(lang), bandInk = badge.r === 'legendary' ? '#2a1606' : '#ffffff';
   const bandFonts = [[labelFont, s.label * LINE], ...(badge.to || edit ? [[toFont, s.to * LINE]] : [])];
   const bandBase = Math.max(...bandFonts.map(([f, line]) => baseline(f, line)));
   const bandH = s.bandPad * 2 + bandBase + Math.max(...bandFonts.map(([f, line]) => line - baseline(f, line)));
@@ -194,7 +201,7 @@ export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 
   const headY = BORDER + bandH + s.bandGap, hexH = s.hex * 1.1547;
   const titleFont = { size: s.title, weight: 700 }, titleLine = s.title * TITLE_LINE;
   const titleX = left + s.hex + s.gap, titles = wrap(badge.t, right - titleX, titleFont, widthOf);
-  const titleH = Math.max(titles.length * titleLine, edit?.t ?? 0), headH = Math.max(hexH, titleH + 4);
+  const titleH = Math.max(titles.length * titleLine, (edit?.t ?? 0) / scale), headH = Math.max(hexH, titleH + 4);
   const titleY = headY + (headH - titleH - 4) / 2 + 1.6;
   if (!edit) texts.push(part('title', titles.map((line, i) => write(line, titleX, titleY + i * titleLine + baseline(titleFont, titleLine), titleFont, text))));
   boxes.t = { x: titleX, y: titleY, w: right - titleX, h: titleH, size: s.title, fill: text };
@@ -208,7 +215,7 @@ export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 
     if (told.length > lines) told = [...told.slice(0, lines - 1), shorten(told[lines - 1], inner, descFont, widthOf, true)];
     y += s.descGap;
     if (!edit) texts.push(part('desc', told.map((line, i) => write(line, left, y + i * descLine + baseline(descFont, descLine), descFont, muted))));
-    boxes.d = { x: left, y, w: inner, h: Math.max(told.length * descLine, edit?.d ?? descLine), size: s.desc, fill: muted };
+    boxes.d = { x: left, y, w: inner, h: Math.max(told.length * descLine, (edit?.d ?? 0) / scale), size: s.desc, fill: muted };
     y += boxes.d.h;
   }
 
@@ -223,7 +230,7 @@ export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 
     else if (date) sign.push(['', date]);
   }
   const footH = sign.length && s.footGap + 1 + FOOT_PAD + sign.length * footLine;
-  const natural = Math.ceil(y + footH + s.padY + BORDER), height = Math.max(minHeight, natural);
+  const natural = Math.ceil((y + footH + s.padY + BORDER) * scale), fullHeight = Math.max(minHeight, natural), height = fullHeight / scale;
   const ruleY = height - BORDER - s.padY - footH + s.footGap;
   const footText = sign.map(([giver, rest], i) => {
     const base = ruleY + 1 + FOOT_PAD + i * footLine + baseline(footFont, footLine), restX = right - widthOf(rest, footFont);
@@ -315,18 +322,19 @@ export function cardSvg(badge, { label, date = '', width, minHeight = 0, size = 
 
   if (footH) back.push(tag('rect', { x: left, y: ruleY, width: inner, height: 1, fill: tier, opacity: 0.22 }));
 
-  const svg = tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width, height, viewBox: `0 0 ${n(width)} ${n(height)}`, 'font-family': font }, tag('defs', {}, defs), back, texts);
-  return { svg, width, height, natural, boxes };
+  const svg = tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width: fullWidth, height: fullHeight, viewBox: `0 0 ${n(width)} ${n(height)}`, 'font-family': font, ...PLAIN }, tag('defs', {}, defs), back, texts);
+  for (const box of Object.values(boxes)) for (const key of ['x', 'y', 'w', 'h', 'size']) if (box[key]) box[key] *= scale;
+  return { svg, width: fullWidth, height: fullHeight, natural, boxes };
 }
 
 /**
  * The share image, 1200×630: the big card in the dark on a page of its own, under `kicker` and with the site's `host` in
  * the corner. The other options are cardSvg()'s.
  */
-export function shareSvg(badge, { kicker, host = '', font = FONT, id = 'kudos', measure, ...options }) {
+export function shareSvg(badge, { kicker, host = '', lang, font = FONT, emojiFont, id = 'kudos', measure, ...options }) {
   const w = 1200, h = 630, scale = 1.625, page = { x: 0, y: 0, w, h };
-  const widthOf = ruler(measure), [tier] = TIERS[badge.r], night = SKIES[badge.r], defs = [], back = [];
-  const card = cardSvg(badge, { lines: 3, ...options, width: 1000 / scale, size: 'big', dark: true, font, id: `${id}-card`, measure });
+  const widthOf = ruler(measure, emojiFont), [tier] = TIERS[badge.r], night = SKIES[badge.r], defs = [], back = [];
+  const card = cardSvg(badge, { lines: 3, ...options, width: 1000, scale, size: 'big', dark: true, lang, font, emojiFont, id: `${id}-card`, measure });
   const ref = (name) => `url(#${id}-${name})`;
   const fill = (paint, more = {}) => back.push(tag('rect', { width: w, height: h, fill: paint, ...more }));
   if (night) {
@@ -339,7 +347,7 @@ export function shareSvg(badge, { kicker, host = '', font = FONT, id = 'kudos', 
     for (let i = 0; i < 160; i += 1) back.push(tag('circle', { cx: next() * w, cy: next() * h, r: 0.8 + next(), fill: night.stars[i % night.stars.length], opacity: 0.25 }));
   } else fill('#16141f');
   const kickFont = { size: 22.1, weight: 700, spacing: 22.1 * 0.16 }, hostFont = { size: 18, weight: 600 };
-  const caps = kicker.toLocaleUpperCase(), cardH = card.height * scale, gap = 26;
+  const caps = kicker.toLocaleUpperCase(lang), cardH = card.height, gap = 26;
   const top = (h - cardH - gap - 33) / 2, cardY = top + 33 + gap;
   const line = (text, x, y, f, color) => tag('text', { x, y, 'font-size': f.size, 'font-weight': f.weight, 'letter-spacing': f.spacing, fill: color }, esc(text));
   const kickerColor = badge.r === 'unique' ? '#ffd75e' : night ? tier : DARK.muted;
@@ -347,10 +355,10 @@ export function shareSvg(badge, { kicker, host = '', font = FONT, id = 'kudos', 
     defs.push(tag('filter', { id: `${id}-glow`, x: -0.1, y: -0.3, width: 1.2, height: 1.6 }, tag('feGaussianBlur', { stdDeviation: 14 })));
     back.push(tag('rect', { x: 100, y: cardY, width: 1000, height: cardH, rx: RADIUS * scale, fill: badge.r === 'unique' ? '#b0429d' : tier, opacity: 0.55, filter: ref('glow') }));
   }
-  return tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width: w, height: h, viewBox: `0 0 ${w} ${h}`, 'font-family': font },
+  return tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width: w, height: h, viewBox: `0 0 ${w} ${h}`, 'font-family': font, ...PLAIN },
     tag('defs', {}, defs), back,
     line(caps, (w - widthOf(caps, kickFont)) / 2, top + 24, kickFont, kickerColor),
-    tag('g', { transform: `translate(100 ${n(cardY)}) scale(${scale})` }, card.svg),
+    tag('g', { transform: `translate(100 ${n(cardY)})` }, card.svg),
     host && line(host, w - 32 - widthOf(host, hostFont), h - 24, hostFont, night ? NIGHT.muted : DARK.muted));
 }
 
