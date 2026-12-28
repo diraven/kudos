@@ -37,11 +37,12 @@ The owner can edit signed kudos in the collection: choose "Use my key" on one or
 
 `src/sdk.js` draws badge cards in another page, the same cards the embed shows (the embed view uses it too).
 
-- **Install:** serve `sdk.js` and every file it reaches, followed through its relative imports and `new URL('./…', import.meta.url)` references, side by side in one folder. Today that's `codec.js`, `config.js`, `i18n.js`, `logo.js`, `render.js` and `style.css`.
+- **Install:** serve `sdk.js` and every file it reaches, followed through its relative imports and `new URL('./…', import.meta.url)` references, side by side in one folder. Today that's `card.js`, `codec.js`, `config.js`, `i18n.js`, `logo.js`, `render.js` and `style.css`.
 - **`card(link, { lang, home })`** resolves with one card for a badge link or its fragment, checked against the keys in `config.js` and linking to its page under `home` (default `config.baseUrl`). It rejects with a `BadgeError` for a broken or forged link.
 - **`shelf(element, links, { lang })`** fills the element's shadow root with a grid of cards in the order given, leaving out links that don't open, and resolves with the number drawn.
 - **Host page:** needs only same-origin module scripts and stylesheets, so it works under a strict CSP. Cards follow the viewer's light or dark scheme.
-- **Stability:** those two functions, their options, and the reachable-files rule are the public interface. The look lives in `style.css`, which works both in the site and in a shadow root (`:root, :host`), so a style change reaches every host on its next install.
+- **Stability:** those two functions, their options, and the reachable-files rule are the public interface. The look lives in `card.js`, which draws a card as one SVG, and `style.css` moves its stars and shines, both in the site and in a shadow root (`:root, :host`), so a change reaches every host on its next install.
+- **Without a browser:** `cardSvg()` in `card.js` needs no page. Give it a function that measures text in your font, and any program that draws SVG can turn the result into a picture.
 
 ## Link format (v1)
 
@@ -72,7 +73,7 @@ If kudos made your day, donate to [Come Back Alive](https://savelife.in.ua/en/do
 `npm install`, then `npm run dev` serves the pages as you edit them. Sync needs its server too: `npx wrangler d1 migrations apply DB --local` once, then `npx wrangler dev`, which builds the site and runs all of it. `npm test` builds it and runs every check (needs Playwright).
 
 - **`src/app/`** is the site's pages and dialogs, in [Svelte](https://svelte.dev). `App.svelte` picks the page for the address, `ui.svelte.js` holds what they share, and `syncing.svelte.js` decides when a sync runs.
-- **`src/`** is everything that isn't a page, in plain JavaScript. `render.js` and `style.css` draw a card, here and in other sites through the SDK. `collection.js` keeps the kudos, `sync.js` merges and uploads them, and `secret.js` makes the keys and encrypts.
+- **`src/`** is everything that isn't a page, in plain JavaScript. `card.js` is the card's whole design, as one SVG. `render.js` and `style.css` put it in a page and move it, here and in other sites through the SDK; the editor and the share image use the same drawing. `collection.js` keeps the kudos, `sync.js` merges and uploads them, and `secret.js` makes the keys and encrypts.
 - **`tests/fixture.json`** is a made-up collection, from `tools/fixture.mjs`. The tests use it, and previews start with it (`PREVIEW=1 npm run build` makes one here). The site itself never holds it or trusts its key.
 - **`worker/`** answers `/api/*`.
 - **`public/`** is served as it is.

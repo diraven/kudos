@@ -1,6 +1,6 @@
 <!--
   Makes new kudos, or changes ones in the collection, on the card itself: every part of it is a field, edited where it
-  shows. The card is laid out like the finished one (badgeView in render.js) and wears its styles.
+  shows. It is the finished card's own drawing (card.js), which leaves the texts out and says where their fields go.
   entry: the one to change, or nothing for new kudos. draft: which draft holds what was typed.
 -->
 <script module>
@@ -37,17 +37,16 @@
 </script>
 
 <script>
-  import { onDestroy, tick } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
   import { add, amend, earnsFirst, fieldsOf, giveFirst, kindOf, make, sameAs } from '../collection.js';
   import { errorText, t } from '../i18n.js';
-  import { DEFAULT_ICON, formatDate, iconClass, SKY_TIERS } from '../render.js';
+  import { cardFace, formatDate, wordsFor } from '../render.js';
   import EmojiPicker from './EmojiPicker.svelte';
   import FirstDialog from './FirstDialog.svelte';
   import Footer from './Footer.svelte';
   import Header from './Header.svelte';
   import Labels from './Labels.svelte';
-  import { stars } from './Sky.svelte';
   import { Busy, copy, home, openDialog, toast, ui } from './ui.svelte.js';
 
   let { entry, draft: id = entry?.id ?? 'new' } = $props();
@@ -136,16 +135,37 @@
 
   let picking = $state(false);
   let emblem;
-  const icon = $derived(fields.i || DEFAULT_ICON);
-  const sky = $derived(SKY_TIERS.includes(fields.r));
-  const night = stars({ stars: 60, meteors: [[12, 95, 2]] });
-  // A field's own width or height fits what's in it, like the card's text it stands in for.
-  const widthOf = (text, placeholder) => Math.max(text.length, placeholder.length) + 1;
-  const tall = (text) => (node) => {
-    void text;
-    node.style.height = 'auto';
-    node.style.height = `${node.scrollHeight}px`;
+  let title, desc; // the two fields that grow with their text
+  let boxes = $state.raw(); // where the drawing wants the fields
+  let room = {}; // how high the two need to be, if that is more than the drawing thinks
+  const shown = $derived({ ...card, t: fields.t.trim() || t('defaultTitle'), d: fields.d.trim() || t('defaultDesc'), by: by || t('field.by') });
+
+  const needs = (field) => {
+    const { height } = field.style;
+    field.style.height = '0';
+    const high = field.scrollHeight - 1; // a whole number, rounded up
+    field.style.height = height;
+    return high;
   };
+  const face = cardFace(() => ({ badge: shown, ...wordsFor(shown), size: 'big', edit: room }), {
+    guess: 544,
+    onlayout(made) {
+      ({ boxes } = made);
+      tick().then(() => {
+        if (!title?.isConnected) return;
+        const now = { t: needs(title), d: needs(desc) };
+        if (now.t === room.t && now.d === room.d) return;
+        room = now;
+        face.redraw();
+      });
+    },
+  });
+  $effect(() => { void shown; untrack(face.redraw); });
+
+  // A field's place: its text goes where the card's would, with its outline around it.
+  const place = ({ x, y, w, h, size = 16, fill = boxes.t.fill }) => `left: ${x - 5}px; top: ${y - 1}px; width: ${w + 10}px; height: ${h + 2}px; font-size: ${size}px; color: ${fill};`;
+  // for browsers whose fields don't fit what's in them by themselves
+  const widthOf = (text, placeholder) => Math.max(text.length, placeholder.length) + 1;
   const oneLine = (e) => { if (e.key === 'Enter') e.preventDefault(); };
 </script>
 
@@ -156,27 +176,22 @@
   <form class="editor" bind:this={form} onsubmit={(e) => e.preventDefault()} oninput={keepDraft} onchange={keepDraft} onfocusout={(e) => { if (e.target.name) touched[e.target.name] = true; }}>
     <p class="hint">{t('editHint')}</p>
     <div>
-      <article class={['badge big editing', `tier-${fields.r}`, { sky }]} {@attach sky && night}>
-        <p class="tier-label band">
-          <!-- the tier is the band's own label, as a menu; unique ones have to be signed -->
-          <span class="tier-pick">
-            <select aria-label={t('field.r')} bind:value={fields.r}>
-              {#each TIERS.filter((tier) => signer || !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
-            </select><span aria-hidden="true">▾</span>
-          </span>
+      <article class="badge big editing tier-{fields.r}" {@attach (node) => { node.prepend(...face.nodes); untrack(face.settle); }}>
+        <!-- the tier is the band's own label, as a menu; unique ones have to be signed -->
+        <span class="tier-pick" style={place(boxes.r)}>
+          <select aria-label={t('field.r')} bind:value={fields.r}>
+            {#each TIERS.filter((tier) => signer || !SIGNED_ONLY.has(tier)) as tier}<option value={tier}>{t(`label.${tier}`)}</option>{/each}
+          </select><span aria-hidden="true">▾</span>
+        </span>
+        <span class="to-place" style={place(boxes.to)}>
           <input class="to" type="text" name="to" maxlength="40" placeholder={t('field.to')} title={t('field.to')} aria-label={t('field.to')} aria-invalid={isWrong('to')} size={widthOf(fields.to, t('field.to'))} bind:value={fields.to}>
-        </p>
-        <button class="emblem" type="button" aria-label={t('field.i')} title={t('pickIcon')} aria-expanded={picking} aria-invalid={isWrong('i')} bind:this={emblem} onclick={() => { picking = !picking; }}>
-          <div class="hex"><div class="hex-inner"><span class={iconClass(icon)}>{icon}</span></div></div>
-        </button>
-        <div class="head">
-          <!-- the example shows faded until replaced; a title is one paragraph, however it wraps -->
-          <textarea class="title" name="t" rows="1" maxlength="60" required placeholder={t('defaultTitle')} title={t('field.t')} aria-label={t('field.t')} aria-invalid={isWrong('t')} onkeydown={oneLine} bind:value={() => fields.t, (text) => { fields.t = text.replace(/\n+/g, ' '); }} {@attach tall(fields.t)}></textarea>
-        </div>
-        <textarea class="desc" name="d" rows="1" maxlength="200" placeholder={t('defaultDesc')} title={t('descHint')} aria-label={t('field.d')} aria-invalid={isWrong('d')} bind:value={fields.d} {@attach tall(fields.d)}></textarea>
-        <p class="meta foot">
-          — <input class="by" type="text" name="by" maxlength="40" placeholder={t('field.by')} title={t('field.by')} aria-label={t('field.by')} aria-invalid={isWrong('by')} size={widthOf(by, t('field.by'))} bind:value={() => by, (name) => { fields.by = name; }}>{#if on}, <span class="when">{formatDate(on)}</span>{/if}
-        </p>
+        </span>
+        <button class="emblem" type="button" style={place(boxes.i)} aria-label={t('field.i')} title={t('pickIcon')} aria-expanded={picking} aria-invalid={isWrong('i')} bind:this={emblem} onclick={() => { picking = !picking; }}></button>
+        <!-- the example shows faded until replaced; a title is one paragraph, however it wraps -->
+        <textarea class="title" name="t" rows="1" maxlength="60" required style={place(boxes.t)} placeholder={t('defaultTitle')} title={t('field.t')} aria-label={t('field.t')} aria-invalid={isWrong('t')} onkeydown={oneLine} bind:this={title} bind:value={() => fields.t, (text) => { fields.t = text.replace(/\n+/g, ' '); }}></textarea>
+        <textarea class="desc" name="d" rows="1" maxlength="200" style={place(boxes.d)} placeholder={t('defaultDesc')} title={t('descHint')} aria-label={t('field.d')} aria-invalid={isWrong('d')} bind:this={desc} bind:value={fields.d}></textarea>
+        <input class="by" type="text" name="by" maxlength="40" style={place(boxes.by)} placeholder={t('field.by')} title={t('field.by')} aria-label={t('field.by')} aria-invalid={isWrong('by')} bind:value={() => by, (name) => { fields.by = name; }}>
+        {#if on}<p class="card-words"><span class="when">{formatDate(on)}</span></p>{/if}
       </article>
       <Labels bind:this={labels} tier={fields.r} {tags} kind={kindOf({ ...card, kind, origin: entry?.origin ?? 'mine' }, ui.collection.names)}
         onkind={(next) => { kind = next; keepDraft(); }} ontags={(next) => { tags = next; keepDraft(); }} />
@@ -210,38 +225,39 @@
 
   /* every part of the card is a field, outlined faintly until touched */
   .editing :is(input, textarea, select) {
-    width: auto;
     min-width: 0;
-    margin: -1px 0;
-    padding: 0 0.25rem;
+    padding: 0 4px;
     border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
     border-radius: 6px;
     background: transparent;
-    color: inherit;
     font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    text-align: inherit;
-    field-sizing: content;
   }
   .editing :is(input, textarea, select):hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
   .editing :is(input, textarea, select):focus { outline: none; border-style: solid; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
   .editing ::placeholder { color: inherit; opacity: 0.5; }
+  .editing .desc::placeholder { opacity: 0.75; }
   .editing :is(input, textarea)[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
   /* the band is already coloured, so its tint is stronger to show at all */
-  .editing > .band input[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
-  .editing textarea { display: block; width: calc(100% + 0.5rem); margin-inline: -0.25rem; resize: none; overflow: hidden; min-height: 0; }
-  .editing textarea.title { font-weight: 700; line-height: 1.25; margin-block: 0.1rem 0.15rem; }
-  .editing > .band .to { text-align: right; max-width: 55%; }
+  .editing input.to[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
+  .editing :is(textarea, .by, .emblem, .tier-pick, .to-place) { position: absolute; }
+  .editing textarea { resize: none; overflow: hidden; }
+  .editing textarea.title { font-weight: 700; line-height: 1.25; }
+  .editing textarea.desc { line-height: 1.5; }
+  .editing .by { font-style: italic; }
+  .editing :is(.tier-pick, .to-place) { display: flex; align-items: center; font-weight: 600; }
+  /* the names' line may be longer than the label the menu stands in for */
+  .editing .tier-pick { min-width: max-content; }
+  .editing :is(.tier-pick select, .to) { width: auto; max-width: 100%; height: 100%; color: inherit; field-sizing: content; }
+  .editing .to-place { justify-content: flex-end; padding-left: 1.6rem; }
+  .editing .to { text-align: right; letter-spacing: 0.02em; }
 
-  .tier-pick select { appearance: none; cursor: pointer; }
+  .tier-pick select { appearance: none; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; }
   .tier-pick select + span { margin-left: 0.25rem; pointer-events: none; }
   .tier-pick option { color: var(--text); background: var(--surface); text-transform: none; }
 
   /* the emblem opens the emoji picker */
-  .editing .emblem { padding: 0.25rem; margin: -0.25rem; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; color: inherit; cursor: pointer; font: inherit; }
+  .editing .emblem { padding: 0; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
   .editing .emblem:hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
-  .editing .emblem:hover .hex { filter: brightness(1.15); }
   .editing .emblem:is(:focus-visible, [aria-expanded="true"]) { outline: none; border-style: solid; border-color: currentColor; }
   .editing .emblem[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }
 </style>

@@ -3,7 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
 
 // The SDK (src/sdk.js) and every file it reaches, which other sites load as they are.
-const SDK = ['codec.js', 'config.js', 'i18n.js', 'logo.js', 'render.js', 'sdk.js', 'style.css'];
+const SDK = ['card.js', 'codec.js', 'config.js', 'i18n.js', 'logo.js', 'render.js', 'sdk.js', 'style.css'];
 const sdk = {
   name: 'sdk',
   generateBundle() {

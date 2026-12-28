@@ -1,11 +1,9 @@
 // Shared rendering helpers. Every value from a link goes in as text, never HTML.
 
+import { canvasMeasure, cardSvg, shareSvg } from './card.js';
 import { t, locale } from './i18n.js';
-import { logoSvg } from './logo.js';
 
-export const DEFAULT_ICON = '🏆';
-
-// Tiers shown under a night sky: the badge page's background, and a small sky inside their cards.
+// Tiers whose page is under a night sky.
 export const SKY_TIERS = ['legendary', 'unique'];
 
 export function h(tag, attrs = {}, ...children) {
@@ -35,114 +33,106 @@ export function formatDate(on) {
   return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
 }
 
-// Who the badge is for and from; a signed badge shows its `by` too, beside the signer's logo.
+// Who the badge is for and from.
 function people(badge) {
   const giver = badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
   return [badge.to && t('unlockedBy', { name: badge.to }), giver].filter(Boolean).join(' · ');
 }
 
-export function metaLine(badge) {
-  return [people(badge), formatDate(badge.on)].filter(Boolean).join(' · ');
+const metaLine = (badge) => [people(badge), formatDate(badge.on)].filter(Boolean).join(' · ');
+
+// ---- the card: card.js draws it, and this keeps the drawing as big as its place in the page ----
+
+const isDark = matchMedia('(prefers-color-scheme: dark)');
+let measure, cards = 0;
+const measured = () => (measure ??= canvasMeasure());
+
+// The words of a badge that aren't in it: in the reader's language.
+export const wordsFor = (badge) => ({
+  label: t(`label.${badge.r}`),
+  date: formatDate(badge.on),
+  tips: { to: badge.to && t('unlockedBy', { name: badge.to }), by: badge.by && t('fromStart', { name: badge.by }) },
+});
+
+// Parsed as XML and never as HTML, so that text can't become anything else.
+const parse = (svg) => document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true);
+
+const onSize = new WeakMap(); // element: what to do with its new size
+const sizes = new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) if (contentRect.width) onSize.get(target)?.(contentRect);
+});
+const watch = (node, run) => { onSize.set(node, run); sizes.observe(node); return node; };
+
+const faces = new Set(); // weak, so that a card that has left the page can go
+isDark.addEventListener('change', () => {
+  for (const face of faces) if (face.deref()) face.deref().redraw(); else faces.delete(face);
+});
+
+/**
+ * Two elements that draw a card in the element they are put in, over all of it: one watches the width and says how
+ * high the card has to be, the other holds the drawing, which fills the height it gets. The
+ * second is deeper in the page than the first, as only deeper elements hear of a change in the same frame.
+ * options() gives cardSvg()'s badge and options, `guess` is the width until the page has one, and onlayout gets the layout.
+ */
+export function cardFace(options, { guess = 320, onlayout } = {}) {
+  const id = `card${cards += 1}`;
+  let width = guess, height = 0;
+  const layout = (minHeight) => {
+    const { badge, ...rest } = options();
+    return cardSvg(badge, { ...rest, width, minHeight, dark: isDark.matches, id, measure: measured() });
+  };
+  const face = h('div', { class: 'card-face', 'aria-hidden': 'true' });
+  const draw = () => {
+    const made = layout(height);
+    face.replaceChildren(parse(made.svg));
+    onlayout?.(made);
+  };
+  const frame = h('div', { class: 'card-frame' }, face);
+  // the element they are in is as high as the frame, or higher if the page stretches it
+  const fit = () => { frame.style.height = `${layout(0).natural}px`; };
+  const ruler = h('div', { class: 'card-ruler' });
+  // whole pixels keep the thin border sharp
+  watch(ruler, (rect) => { width = Math.floor(rect.width); fit(); });
+  watch(face, (rect) => { height = rect.height; draw(); });
+  face.redraw = () => { fit(); draw(); };
+  faces.add(new WeakRef(face));
+  fit();
+  draw();
+  // once in the page: takes its place at once, rather than just before the browser next draws
+  const settle = () => { width = ruler.clientWidth || width; face.redraw(); };
+  return { nodes: [ruler, frame], redraw: face.redraw, settle };
 }
 
-// A card's footer reads like a signature: the giver beside the date, on the right.
-function footer(badge) {
-  const giver = badge.by, when = formatDate(badge.on);
-  return (giver || when) && h('p', { class: 'meta foot' },
-    giver && h('span', { class: 'by', title: t('fromStart', { name: badge.by }) }, `— ${badge.by}`),
-    giver && when && ', ',
-    when && h('span', { class: 'when' }, when));
-}
-
-const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
-const isPair = (icon) => !isLetters(icon) && [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(icon)].length > 1;
-export const iconClass = (icon) => (isLetters(icon) ? 'icon letters' : isPair(icon) ? 'icon pair' : 'icon');
-
-// The editor lays out the same card with fields in place of the text (app/Editor.svelte).
-export function badgeView(badge, { issuer = null, issuerUrl = null, size = '', tag = 'article', href, target = '_blank' } = {}) {
-  // One layout at every size: `big` (the viewer page) only scales it up.
-  const icon = badge.i || DEFAULT_ICON;
-  const sky = SKY_TIERS.includes(badge.r);
+// The editor puts fields on the same card (app/Editor.svelte).
+export function badgeView(badge, { issuer = null, issuerUrl = null, size = 'medium', tag = 'article', href, target = '_blank' } = {}) {
+  const words = wordsFor(badge), big = size === 'big';
+  const face = cardFace(() => ({ badge, ...words, size, signed: Boolean(issuer), lines: href ? 3 : undefined }), { guess: big ? 544 : 320 });
+  const signedBy = issuer && t('signedBy', { name: issuer });
   return h(
     tag,
-    { class: `badge tier-${badge.r} ${issuer ? 'signed' : ''} ${sky ? 'sky' : ''} ${size}`.replace(/\s+/g, ' ').trim(), href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
-    sky && starSky({ stars: size === 'big' ? 60 : 30, meteors: [[12, 95, 2]] }),
-    // the tier is a band of its colour across the top, with the achiever beside it
-    h('p', { class: 'tier-label band' }, t(`label.${badge.r}`),
-      badge.to && h('span', { class: 'to', title: t('unlockedBy', { name: badge.to }) }, badge.to)),
-    h('div', { class: 'emblem', 'aria-hidden': 'true' },
-      h('div', { class: 'hex' },
-        h('div', { class: 'hex-inner' }, h('span', { class: iconClass(icon) }, icon)))),
-    h('div', { class: 'head' }, h(size === 'big' ? 'h1' : 'h2', { class: 'title' }, badge.t)),
-    badge.d && h('p', { class: 'desc' }, badge.d),
-    // who gave it and when run along the bottom like a signature
-    footer(badge),
-    // signed by the site owner: the logo in the corner, explained on hover or focus, and linking to the signer
-    // unless the whole card is already a link (the embed)
+    { class: `badge ${size} tier-${badge.r}${issuer ? ' signed' : ''}`, href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
+    face.nodes,
+    // the same in words, for those who listen to the page or search it
+    h('div', { class: 'card-words' },
+      h('p', { class: 'tier-label' }, words.label),
+      h(big ? 'h1' : 'h2', { class: 'title' }, badge.t),
+      badge.d && h('p', { class: 'desc' }, badge.d),
+      h('p', { class: 'meta' }, metaLine(badge))),
+    // signed by the site owner: the logo in the corner is explained on hover or focus, and links to the signer
+    // unless the whole card is already a link
     issuer && (issuerUrl && tag !== 'a'
-      ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }) }, logoSvg())
-      : h('span', { class: 'mark', role: 'img', 'aria-label': t('signedBy', { name: issuer }), 'data-tip': t('signedBy', { name: issuer }), tabindex: tag === 'a' ? undefined : '0' }, logoSvg())),
+      ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': signedBy, 'data-tip': signedBy })
+      : h('span', { class: 'mark', role: 'img', 'aria-label': signedBy, 'data-tip': signedBy, tabindex: tag === 'a' ? undefined : '0' })),
   );
 }
 
-// ---- share image: the very same card, drawn into a 1200×630 PNG (the usual share-image size) ----
-
-const SHARE_W = 1200, SHARE_H = 630;
-const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-// The image is still and always dark: no animations, the glow at its brightest, twinkling stars held lit.
-const SHARE_CSS = `
-:root { font-size: 26px; }
-.share { width: ${SHARE_W}px; height: ${SHARE_H}px; min-height: 0; padding: 0; position: relative; overflow: hidden;
-  background: var(--bg); color: var(--text); font: 22px/1.5 ${FONT}; -webkit-font-smoothing: antialiased; }
-.share .viewer-inner { max-width: none; width: 1000px; }
-.share *, .share *::before, .share *::after { animation: none !important; transition: none !important; }
-.share .stars { position: absolute; }
-.share .stars i { opacity: 0.8; }
-.share .stars b { display: none; }
-.share .badge:is(.tier-epic, .tier-legendary, .tier-unique) { box-shadow: 0 0 28px color-mix(in srgb, var(--glow, var(--tier)) 55%, transparent); }
-.share .badge.big .hex { --size: 130px; }
-.share .hex::after { display: none; }
-.share .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.share .host { position: absolute; right: 32px; bottom: 18px; margin: 0; color: var(--muted); font-size: 18px; font-weight: 600; }
-`;
-
-const STYLE_URL = new URL('./style.css', import.meta.url).href;
-
-// The site's stylesheet as the image needs it: the dark-mode rules applied, other media queries (screen size, motion) left out.
-async function shareStyles() {
-  const response = await fetch(STYLE_URL);
-  if (!response.ok) throw new Error('No styles');
-  const sheet = new CSSStyleSheet();
-  sheet.replaceSync(await response.text());
-  const rules = [];
-  const keep = (from) => {
-    for (const rule of from) {
-      if (!(rule instanceof CSSMediaRule)) rules.push(rule.cssText);
-      else if (rule.conditionText.includes('prefers-color-scheme: dark')) keep(rule.cssRules);
-    }
-  };
-  keep(sheet.cssRules);
-  return rules.join('\n') + SHARE_CSS;
-}
-
-// Resolves to a canvas holding the card as the viewer page shows it, on its page background, with the site's address.
+// Resolves to a canvas holding the share image: the card on a page of its own, with the site's address.
 export async function drawCard(badge, { issuer = null, host = '' } = {}) {
-  const sky = SKY_TIERS.includes(badge.r);
-  const page = h('div', { class: `viewer share ${sky ? `sky sky-${badge.r}` : ''}` },
-    sky && starSky({ stars: 160, meteors: [] }),
-    h('div', { class: 'viewer-inner' },
-      h('p', { class: 'kicker' }, t('kicker')),
-      badgeView(badge, { issuer, size: 'big' })),
-    host && h('p', { class: 'host' }, host));
-  const style = h('style', {}, await shareStyles());
-  const html = new XMLSerializer().serializeToString(h('div', {}, style, page));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SHARE_W}" height="${SHARE_H}"><foreignObject width="100%" height="100%">${html}</foreignObject></svg>`;
+  const svg = shareSvg(badge, { ...wordsFor(badge), kicker: t('kicker'), signed: Boolean(issuer), host, measure: measured() });
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   await image.decode();
-  const canvas = document.createElement('canvas');
-  canvas.width = SHARE_W;
-  canvas.height = SHARE_H;
+  const canvas = h('canvas', { width: image.naturalWidth, height: image.naturalHeight });
   canvas.getContext('2d').drawImage(image, 0, 0);
   return canvas;
 }

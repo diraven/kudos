@@ -15,7 +15,7 @@
 {#key hung}
   <div class="hall">
     {#each hung as item, i (item.link)}
-      <Card badge={item} issuer={item.issuer} size={i ? '' : 'big'} tag="a" href="#{item.link}" target={null} />
+      <Card badge={item} issuer={item.issuer} size={i ? 'medium' : 'big'} tag="a" href="#{item.link}" target={null} />
     {/each}
   </div>
 {/key}
