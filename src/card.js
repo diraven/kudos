@@ -123,6 +123,16 @@ function runs(text, emojiFont) {
 // How wide a line of text is, with the font's letter spacing.
 const ruler = (measure, emojiFont) => (text, font) => runs(text, emojiFont).reduce((sum, run) => sum + measure(run.text, { ...font, emoji: run.emoji }).width, 0) + (font.spacing ? font.spacing * graphemes(text).length : 0);
 
+// The most of some letters that pass a test, found by halving, as measuring text takes a while.
+function most(parts, passes) {
+  let from = 0, to = parts.length;
+  while (from < to) {
+    const middle = Math.ceil((from + to) / 2);
+    if (passes(parts.slice(0, middle).join(''))) from = middle; else to = middle - 1;
+  }
+  return from;
+}
+
 // Breaks text into lines no wider than `width`: between words, or inside one that doesn't fit a line by itself.
 function wrap(text, width, font, widthOf) {
   const fits = (line) => widthOf(line.trimEnd(), font) <= width;
@@ -134,9 +144,8 @@ function wrap(text, width, font, widthOf) {
     line = word;
     while (!fits(line)) {
       const parts = graphemes(line);
-      let count = 1;
-      while (count < parts.length && fits(parts.slice(0, count + 1).join(''))) count += 1;
-      if (count === parts.length) break;
+      if (parts.length === 1) break;
+      const count = Math.max(1, most(parts, fits));
       lines.push(parts.slice(0, count).join(''));
       line = parts.slice(count).join('');
     }
@@ -148,10 +157,8 @@ function wrap(text, width, font, widthOf) {
 // Cuts the end off a text to fit `width`, with an ellipsis for what's gone; `cut` puts one there even if it fits.
 function shorten(text, width, font, widthOf, cut = false) {
   if (!cut && widthOf(text, font) <= width) return text;
-  const parts = graphemes(text);
-  const short = () => `${parts.join('').trimEnd()}…`;
-  while (parts.length && widthOf(short(), font) > width) parts.pop();
-  return short();
+  const parts = graphemes(text), end = (start) => `${start.trimEnd()}…`;
+  return end(parts.slice(0, most(parts, (start) => widthOf(end(start), font) <= width)).join(''));
 }
 
 // ---- the card ----
