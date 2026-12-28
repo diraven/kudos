@@ -7,19 +7,3 @@ export const LOGO_PATHS = [
   'M11.6 21.8 V18.6 H12.4 V21.8 Z',
   'M12 8 C15 12 16 14.4 16 16 C16 18 14.4 19.4 12 19.4 C9.6 19.4 8 18 8 16 C8 14.4 9.2 11.8 12 8 Z M12 13 C13.2 14.6 13.6 15.6 13.6 16.4 C13.6 17.3 13 17.9 12 17.9 C11 17.9 10.4 17.3 10.4 16.4 C10.4 15.6 10.8 14.6 12 13 Z',
 ];
-
-const SVG = 'http://www.w3.org/2000/svg';
-
-export function logoSvg() {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 48 48');
-  svg.setAttribute('fill', 'currentColor');
-  svg.setAttribute('aria-hidden', 'true');
-  for (const d of LOGO_PATHS) {
-    const path = document.createElementNS(SVG, 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('fill-rule', 'evenodd');
-    svg.append(path);
-  }
-  return svg;
-}

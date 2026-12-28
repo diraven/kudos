@@ -301,6 +301,23 @@ export function t(key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
 }
 
+export function formatDate(on) {
+  if (!on) return '';
+  const [y, m, d] = on.split('-').map(Number);
+  if (!m) return String(y);
+  const date = new Date(Date.UTC(y, m - 1, d || 1));
+  const options = d ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: 'numeric' };
+  return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
+}
+
+// The words of a badge that aren't in it: in the reader's language.
+export const wordsFor = (badge) => ({
+  label: t(`label.${badge.r}`),
+  lang: locale(),
+  date: formatDate(badge.on),
+  tips: { to: badge.to && t('unlockedBy', { name: badge.to }), by: badge.by && t('fromStart', { name: badge.by }) },
+});
+
 // A BadgeError carries a code and params; show it in the current language.
 export function errorText(error) {
   if (!error?.code) return t('failed');

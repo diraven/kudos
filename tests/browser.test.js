@@ -25,7 +25,7 @@ try {
   assert.equal(await b.evaluate(() => document.activeElement.classList.contains('title')), true);
   // the date is today's, shown as the badge will show it, and not a field
   assert.equal(await b.locator('.badge input.when').count(), 0);
-  assert.equal(await b.textContent('.badge .foot .when'), new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
+  assert.equal(await b.textContent('.badge .when'), new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date()));
   // fixing a field clears its red at once
   await b.fill('.badge textarea.title', 'First steps');
   await fine('.badge textarea.title');
@@ -55,7 +55,7 @@ try {
   await b.click('.badge .emblem');
   await b.fill('.emoji-picker input[type="search"]', 'butterfly');
   await b.click('.emoji-grid button[aria-label="butterfly"]');
-  await b.waitForFunction(() => document.querySelector('.badge .icon')?.textContent === '🦋');
+  await b.waitForFunction(() => document.querySelector('.badge .card-icon')?.textContent === '🦋');
   assert.ok(await b.isHidden('.emoji-picker'));
   // unique badges only come signed, so the menu doesn't offer them
   assert.equal(await b.locator('option[value="unique"]').count(), 0);
@@ -96,23 +96,25 @@ try {
   assert.equal(await x.evaluate(() => window.pwned), undefined);
   assert.equal(await x.locator('.badge img').count(), 0);
 
+  // who gave it and when, as drawn
+  const foot = async (p) => (await p.locator('.badge.big .card-foot text').allTextContents()).join('');
   // the recipient is named, never addressed: no vocative to get wrong
   const named = await page(`${home}#${await encode({ t: 'Present Perfect', to: 'Iva', by: 'diraven', on: '2026-12-08' })}`);
   await named.waitForSelector('.badge.big');
   assert.equal(await named.textContent('.kicker'), 'Kudos unlocked!');
   // the achiever sits in the tier band; the giver signs off beside the date, each spelled out on hover
-  assert.equal(await named.textContent('.badge.big .band .to'), 'Iva');
-  assert.equal(await named.getAttribute('.badge.big .band .to', 'title'), 'Unlocked by Iva');
-  assert.equal(await named.textContent('.badge.big .foot'), '— diraven, 8 Dec 2026');
-  assert.equal(await named.getAttribute('.badge.big .foot .by', 'title'), 'From diraven');
+  assert.equal(await named.textContent('.badge.big .card-to text'), 'Iva');
+  assert.equal(await named.textContent('.badge.big .card-to title'), 'Unlocked by Iva');
+  assert.equal(await foot(named), '— diraven, 8 Dec 2026');
+  assert.equal(await named.textContent('.badge.big .card-by title'), 'From diraven');
 
   // Czech browsers get Czech, with names left as typed; the picker switches and remembers
   const cs = await page(`${home}#${await encode({ t: 'Present Perfect', r: 'epic', to: 'Iva', by: 'diraven', on: '2026-12-08' })}`, { locale: 'cs-CZ' });
   await cs.waitForSelector('.badge.big');
   assert.equal(await cs.textContent('.kicker'), 'Kudos odemčeno!');
   assert.match(await cs.textContent('.badge.big .tier-label'), /^Epické kudos/);
-  assert.equal(await cs.getAttribute('.badge.big .band .to', 'title'), 'Odemčeno: Iva');
-  assert.match(await cs.textContent('.badge.big .foot'), /^— diraven, 8\. /);
+  assert.equal(await cs.textContent('.badge.big .card-to title'), 'Odemčeno: Iva');
+  assert.match(await foot(cs), /^— diraven, 8\. /);
   await cs.goto(`${home}#profile`);
   await cs.selectOption('select.lang', 'uk');
   await cs.goBack();
@@ -138,15 +140,15 @@ try {
   await de.waitForSelector('.badge.big');
   assert.equal(await de.textContent('.kicker'), 'Kudos freigeschaltet!');
   assert.match(await de.textContent('.badge.big .tier-label'), /^Episches Kudos/);
-  assert.equal(await de.getAttribute('.badge.big .band .to', 'title'), 'Freigeschaltet von Lola');
-  assert.match(await de.textContent('.badge.big .foot'), /^— diraven, 11\. /);
+  assert.equal(await de.textContent('.badge.big .card-to title'), 'Freigeschaltet von Lola');
+  assert.match(await foot(de), /^— diraven, 11\. /);
 
   const pl = await page(`${home}#${await encode({ t: 'Left 4 Bed', r: 'rare', to: 'kwx17', by: 'diraven', on: '2026-12-04' })}`, { locale: 'pl-PL' });
   await pl.waitForSelector('.badge.big');
   assert.equal(await pl.textContent('.kicker'), 'Kudos odblokowany!');
   assert.match(await pl.textContent('.badge.big .tier-label'), /^Rzadki kudos/);
-  assert.equal(await pl.getAttribute('.badge.big .band .to', 'title'), 'Odblokowano: kwx17');
-  assert.equal(await pl.textContent('.badge.big .foot'), '— diraven, 4 gru 2026');
+  assert.equal(await pl.textContent('.badge.big .card-to title'), 'Odblokowano: kwx17');
+  assert.equal(await foot(pl), '— diraven, 4 gru 2026');
 
   // "Why?" opens the story (English until translated) and closes with Escape
   await csBuilder.click('footer button');
@@ -193,12 +195,34 @@ try {
     const count = await kudos.shelf(host, [good, '1.garbage'], { lang: 'cs' });
     const card = host.shadowRoot.querySelector('a.badge');
     await new Promise((done) => setTimeout(done, 200));
-    return { count, href: card.href, label: card.querySelector('.tier-label').textContent, border: getComputedStyle(card).borderLeftWidth };
+    return { count, href: card.href, label: card.querySelector('.tier-label').textContent, drawn: card.querySelector('.card-title').textContent, fits: Math.abs(card.querySelector('svg').getBoundingClientRect().width - card.getBoundingClientRect().width) < 0.1 };
   }, [link]);
   assert.equal(drawn.count, 1);
   assert.equal(drawn.href, `https://kudos.diraven.com/#${link.split('#')[1]}`);
-  assert.equal(drawn.border, '4px');
+  assert.equal(drawn.drawn, 'Úřad Survivor');
+  assert.equal(drawn.fits, true);
   assert.match(drawn.label, /^Epické kudos/);
+
+  // and does so on a page that reads from right to left with larger text, and while its stylesheet is still on its way
+  const arrived = Promise.withResolvers();
+  await sdk.route('**/src/style.css', async (route) => { await arrived.promise; await route.continue(); });
+  const shape = () => sdk.evaluate(() => {
+    const card = document.body.firstChild.shadowRoot.querySelector('.badge'), box = card.getBoundingClientRect(), label = card.querySelector('.card-label').getBoundingClientRect();
+    return { height: card.offsetHeight, inside: label.left > box.left && label.right < box.right };
+  });
+  await sdk.evaluate(async (good) => {
+    document.documentElement.style.fontSize = '24px';
+    const host = document.createElement('div');
+    host.dir = 'rtl';
+    document.body.replaceChildren(host);
+    await (await import('/src/sdk.js')).shelf(host, [good], { lang: 'en' });
+  }, link);
+  const early = await shape();
+  await sdk.waitForTimeout(300);
+  assert.deepEqual(await shape(), early);
+  arrived.resolve();
+  await sdk.waitForFunction(() => getComputedStyle(document.body.firstChild.shadowRoot.querySelector('.badge')).borderRadius === '21px');
+  assert.equal((await shape()).inside, true);
 
   // unsigned unique and garbage links get an error page
   for (const bad of [await encode({ t: 'Fake', r: 'unique' }), '1.garbage', '9.abc']) {

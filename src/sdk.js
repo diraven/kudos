@@ -22,7 +22,7 @@ export async function card(link, { lang, home = config.baseUrl } = {}) {
   if (lang in LANGS) setLang(lang);
   const fragment = fragmentOf(link);
   const { badge, issuer } = await open(fragment, config.keys);
-  return h('div', { class: 'embed-wrap' }, badgeView(badge, { issuer, tag: 'a', href: `${home}#${fragment}` }));
+  return h('div', { class: 'embed-wrap' }, badgeView(badge, { issuer, size: 'small', tag: 'a', href: `${home}#${fragment}` }));
 }
 
 // Fills host's shadow root with a grid of cards, in the order given, leaving out links that don't open.
