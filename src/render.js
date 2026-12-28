@@ -1,10 +1,9 @@
 // Shared rendering helpers. Every value from a link goes in as text, never HTML.
 
 import { canvasMeasure, cardSvg, shareSvg } from './card.js';
-import { t, locale } from './i18n.js';
+import { formatDate, t, wordsFor } from './i18n.js';
 
-// Tiers whose page is under a night sky.
-export const SKY_TIERS = ['legendary', 'unique'];
+export { SKY_TIERS } from './card.js';
 
 export function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -22,17 +21,6 @@ export function h(tag, attrs = {}, ...children) {
   return node;
 }
 
-export const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-
-export function formatDate(on) {
-  if (!on) return '';
-  const [y, m, d] = on.split('-').map(Number);
-  if (!m) return String(y);
-  const date = new Date(Date.UTC(y, m - 1, d || 1));
-  const options = d ? { day: 'numeric', month: 'short', year: 'numeric' } : { month: 'short', year: 'numeric' };
-  return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(date);
-}
-
 // Who the badge is for and from.
 function people(badge) {
   const giver = badge.by && t(badge.to ? 'from' : 'fromStart', { name: badge.by });
@@ -46,14 +34,6 @@ const metaLine = (badge) => [people(badge), formatDate(badge.on)].filter(Boolean
 const isDark = matchMedia('(prefers-color-scheme: dark)');
 let measure, cards = 0;
 const measured = () => (measure ??= canvasMeasure());
-
-// The words of a badge that aren't in it: in the reader's language.
-export const wordsFor = (badge) => ({
-  label: t(`label.${badge.r}`),
-  lang: locale(),
-  date: formatDate(badge.on),
-  tips: { to: badge.to && t('unlockedBy', { name: badge.to }), by: badge.by && t('fromStart', { name: badge.by }) },
-});
 
 // Parsed as XML and never as HTML, so that text can't become anything else.
 const parse = (svg) => document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true);
@@ -73,11 +53,13 @@ isDark.addEventListener('change', () => {
  * Two elements that draw a card in the element they are put in, over all of it: one watches the width and says how
  * high the card has to be, the other holds the drawing, which fills the height it gets. The
  * second is deeper in the page than the first, as only deeper elements hear of a change in the same frame.
- * options() gives cardSvg()'s badge and options, `guess` is the width until the page has one, and onlayout gets the layout.
+ * options() gives cardSvg()'s badge and options and onlayout gets the layout.
  */
-export function cardFace(options, { guess = 320, onlayout } = {}) {
+export function cardFace(options, onlayout) {
   const id = `card${cards += 1}`;
-  let width = guess, height = 0;
+  // a guess until the page gives it one: a card's own page is 34rem wide
+  let width = options().size === 'big' ? 544 : 320, height = 0;
+  let flat; // the layout at the height it needs, which is mostly the height it gets
   const layout = (minHeight) => {
     const { badge, ...rest } = options();
     // people who set larger text in their browser get a larger card
@@ -88,13 +70,13 @@ export function cardFace(options, { guess = 320, onlayout } = {}) {
   // set here, as the drawing would grow and grow if it had a height of its own until the stylesheet is there
   Object.assign(face.style, { position: 'absolute', inset: '0', overflow: 'hidden' });
   const draw = () => {
-    const made = layout(height);
+    const made = height > flat.natural ? layout(height) : flat;
     face.replaceChildren(parse(made.svg));
     onlayout?.(made);
   };
   const frame = h('div', { class: 'card-frame' }, face);
   // the element they are in is as high as the frame, or higher if the page stretches it
-  const fit = () => { frame.style.height = `${layout(0).natural}px`; };
+  const fit = () => { flat = layout(0); frame.style.height = `${flat.natural}px`; };
   const ruler = h('div', { class: 'card-ruler' });
   // whole pixels keep the thin border sharp
   watch(ruler, (rect) => { width = Math.floor(rect.width); fit(); });
@@ -111,8 +93,15 @@ export function cardFace(options, { guess = 320, onlayout } = {}) {
 // The editor puts fields on the same card (app/Editor.svelte).
 export function badgeView(badge, { issuer = null, issuerUrl = null, size = 'medium', tag = 'article', href, target = '_blank' } = {}) {
   const words = wordsFor(badge), big = size === 'big';
-  const face = cardFace(() => ({ badge, ...words, size, signed: Boolean(issuer), lines: href ? 3 : undefined }), { guess: big ? 544 : 320 });
   const signedBy = issuer && t('signedBy', { name: issuer });
+  // signed by the site owner: the logo in the corner is explained on hover or focus, and links to the signer
+  // unless the whole card is already a link
+  const mark = issuer && (issuerUrl && tag !== 'a'
+    ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': signedBy, 'data-tip': signedBy })
+    : h('span', { class: 'mark', role: 'img', 'aria-label': signedBy, 'data-tip': signedBy, tabindex: tag === 'a' ? undefined : '0' }));
+  const face = cardFace(() => ({ badge, ...words, size, signed: Boolean(issuer), lines: href ? 3 : undefined }), ({ boxes: { mark: logo } }) => {
+    if (logo) Object.assign(mark.style, { left: `${logo.x}px`, top: `${logo.y}px`, width: `${logo.w}px`, height: `${logo.h}px` });
+  });
   const card = h(
     tag,
     { class: `badge ${size} tier-${badge.r}${issuer ? ' signed' : ''}`, href, target: href ? target : undefined, rel: href ? 'noopener' : undefined },
@@ -123,11 +112,7 @@ export function badgeView(badge, { issuer = null, issuerUrl = null, size = 'medi
       h(big ? 'h1' : 'h2', { class: 'title' }, badge.t),
       badge.d && h('p', { class: 'desc' }, badge.d),
       h('p', { class: 'meta' }, metaLine(badge))),
-    // signed by the site owner: the logo in the corner is explained on hover or focus, and links to the signer
-    // unless the whole card is already a link
-    issuer && (issuerUrl && tag !== 'a'
-      ? h('a', { class: 'mark', href: issuerUrl, target: '_blank', rel: 'noopener', 'aria-label': signedBy, 'data-tip': signedBy })
-      : h('span', { class: 'mark', role: 'img', 'aria-label': signedBy, 'data-tip': signedBy, tabindex: tag === 'a' ? undefined : '0' })),
+    mark,
   );
   card.style.position = 'relative'; // for the face, stylesheet or not
   return card;
@@ -213,9 +198,9 @@ export function celebrate(tier, origin) {
 // A night sky behind unique badges for as long as the page is open: twinkling stars and the odd shooting star.
 const METEORS = [[8, 85, 1.5], [22, 60, 6], [4, 40, 10.5]]; // top %, left %, delay s
 
-export function starSky({ stars = 140, meteors = METEORS } = {}) {
+export function starSky() {
   const sky = h('div', { class: 'stars', 'aria-hidden': 'true' });
-  for (let i = 0; i < stars; i++) {
+  for (let i = 0; i < 140; i++) {
     const star = h('i');
     const size = Math.random() < 0.85 ? 1 + Math.random() * 1.5 : 2.5 + Math.random() * 1.5;
     Object.assign(star.style, { left: `${Math.random() * 100}%`, top: `${Math.random() * 100}%`, width: `${size}px`, height: `${size}px` });
@@ -223,7 +208,7 @@ export function starSky({ stars = 140, meteors = METEORS } = {}) {
     star.style.setProperty('--delay', `${-Math.random() * 4}s`);
     sky.append(star);
   }
-  for (const [top, left, delay] of meteors) {
+  for (const [top, left, delay] of METEORS) {
     const meteor = h('b');
     Object.assign(meteor.style, { top: `${top}%`, left: `${left}%`, animationDelay: `${delay}s` });
     sky.append(meteor);

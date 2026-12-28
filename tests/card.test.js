@@ -1,4 +1,5 @@
 // The card's drawing, made without a browser: every letter here is half as wide as it is high.
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cardSvg, shareSvg } from '../src/card.js';
@@ -48,8 +49,13 @@ test('draws every rarity, the same way every time, as high as asked', () => {
 });
 
 test('leaves the texts to the editor, with room for its fields', () => {
-  const card = draw({ d: 'Text', by: 'Robin' }, { edit: { t: 90, d: 120 }, date: '2026' });
+  const card = draw({ d: 'Text', by: 'Robin' }, { edit: { t: 90, d: 120, air: 5 }, date: '2026' });
   assert.deepEqual(lines(card, 'title'), []);
   assert.deepEqual([card.boxes.t.h, card.boxes.d.h], [90, 120]);
   assert.deepEqual(Object.keys(card.boxes).sort(), ['by', 'd', 'i', 'r', 't', 'to']);
+});
+
+test('is the colour that the page around it uses for its rarity', async () => {
+  const css = await readFile(new URL('../src/style.css', import.meta.url), 'utf8');
+  for (const r of TIERS.filter((tier) => tier !== 'unique')) assert.match(css, new RegExp(`\\.tier-${r} +\\{ --tier: ${draw({ r }).svg.match(/<rect [^>]*rx="14" fill="(#\w+)"/)[1]};`));
 });

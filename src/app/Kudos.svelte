@@ -69,12 +69,11 @@
   celebrated = ui.route;
   // once, whatever becomes of the card afterwards
   const party = (node) => { if (first) celebrate(untrack(() => badge.r), node.querySelector('.card-icon')); };
-  const night = stars();
 </script>
 
 <svelte:head><title>{badge.t} · Kudos</title></svelte:head>
 
-<section class={['viewer', sky && `sky sky-${badge.r}`]} {@attach sky && night}>
+<section class={['viewer', sky && `sky sky-${badge.r}`]} {@attach sky && stars}>
   <Header here={mine && 'all'} />
   <div class="viewer-inner">
     <p class="kicker">{t('kicker')}</p>

@@ -9,11 +9,11 @@
 
 import { LOGO_PATHS } from './logo.js';
 
-// what a page around the card might have changed for its own text
+// What a page around the card might have changed for its own text
 const PLAIN = { direction: 'ltr', 'letter-spacing': 0, 'word-spacing': 0 };
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-export const DEFAULT_ICON = '🏆';
+const DEFAULT_ICON = '🏆';
 
 const TIERS = {
   common: ['#8e8a99', '#c9c6d1'],
@@ -27,9 +27,11 @@ const LIGHT = { surface: '#ffffff', text: '#1d1a26', muted: '#6b6578' };
 const DARK = { surface: '#211e2e', text: '#f1eef9', muted: '#a59fb6' };
 const NIGHT = { surface: '#1b1830', text: '#f3f0ff', muted: '#b9b0d8' };
 const SKIES = {
-  legendary: { low: ['#f07800', 0.34], high: ['#ffd43b', 0.2], horizon: '#2a1606', stars: ['#ffffff'] },
-  unique: { low: ['#d6283b', 0.32], high: ['#8a5cff', 0.3], horizon: '#1b0f2e', stars: ['#ff8a98', '#ffe08a', '#c9b4ff'] },
+  legendary: { low: ['#f07800', 0.34], high: ['#ffd43b', 0.2], horizon: '#2a1606', stars: ['#ffffff'], meteor: '#ffffff', kicker: '#f07800', glow: '#f07800' },
+  unique: { low: ['#d6283b', 0.32], high: ['#8a5cff', 0.3], horizon: '#1b0f2e', stars: ['#ff8a98', '#ffe08a', '#c9b4ff'], meteor: '#ffd75e', kicker: '#ffd75e', glow: '#b0429d' },
 };
+// Tiers whose page is under a night sky too.
+export const SKY_TIERS = Object.keys(SKIES);
 
 // Every size on the card, in pixels: `small` in other pages, `medium` in the site's lists, `big` on a card's own page.
 const MEDIUM = { padX: 14.4, padY: 11.2, hex: 72, gap: 11.2, label: 11.2, to: 12, bandPad: 4, bandGap: 9.6, title: 18.4, desc: 16, descGap: 6.4, foot: 12.8, footGap: 8, mark: 20, markTop: 2.4, stars: 30 };
@@ -52,7 +54,8 @@ const esc = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(
 const tag = (name, attrs, ...children) => `<${name}${Object.entries(attrs).filter(([, v]) => v !== undefined).map(([k, v]) => ` ${k}="${typeof v === 'number' ? n(v) : esc(v)}"`).join('')}>${children.flat().filter(Boolean).join('')}</${name}>`;
 const mix = (a, share, b) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * share + parseInt(b.slice(i, i + 2), 16) * (1 - share)).toString(16).padStart(2, '0')).join('')}`;
 
-const graphemes = (text) => [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const graphemes = (text) => [...segmenter.segment(text)].map((s) => s.segment);
 const isLetters = (icon) => /^\p{L}{1,2}$/u.test(icon);
 
 const stop = ([offset, color, opacity]) => tag('stop', { offset, 'stop-color': color, 'stop-opacity': opacity });
@@ -67,6 +70,15 @@ function glow(id, fx, fy, { x, y, w, h }, stops) {
   const rx = Math.max(fx, 1 - fx) * w * Math.SQRT2, ry = Math.max(fy, 1 - fy) * h * Math.SQRT2;
   return tag('radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: 0, cy: 0, r: 1, gradientTransform: `translate(${n(x + fx * w)} ${n(y + fy * h)}) scale(${n(rx)} ${n(ry)})` }, stops.map(stop));
 }
+// A night sky for a box, from back to front: glows at the bottom and in a corner, each as [x, y, where it ends].
+const nightSky = (id, night, box, [lowX, lowY, lowEnd], [highX, highY, highEnd]) => ({
+  defs: [
+    linear(`${id}-night`, 180, box, [[0, '#060512'], [0.6, '#110c28'], [1, night.horizon]]),
+    glow(`${id}-high`, highX, highY, box, [[0, ...night.high], [highEnd, night.high[0], 0]]),
+    glow(`${id}-low`, lowX, lowY, box, [[0, ...night.low], [lowEnd, night.low[0], 0]]),
+  ],
+  fills: ['night', 'high', 'low'].map((name) => `url(#${id}-${name})`),
+});
 const hexagon = (cx, cy, w) => {
   const h = w * 1.1547;
   return [[0, -0.5], [0.5, -0.25], [0.5, 0.25], [0, 0.5], [-0.5, 0.25], [-0.5, -0.25]].map(([x, y]) => `${n(cx + x * w)},${n(cy + y * h)}`).join(' ');
@@ -109,7 +121,7 @@ function runs(text, emojiFont) {
 }
 
 // How wide a line of text is, with the font's letter spacing.
-const ruler = (measure, emojiFont) => (text, font) => runs(text, emojiFont).reduce((sum, run) => sum + measure(run.text, { ...font, emoji: run.emoji }).width, 0) + (font.spacing ?? 0) * graphemes(text).length;
+const ruler = (measure, emojiFont) => (text, font) => runs(text, emojiFont).reduce((sum, run) => sum + measure(run.text, { ...font, emoji: run.emoji }).width, 0) + (font.spacing ? font.spacing * graphemes(text).length : 0);
 
 // Breaks text into lines no wider than `width`: between words, or inside one that doesn't fit a line by itself.
 function wrap(text, width, font, widthOf) {
@@ -152,11 +164,12 @@ function shorten(text, width, font, widthOf, cut = false) {
  *   lang       the language of `label`
  *   lines      how many lines of the description to show, all of them by default
  *   tips       { to, by }: what pointing at the two names says
- *   edit       leaves out what the editor has fields for; { t, d } are heights those fields need at least
+ *   edit       leaves out what the editor has fields for; { t, d } are heights those fields need at least, and `air` is
+ *              what a field's outline takes beyond its text
  *   id         tells this card's gradients from those of others in the same page
  *   emojiFont  the font for emoji, where the usual one wouldn't find them
- * Returns { svg, width, height, natural, boxes }: `natural` is the height without `minHeight`, in whole pixels, and boxes says where
- * each part is, as { x, y, w, h }, with the `size` and `fill` of its text.
+ * Returns { svg, height, natural, boxes }: `natural` is the height without `minHeight`, in whole pixels, and boxes says where
+ * each part is, as { x, y, w, h }, with the `fill` and the font of its text: { size, weight, italic, line, spacing }.
  */
 export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight = 0, scale = 1, lang, size = 'medium', lines = Infinity, dark = false, signed = false, tips = {}, edit, font = FONT, emojiFont, id = 'kudos', measure }) {
   const width = fullWidth / scale; // everything below is in the card's own units
@@ -166,8 +179,8 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   const widthOf = ruler(measure, emojiFont);
   const boxes = {};
 
-  // Where the letters stand in a line of the given height.
-  const baseline = (f, line) => { const { ascent, descent } = measure('x', f); return (line - ascent - descent) / 2 + ascent; };
+  // Where the letters stand in a line of their font.
+  const baseline = (f) => { const { ascent, descent } = measure('x', f); return (f.line - ascent - descent) / 2 + ascent; };
   const write = (content, x, y, f, fill, more = {}) => {
     let at = x;
     return runs(content, emojiFont).map((run) => {
@@ -181,14 +194,14 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   const texts = [];
 
   // the band: the rarity, and who earned it
-  const labelFont = { size: s.label, weight: 600, spacing: s.label * 0.08 }, toFont = { size: s.to, weight: 600, spacing: s.to * 0.02 };
+  const labelFont = { size: s.label, weight: 600, spacing: s.label * 0.08, line: s.label * LINE }, toFont = { size: s.to, weight: 600, spacing: s.to * 0.02, line: s.to * LINE };
   const caps = label.toLocaleUpperCase(lang), bandInk = badge.r === 'legendary' ? '#2a1606' : '#ffffff';
-  const bandFonts = [[labelFont, s.label * LINE], ...(badge.to || edit ? [[toFont, s.to * LINE]] : [])];
-  const bandBase = Math.max(...bandFonts.map(([f, line]) => baseline(f, line)));
-  const bandH = s.bandPad * 2 + bandBase + Math.max(...bandFonts.map(([f, line]) => line - baseline(f, line)));
+  const bandFonts = badge.to || edit ? [labelFont, toFont] : [labelFont];
+  const bandBase = Math.max(...bandFonts.map((f) => baseline(f)));
+  const bandH = s.bandPad * 2 + bandBase + Math.max(...bandFonts.map((f) => f.line - baseline(f)));
   const bandY = BORDER + s.bandPad, bandRight = signed ? width - BORDER - 38.4 : right, labelW = widthOf(caps, labelFont);
-  boxes.r = { x: left, y: bandY, w: labelW, h: bandH - 2 * s.bandPad, size: s.label, fill: bandInk };
-  boxes.to = { x: left + labelW + 8, y: bandY, w: Math.max(0, bandRight - left - labelW - 8), h: bandH - 2 * s.bandPad, size: s.to, fill: bandInk };
+  boxes.r = { x: left, y: bandY, w: labelW, h: bandH - 2 * s.bandPad, fill: bandInk, ...labelFont };
+  boxes.to = { x: left + labelW + 8, y: bandY, w: Math.max(0, bandRight - left - labelW - 8), h: bandH - 2 * s.bandPad, fill: bandInk, ...toFont };
   if (!edit) {
     texts.push(part('label', write(caps, left, bandY + bandBase, labelFont, bandInk)));
     if (badge.to) {
@@ -199,28 +212,28 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
 
   // the emblem, with the title beside it
   const headY = BORDER + bandH + s.bandGap, hexH = s.hex * 1.1547;
-  const titleFont = { size: s.title, weight: 700 }, titleLine = s.title * TITLE_LINE;
+  const titleFont = { size: s.title, weight: 700, line: s.title * TITLE_LINE };
   const titleX = left + s.hex + s.gap, titles = wrap(badge.t, right - titleX, titleFont, widthOf);
-  const titleH = Math.max(titles.length * titleLine, (edit?.t ?? 0) / scale), headH = Math.max(hexH, titleH + 4);
+  const titleH = Math.max(titles.length * titleFont.line, (edit?.t ?? 0) / scale), headH = Math.max(hexH, titleH + 4);
   const titleY = headY + (headH - titleH - 4) / 2 + 1.6;
-  if (!edit) texts.push(part('title', titles.map((line, i) => write(line, titleX, titleY + i * titleLine + baseline(titleFont, titleLine), titleFont, text))));
-  boxes.t = { x: titleX, y: titleY, w: right - titleX, h: titleH, size: s.title, fill: text };
-  boxes.i = { x: left, y: headY, w: s.hex, h: hexH };
+  if (!edit) texts.push(part('title', titles.map((line, i) => write(line, titleX, titleY + i * titleFont.line + baseline(titleFont), titleFont, text))));
+  boxes.t = { x: titleX, y: titleY, w: right - titleX, h: titleH, fill: text, ...titleFont };
+  boxes.i = { x: left, y: headY, w: s.hex, h: hexH, fill: text, ...titleFont };
 
   // the description
   let y = headY + headH;
   if (badge.d || edit) {
-    const descFont = { size: s.desc, weight: 400 }, descLine = s.desc * LINE;
+    const descFont = { size: s.desc, weight: 400, line: s.desc * LINE };
     let told = wrap(badge.d ?? '', inner, descFont, widthOf);
     if (told.length > lines) told = [...told.slice(0, lines - 1), shorten(told[lines - 1], inner, descFont, widthOf, true)];
     y += s.descGap;
-    if (!edit) texts.push(part('desc', told.map((line, i) => write(line, left, y + i * descLine + baseline(descFont, descLine), descFont, muted))));
-    boxes.d = { x: left, y, w: inner, h: Math.max(told.length * descLine, (edit?.d ?? 0) / scale), size: s.desc, fill: muted };
+    if (!edit) texts.push(part('desc', told.map((line, i) => write(line, left, y + i * descFont.line + baseline(descFont), descFont, muted))));
+    boxes.d = { x: left, y, w: inner, h: Math.max(told.length * descFont.line, (edit?.d ?? 0) / scale), fill: muted, ...descFont };
     y += boxes.d.h;
   }
 
   // the giver and the date sign it off at the bottom, the date on a line of its own when it doesn't fit
-  const footFont = { size: s.foot, weight: 400 }, byFont = { ...footFont, italic: true }, footLine = s.foot * LINE;
+  const footFont = { size: s.foot, weight: 400, line: s.foot * LINE }, byFont = { ...footFont, italic: true };
   const DASH = '— ', after = date && `, ${date}`;
   const sign = []; // [giver, the rest] of each line
   if (edit) sign.push(['', after]);
@@ -229,19 +242,18 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
     if (sign.length && widthOf(sign.at(-1)[0], byFont) + widthOf(after, footFont) <= inner) sign.at(-1)[1] = after;
     else if (date) sign.push(['', date]);
   }
-  const footH = sign.length && s.footGap + 1 + FOOT_PAD + sign.length * footLine;
+  const footH = sign.length && s.footGap + 1 + FOOT_PAD + sign.length * footFont.line;
   const natural = Math.ceil((y + footH + s.padY + BORDER) * scale), fullHeight = Math.max(minHeight, natural), height = fullHeight / scale;
   const ruleY = height - BORDER - s.padY - footH + s.footGap;
   const footText = sign.map(([giver, rest], i) => {
-    const base = ruleY + 1 + FOOT_PAD + i * footLine + baseline(footFont, footLine), restX = right - widthOf(rest, footFont);
+    const base = ruleY + 1 + FOOT_PAD + i * footFont.line + baseline(footFont), restX = right - widthOf(rest, footFont);
     return [part('by', write(giver, restX - widthOf(giver, byFont), base, byFont, text), tips.by), part('when', write(rest, restX, base, footFont, muted))];
   });
   if (edit) {
-    // with a little air for the field's outline
-    const end = right - widthOf(after, footFont) - 6, dash = widthOf(DASH, byFont) + 4;
+    const air = edit.air / scale, end = right - widthOf(after, footFont) - air, dash = widthOf(DASH, byFont) + air;
     const w = Math.min(widthOf(badge.by ?? '', byFont) + 2, end - left - dash);
-    boxes.by = { x: end - w, y: ruleY + 1 + FOOT_PAD, w, h: footLine, size: s.foot, fill: text };
-    footText.push(write(DASH, end - w - dash, boxes.by.y + baseline(footFont, footLine), byFont, text));
+    boxes.by = { x: end - w, y: ruleY + 1 + FOOT_PAD, w, h: footFont.line, fill: text, ...byFont };
+    footText.push(write(DASH, end - w - dash, boxes.by.y + baseline(footFont), byFont, text));
   }
   texts.push(tag('g', { class: 'card-foot' }, footText.flat(2)));
 
@@ -250,7 +262,6 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   const inside = { x: SIDE, y: BORDER, w: width - SIDE - BORDER, h: height - 2 * BORDER };
   const whole = { x: 0, y: 0, w: width, h: height };
   const ref = (name) => `url(#${id}-${name})`;
-  const clear = ([color]) => [color, 0];
   const defs = [], back = [];
   const fillBody = (fill) => back.push(tag('path', { d: bodyPath, fill }));
   // the corners inside a border that is thicker on the left; the body is what's below the band
@@ -263,11 +274,9 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   if (badge.r === 'unique') defs.push(linear(`${id}-edge`, 90, whole, EDGE));
   back.push(tag('rect', { width, height, rx: RADIUS, fill: badge.r === 'unique' ? ref('edge') : tier }));
   if (night) {
-    defs.push(
-      linear(`${id}-night`, 180, inside, [[0, '#060512'], [0.6, '#110c28'], [1, night.horizon]]),
-      glow(`${id}-low`, 0.5, 1.4, inside, [[0, ...night.low], [0.65, ...clear(night.low)]]),
-      glow(`${id}-high`, 0.9, -0.3, inside, [[0, ...night.high], [0.6, ...clear(night.high)]]));
-    ['night', 'high', 'low'].forEach((name) => fillBody(ref(name)));
+    const sky = nightSky(id, night, inside, [0.5, 1.4, 0.65], [0.9, -0.3, 0.6]);
+    defs.push(...sky.defs);
+    sky.fills.forEach(fillBody);
     night.stars.forEach((color, i) => defs.push(tag('radialGradient', { id: `${id}-star${i}` }, [[0, color, 0.3], [1, color, 0]].map(stop))));
     const next = random(badge.t);
     const stars = Array.from({ length: s.stars }, (_, i) => {
@@ -276,8 +285,8 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
       return tag('g', { class: 'card-star' }, tag('circle', { ...at, r: r + 3, fill: ref(`star${kind}`) }), tag('circle', { ...at, r, fill: night.stars[kind] }));
     });
     // a shooting star, which only shows while it flies
-    const tail = badge.r === 'unique' ? '#ffd75e' : '#ffffff', meteor = { x: SIDE + inside.w * 0.95, y: BORDER + inside.h * 0.12, w: 140, h: 2 };
-    defs.push(linear(`${id}-tail`, 90, meteor, [[0, tail, 0], [1, tail]]));
+    const meteor = { x: SIDE + inside.w * 0.95, y: BORDER + inside.h * 0.12, w: 140, h: 2 };
+    defs.push(linear(`${id}-tail`, 90, meteor, [[0, night.meteor, 0], [1, night.meteor]]));
     back.push(tag('g', { 'clip-path': ref('body') }, stars, tag('rect', { class: 'card-meteor', x: meteor.x, y: meteor.y, width: meteor.w, height: meteor.h, rx: 1, fill: ref('tail'), opacity: 0 })));
   } else if (badge.r === 'rare' || badge.r === 'epic') {
     defs.push(linear(`${id}-wash`, 135, inside, [[0, mix(tier2, 0.22, surface)], [0.55, mix(tier, 0.08, surface)], [1, mix(tier2, 0.18, surface)]]));
@@ -310,8 +319,8 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   emblem.push(tag('polygon', { points: hexagon(cx, cy, coreW), fill: ref('core') }));
   // letters are drawn larger than two emoji, and one emoji larger still
   const icon = badge.i || DEFAULT_ICON, [share, spacing] = isLetters(icon) ? [0.34, 0.02] : graphemes(icon).length > 1 ? [0.3, -0.04] : [0.42, 0];
-  const iconFont = { size: s.hex * share, weight: 700, spacing: s.hex * share * spacing || undefined };
-  emblem.push(part('icon', write(icon, cx - widthOf(icon, iconFont) / 2, cy - iconFont.size / 2 + baseline(iconFont, iconFont.size), iconFont, '#ffffff', { filter: ref('shade') })));
+  const iconFont = { size: s.hex * share, weight: 700, spacing: s.hex * share * spacing || undefined, line: s.hex * share };
+  emblem.push(part('icon', write(icon, cx - widthOf(icon, iconFont) / 2, cy - iconFont.size / 2 + baseline(iconFont), iconFont, '#ffffff', { filter: ref('shade') })));
   // epic and up: a shine that passes over it, which only shows while it moves
   if (night || badge.r === 'epic') {
     const shine = { x: cx - s.hex, y: cy - hexH, w: s.hex * 2, h: hexH * 2 };
@@ -323,8 +332,8 @@ export function cardSvg(badge, { label, date = '', width: fullWidth, minHeight =
   if (footH) back.push(tag('rect', { x: left, y: ruleY, width: inner, height: 1, fill: tier, opacity: 0.22 }));
 
   const svg = tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width: fullWidth, height: fullHeight, viewBox: `0 0 ${n(width)} ${n(height)}`, 'font-family': font, ...PLAIN }, tag('defs', {}, defs), back, texts);
-  for (const box of Object.values(boxes)) for (const key of ['x', 'y', 'w', 'h', 'size']) if (box[key]) box[key] *= scale;
-  return { svg, width: fullWidth, height: fullHeight, natural, boxes };
+  for (const box of Object.values(boxes)) for (const key of ['x', 'y', 'w', 'h', 'size', 'line', 'spacing']) if (box[key]) box[key] *= scale;
+  return { svg, height: fullHeight, natural, boxes };
 }
 
 /**
@@ -338,10 +347,9 @@ export function shareSvg(badge, { kicker, host = '', lang, font = FONT, emojiFon
   const ref = (name) => `url(#${id}-${name})`;
   const fill = (paint, more = {}) => back.push(tag('rect', { width: w, height: h, fill: paint, ...more }));
   if (night) {
-    defs.push(linear(`${id}-night`, 180, page, [[0, '#060512'], [0.6, '#110c28'], [1, night.horizon]]),
-      glow(`${id}-low`, 0.5, 1.15, page, [[0, ...night.low], [0.6, night.low[0], 0]]),
-      glow(`${id}-high`, 0.85, -0.1, page, [[0, ...night.high], [0.55, night.high[0], 0]]));
-    ['night', 'high', 'low'].forEach((name) => fill(ref(name)));
+    const sky = nightSky(id, night, page, [0.5, 1.15, 0.6], [0.85, -0.1, 0.55]);
+    defs.push(...sky.defs);
+    sky.fills.forEach((paint) => fill(paint));
     fill('#000000', { opacity: 0.5 });
     const next = random(`${badge.t} sky`);
     for (let i = 0; i < 160; i += 1) back.push(tag('circle', { cx: next() * w, cy: next() * h, r: 0.8 + next(), fill: night.stars[i % night.stars.length], opacity: 0.25 }));
@@ -350,23 +358,22 @@ export function shareSvg(badge, { kicker, host = '', lang, font = FONT, emojiFon
   const caps = kicker.toLocaleUpperCase(lang), cardH = card.height, gap = 26;
   const top = (h - cardH - gap - 33) / 2, cardY = top + 33 + gap;
   const line = (text, x, y, f, color) => tag('text', { x, y, 'font-size': f.size, 'font-weight': f.weight, 'letter-spacing': f.spacing, fill: color }, esc(text));
-  const kickerColor = badge.r === 'unique' ? '#ffd75e' : night ? tier : DARK.muted;
   if (night || badge.r === 'epic') {
     defs.push(tag('filter', { id: `${id}-glow`, x: -0.1, y: -0.3, width: 1.2, height: 1.6 }, tag('feGaussianBlur', { stdDeviation: 14 })));
-    back.push(tag('rect', { x: 100, y: cardY, width: 1000, height: cardH, rx: RADIUS * scale, fill: badge.r === 'unique' ? '#b0429d' : tier, opacity: 0.55, filter: ref('glow') }));
+    back.push(tag('rect', { x: 100, y: cardY, width: 1000, height: cardH, rx: RADIUS * scale, fill: night?.glow ?? tier, opacity: 0.55, filter: ref('glow') }));
   }
   return tag('svg', { xmlns: 'http://www.w3.org/2000/svg', width: w, height: h, viewBox: `0 0 ${w} ${h}`, 'font-family': font, ...PLAIN },
     tag('defs', {}, defs), back,
-    line(caps, (w - widthOf(caps, kickFont)) / 2, top + 24, kickFont, kickerColor),
+    line(caps, (w - widthOf(caps, kickFont)) / 2, top + 24, kickFont, night?.kicker ?? DARK.muted),
     tag('g', { transform: `translate(100 ${n(cardY)})` }, card.svg),
     host && line(host, w - 32 - widthOf(host, hostFont), h - 24, hostFont, night ? NIGHT.muted : DARK.muted));
 }
 
 /** Text widths as this browser draws them. */
-export function canvasMeasure(font = FONT) {
+export function canvasMeasure() {
   const context = document.createElement('canvas').getContext('2d');
   return (text, { size, weight, italic }) => {
-    context.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`;
+    context.font = `${italic ? 'italic ' : ''}${weight} ${size}px ${FONT}`;
     const m = context.measureText(text);
     return { width: m.width, ascent: m.fontBoundingBoxAscent, descent: m.fontBoundingBoxDescent };
   };

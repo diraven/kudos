@@ -40,8 +40,8 @@
   import { onDestroy, tick, untrack } from 'svelte';
   import { BadgeError, SIGNED_ONLY, TIERS } from '../codec.js';
   import { add, amend, earnsFirst, fieldsOf, giveFirst, kindOf, make, sameAs } from '../collection.js';
-  import { errorText, t } from '../i18n.js';
-  import { cardFace, formatDate, wordsFor } from '../render.js';
+  import { errorText, formatDate, t, wordsFor } from '../i18n.js';
+  import { cardFace } from '../render.js';
   import EmojiPicker from './EmojiPicker.svelte';
   import FirstDialog from './FirstDialog.svelte';
   import Footer from './Footer.svelte';
@@ -133,6 +133,7 @@
 
   // ---------- the card ----------
 
+  const PAD = 4, EDGE = 1; // a field's padding at its sides, and its outline
   let picking = $state(false);
   let emblem;
   let title, desc; // the two fields that grow with their text
@@ -147,23 +148,33 @@
     field.style.height = height;
     return high;
   };
-  const face = cardFace(() => ({ badge: shown, ...wordsFor(shown), size: 'big', edit: room }), {
-    guess: 544,
-    onlayout(made) {
-      ({ boxes } = made);
-      tick().then(() => {
-        if (!title?.isConnected) return;
-        const now = { t: needs(title), d: needs(desc) };
-        if (now.t === room.t && now.d === room.d) return;
-        room = now;
-        face.redraw();
-      });
-    },
+  const face = cardFace(() => ({ badge: shown, ...wordsFor(shown), size: 'big', edit: { ...room, air: PAD + EDGE } }), (made) => {
+    ({ boxes } = made);
+    tick().then(() => {
+      if (!title?.isConnected) return;
+      const now = { t: needs(title), d: needs(desc) };
+      if (now.t === room.t && now.d === room.d) return;
+      room = now;
+      face.redraw();
+    });
   });
   $effect(() => { void shown; untrack(face.redraw); });
 
-  // A field's place: its text goes where the card's would, with its outline around it.
-  const place = ({ x, y, w, h, size = 16, fill = boxes.t.fill }) => `left: ${x - 5}px; top: ${y - 1}px; width: ${w + 10}px; height: ${h + 2}px; font-size: ${size}px; color: ${fill};`;
+  // A field's place: its text goes where the card's would and looks the same, with its outline around it.
+  const place = ({ x, y, w, h, fill, size, weight, italic, line, spacing = 0 }) => Object.entries({
+    '--pad': `${PAD}px`,
+    '--edge': `${EDGE}px`,
+    left: `${x - PAD - EDGE}px`,
+    top: `${y - EDGE}px`,
+    width: `${w + 2 * (PAD + EDGE)}px`,
+    height: `${h + 2 * EDGE}px`,
+    color: fill,
+    'font-size': `${size}px`,
+    'font-weight': weight,
+    'font-style': italic ? 'italic' : 'normal',
+    'line-height': `${line}px`,
+    'letter-spacing': `${spacing}px`,
+  }).map(([name, value]) => `${name}: ${value}`).join('; ');
   // for browsers whose fields don't fit what's in them by themselves
   const widthOf = (text, placeholder) => Math.max(text.length, placeholder.length) + 1;
   const oneLine = (e) => { if (e.key === 'Enter') e.preventDefault(); };
@@ -226,11 +237,12 @@
   /* every part of the card is a field, outlined faintly until touched */
   .editing :is(input, textarea, select) {
     min-width: 0;
-    padding: 0 4px;
-    border: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
+    padding: 0 var(--pad);
+    border: var(--edge) dashed color-mix(in srgb, currentColor 30%, transparent);
     border-radius: 6px;
     background: transparent;
     font: inherit;
+    letter-spacing: inherit;
   }
   .editing :is(input, textarea, select):hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
   .editing :is(input, textarea, select):focus { outline: none; border-style: solid; border-color: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); }
@@ -241,22 +253,19 @@
   .editing input.to[aria-invalid="true"] { background: rgb(224 49 49 / 0.3); }
   .editing :is(textarea, .by, .emblem, .tier-pick, .to-place) { position: absolute; }
   .editing textarea { resize: none; overflow: hidden; }
-  .editing textarea.title { font-weight: 700; line-height: 1.25; }
-  .editing textarea.desc { line-height: 1.5; }
-  .editing .by { font-style: italic; }
-  .editing :is(.tier-pick, .to-place) { display: flex; align-items: center; font-weight: 600; }
+  .editing :is(.tier-pick, .to-place) { display: flex; align-items: center; }
   /* the names' line may be longer than the label the menu stands in for */
   .editing .tier-pick { min-width: max-content; }
   .editing :is(.tier-pick select, .to) { width: auto; max-width: 100%; height: 100%; color: inherit; field-sizing: content; }
   .editing .to-place { justify-content: flex-end; padding-left: 1.6rem; }
-  .editing .to { text-align: right; letter-spacing: 0.02em; }
+  .editing .to { text-align: right; }
 
-  .tier-pick select { appearance: none; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; }
+  .tier-pick select { appearance: none; cursor: pointer; text-transform: uppercase; }
   .tier-pick select + span { margin-left: 0.25rem; pointer-events: none; }
   .tier-pick option { color: var(--text); background: var(--surface); text-transform: none; }
 
   /* the emblem opens the emoji picker */
-  .editing .emblem { padding: 0; border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; color: inherit; cursor: pointer; }
+  .editing .emblem { padding: 0; border: var(--edge) dashed color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; background: none; cursor: pointer; }
   .editing .emblem:hover { border-color: color-mix(in srgb, currentColor 65%, transparent); }
   .editing .emblem:is(:focus-visible, [aria-expanded="true"]) { outline: none; border-style: solid; border-color: currentColor; }
   .editing .emblem[aria-invalid="true"] { border-color: #e03131; background: rgb(224 49 49 / 0.08); }

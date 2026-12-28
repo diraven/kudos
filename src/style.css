@@ -54,12 +54,12 @@ a { color: var(--accent); }
 
 /* ---------- tiers ---------- */
 
-.tier-common    { --tier: #8e8a99; --tier-2: #c9c6d1; }
-.tier-uncommon  { --tier: #2f9e44; --tier-2: #8ce99a; }
-.tier-rare      { --tier: #1c6fd6; --tier-2: #74c0fc; }
-.tier-epic      { --tier: #9b36e8; --tier-2: #e599f7; }
-.tier-legendary { --tier: #f07800; --tier-2: #ffd43b; }
-.tier-unique    { --tier: #d6283b; --tier-2: #ffd75e; }
+.tier-common    { --tier: #8e8a99; }
+.tier-uncommon  { --tier: #2f9e44; }
+.tier-rare      { --tier: #1c6fd6; }
+.tier-epic      { --tier: #9b36e8; }
+.tier-legendary { --tier: #f07800; }
+.tier-unique    { --tier: #d6283b; }
 
 /* ---------- card ---------- */
 
@@ -216,8 +216,7 @@ body.embed { background: transparent; }
 /* ---------- signed by the site owner: the logo in the corner, explained on hover ---------- */
 
 /* over the logo in the drawing */
-.mark { position: absolute; top: 0.2rem; right: 0.65rem; width: 1.25rem; height: 1.25rem; border-radius: 4px; outline: none; }
-.badge.big .mark { top: 0.3rem; width: 1.6rem; height: 1.6rem; }
+.mark { position: absolute; border-radius: 4px; outline: none; }
 .mark::after {
   content: attr(data-tip);
   position: absolute;
